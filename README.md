@@ -1,8 +1,8 @@
-# BMW MGU P18 无线 CarLife
+# MGU CarLife+
 
 [English](README.en.md)
 
-在 BMW iDrive 7 的 MGU 上运行百度 CarLife+ 无线投屏。打开车机的「应用程序 → 已安装的应用程序 → 百度 CarLife（无线）」，选择实际发现的手机。车机使用现有 CarLife 接收服务处理投屏、原车音频和仪表转向引导。
+在 BMW iDrive 7 的 MGU P18 上运行百度 CarLife+ 无线投屏。打开车机的「应用程序 → 已安装的应用程序 → 百度 CarLife（无线）」，选择实际发现的手机。车机使用现有 CarLife 接收服务处理投屏、原车音频和仪表转向引导。
 
 ## 实机截图
 
@@ -47,11 +47,11 @@
 
 ### 在 MGU Store 添加源
 
-1. 打开 MGU Store 的「设置 → 添加来源」，输入 `JackieZ123430/mgu-p18-wireless-carlife`。
+1. 打开 MGU Store 的「设置 → 添加来源」，输入 `JackieZ123430/mgu-carlife-plus`。
 2. 频道选 **Releases**，刷新商店，安装「百度 CarLife（无线）」。
 3. 回到 iDrive 的「应用程序 → 已安装的应用程序」，打开「百度 CarLife（无线）」。在手机打开 CarLife+ 后，选择识别到的设备。
 
-商店目录和应用包见 [Releases](https://github.com/JackieZ123430/mgu-p18-wireless-carlife/releases)。来源配置见 [MGU Store 官方文档](https://github.com/robertnisipeanu/mgu-store#sources)。
+商店目录和应用包见 [Releases](https://github.com/JackieZ123430/mgu-carlife-plus/releases)。来源配置见 [MGU Store 官方文档](https://github.com/robertnisipeanu/mgu-store#sources)。
 
 ### USB 安装与卸载
 
@@ -67,7 +67,7 @@
 git clone https://github.com/cauliflowermossgrape/idrive7-apps.git ../idrive7-apps
 mkdir -p dist
 python3 app/build.py --kit ../idrive7-apps/kit \
-  --usb-zip dist/mgu-p18-wireless-carlife-0.3.0-usb.zip
+  --usb-zip dist/mgu-carlife-plus-0.3.0-usb.zip
 ```
 
 原车音频和仪表桥可使用 Zig 生成 P18 的 Linux x86-64 库。接收器完整部署还依赖车机上的固件适配输入，见 [接收器依赖](docs/receiver.md#接收器依赖)。

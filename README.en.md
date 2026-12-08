@@ -1,8 +1,8 @@
-# BMW MGU P18 Wireless CarLife
+# MGU CarLife+
 
 [简体中文](README.md)
 
-Run wireless Baidu CarLife+ on a BMW iDrive 7 MGU. On the head unit, open **Apps → Installed apps → 百度 CarLife（无线）** and select the phone found by the receiver. The existing CarLife receiver handles projection, factory audio, and turn guidance on the instrument cluster.
+Run wireless Baidu CarLife+ on a BMW iDrive 7 MGU P18. On the head unit, open **Apps → Installed apps → 百度 CarLife（无线）** and select the phone found by the receiver. The existing CarLife receiver handles projection, factory audio, and turn guidance on the instrument cluster.
 
 ## P18 screenshots
 
@@ -47,11 +47,11 @@ Pair the phone with the factory BMW Bluetooth interface for the first connection
 
 ### Install using MGU Store
 
-1. In MGU Store, open **Settings → Add source** and enter `JackieZ123430/mgu-p18-wireless-carlife`.
+1. In MGU Store, open **Settings → Add source** and enter `JackieZ123430/mgu-carlife-plus`.
 2. Select **Releases**, refresh the catalog, and install **百度 CarLife（无线）**.
 3. In iDrive, open **Apps → Installed apps → 百度 CarLife（无线）**. Open CarLife+ on the phone and select it from the device list.
 
-The catalog and application are on the [Releases page](https://github.com/JackieZ123430/mgu-p18-wireless-carlife/releases). See [MGU Store source setup](https://github.com/robertnisipeanu/mgu-store#sources).
+The catalog and application are on the [Releases page](https://github.com/JackieZ123430/mgu-carlife-plus/releases). See [MGU Store source setup](https://github.com/robertnisipeanu/mgu-store#sources).
 
 ### Install or remove using USB
 
@@ -67,7 +67,7 @@ The app builder uses the OAP interface manifest and permission metadata from the
 git clone https://github.com/cauliflowermossgrape/idrive7-apps.git ../idrive7-apps
 mkdir -p dist
 python3 app/build.py --kit ../idrive7-apps/kit \
-  --usb-zip dist/mgu-p18-wireless-carlife-0.3.0-usb.zip
+  --usb-zip dist/mgu-carlife-plus-0.3.0-usb.zip
 ```
 
 Build the Linux x86-64 audio and cluster bridge with Zig. Full receiver deployment also needs the matching firmware inputs described in the [receiver guide (Chinese)](docs/receiver.md#接收器依赖).

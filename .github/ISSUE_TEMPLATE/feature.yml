@@ -1,0 +1,23 @@
+name: 功能请求 / Feature request
+description: 提出功能需求、固件适配或车机界面改进
+title: "[Feature] "
+body:
+  - type: textarea
+    id: use-case
+    attributes:
+      label: 使用场景 / Use case
+      description: 描述在车机上想完成的操作和当前遇到的问题。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 期望表现 / Expected behavior
+      description: 描述该功能在车机上的入口和操作结果。
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: 相关设备 / Hardware
+      placeholder: 车机型号、固件和手机型号（若相关）

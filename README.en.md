@@ -2,6 +2,8 @@
 
 [简体中文](README.md)
 
+> **This project does not authorize any form of commercial sale.** This includes selling or reselling installation packages, charging for distribution, and selling the software as part of a bundle.
+
 Run wireless Baidu CarLife+ on a BMW iDrive 7 MGU P18. On the head unit, open **Apps → Installed apps → 百度 CarLife（无线）** and select the phone found by the receiver. The existing CarLife receiver handles projection, factory audio, and turn guidance on the instrument cluster.
 
 ## P18 screenshots
@@ -21,6 +23,7 @@ Run wireless Baidu CarLife+ on a BMW iDrive 7 MGU P18. On the head unit, open **
 - [Build from source](#build-from-source)
 - [Repository layout](#repository-layout)
 - [Troubleshooting](#troubleshooting)
+- [Feedback and contributions](#feedback-and-contributions)
 - [License and acknowledgments](#license-and-acknowledgments)
 
 ## Features and compatibility
@@ -55,7 +58,7 @@ The catalog and application are on the [Releases page](https://github.com/Jackie
 
 ### Install or remove using USB
 
-Put `jackiez_carlife_review@0.3.0.tgz` from the release into the `oap/` folder at the root of a USB drive. Alternatively, extract the USB ZIP produced by the build, keeping its `oap/` directory. Install it from the USB tab in MGU Store. The package keeps its existing app ID for in-place updates. The head unit displays **百度 CarLife（无线）**.
+Put `jackiez_carlife_review@0.3.1.tgz` from the release into the `oap/` folder at the root of a USB drive. Alternatively, extract the USB ZIP produced by the build, keeping its `oap/` directory. Install it from the USB tab in MGU Store. The package keeps its existing app ID for in-place updates. The head unit displays **百度 CarLife（无线）**.
 
 Remove the OAP app from the installed list in MGU Store. Receiver rollback is a separate operation described in the [receiver guide (Chinese)](docs/receiver.md#恢复原入口).
 
@@ -67,7 +70,7 @@ The app builder uses the OAP interface manifest and permission metadata from the
 git clone https://github.com/cauliflowermossgrape/idrive7-apps.git ../idrive7-apps
 mkdir -p dist
 python3 app/build.py --kit ../idrive7-apps/kit \
-  --usb-zip dist/mgu-carlife-plus-0.3.0-usb.zip
+  --usb-zip dist/mgu-carlife-plus-0.3.1-usb.zip
 ```
 
 Build the Linux x86-64 audio and cluster bridge with Zig. Full receiver deployment also needs the matching firmware inputs described in the [receiver guide (Chinese)](docs/receiver.md#接收器依赖).
@@ -104,8 +107,12 @@ python3 receiver/tests/verify-factory-audio.py --zig /path/to/zig
 | Wireless CarLife is unavailable in the app | Check `carlife.service` and the local socket. See the [receiver checks (Chinese)](docs/receiver.md#安装后的检查) |
 | No phone is found | Open CarLife+ on the phone and check Wi‑Fi, Bluetooth, and factory pairing |
 
+## Feedback and contributions
+
+[Report a bug or request a feature](https://github.com/JackieZ123430/mgu-carlife-plus/issues/new/choose) · [Contribution guide (Chinese)](CONTRIBUTING.md) · [Changelog (Chinese)](CHANGELOG.md) · [Security reporting (Chinese)](SECURITY.md)
+
 ## License and acknowledgments
 
-[GPL-3.0-only](https://spdx.org/licenses/GPL-3.0-only.html) is proposed for the project's own source. The repository's license file will define the final terms.
+The repository currently grants neither an open-source license nor permission for commercial sale.
 
 The builder uses OAP metadata from [idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps) and follows the [MGU Store publishing format](https://github.com/robertnisipeanu/mgu-store/blob/main/docs/PUBLISHING.md). The target head-unit environment supplies the BMW OAP SDK and firmware inputs. The release app package excludes the SDK.

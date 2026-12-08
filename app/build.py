@@ -13,7 +13,7 @@ from zipfile import ZipFile, ZipInfo
 
 
 ID = "jackiez_carlife_review"
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 TITLE = "百度 CarLife（无线）"
 SRC = Path(__file__).resolve().parent / "src"
 
@@ -42,7 +42,7 @@ def platform_manifest(kit):
 
 def ui_metadata(layout):
     state = ET.fromstring(layout).find("container")
-    names = {9: "Title", 10: "Status", 22: "Hint"}
+    names = {9: "Title", 10: "Status", 22: "Hint", 24: "Author", 25: "Repository"}
     names.update({number: f"Action{number - 10}" for number in range(11, 17)})
     components = {}
     for component in state.iter("component"):

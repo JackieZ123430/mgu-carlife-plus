@@ -6,6 +6,8 @@ const pageId = 8;
 const titleId = 9;
 const statusId = 10;
 const hintId = 22;
+const authorId = 24;
+const repositoryId = 25;
 const buttonIds = [11, 12, 13, 14, 15, 16];
 
 function component(id, control, widget, focusable) {
@@ -20,6 +22,8 @@ const layoutXml = '<?xml version="1.0" encoding="UTF-8"?>' +
     component(hintId, 'label', 'LT_Label_1Row', 0) +
     component(statusId, 'label', 'LT_Label_1Row', 0) +
     buttonIds.map(id => component(id, 'button', 'LT_Button_1Row', 2)).join('') +
+    component(authorId, 'label', 'LT_Label_1Row', 0) +
+    component(repositoryId, 'label', 'LT_Label_1Row', 0) +
     '</layoutGroup><layoutGroup id="19" name="Titlebar"><component id="' + titleId +
     '" type="title"><property id="2" value="1"/></component></layoutGroup></container></application>';
 
@@ -78,6 +82,8 @@ async function attachWirelessPanel(remote, backend, onError) {
                 const updates = [
                     setText(titleId, '百度 CarLife（无线）'),
                     setText(hintId, '请在手机上打开 CarLife+'),
+                    setText(authorId, 'GitHub: JackieZ123430'),
+                    setText(repositoryId, 'https://github.com/JackieZ123430/mgu-carlife-plus'),
                     setVisible(statusId, model.phase !== 'available' || !buttons.length || model.actionError),
                     setText(statusId, model.phase === 'searching' ? '正在搜索设备…' :
                         model.message || '正在搜索设备…')

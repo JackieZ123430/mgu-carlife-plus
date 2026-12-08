@@ -1,0 +1,29 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check source syntax
+        run: |
+          find app/src receiver/src receiver/tests -name '*.js' -print0 | xargs -0 -r -n 1 node --check
+          python3 -m compileall -q app receiver
+      - name: Run wireless session regression
+        run: node receiver/tests/session.test.js

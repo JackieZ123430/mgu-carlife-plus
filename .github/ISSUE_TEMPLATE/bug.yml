@@ -1,0 +1,35 @@
+name: 问题反馈 / Bug report
+description: 报告安装、连接、音频、仪表或界面问题
+title: "[Bug] "
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: 测试环境 / Environment
+      description: 填写车机型号、固件、CarLife 应用版本和安装来源。
+      placeholder: MGU P18 / P18_23w44.2-1-3 / 0.3.1 / MGU Store
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: 手机与连接 / Phone and connection
+      description: 填写手机、Android 和 CarLife+ 版本。已知时注明 Wi-Fi Direct 或同一 Wi-Fi。
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+      placeholder: 从打开车机应用开始，列出需要执行的操作。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 实际结果与预期 / Actual and expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 截图或日志 / Screenshots or logs
+      description: 贴出与故障相关的内容。请遮盖 VIN、地理位置、设备地址和访问凭据。

@@ -14,7 +14,9 @@ const components = {
     14: 'Action4',
     15: 'Action5',
     16: 'Action6',
-    22: 'Hint'
+    22: 'Hint',
+    24: 'Author',
+    25: 'Repository'
 };
 const report = error => console.error('CarLife UI: ' + error.message);
 const isHidden = event => event && (event.visible === false || event.visible === 0);

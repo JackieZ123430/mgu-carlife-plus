@@ -1,8 +1,18 @@
 # BMW MGU P18 无线 CarLife
 
+[English](README.en.md)
+
 在 BMW iDrive 7 的 MGU 上运行百度 CarLife+ 无线投屏。打开车机的「应用程序 → 已安装的应用程序 → 百度 CarLife（无线）」，选择实际发现的手机。车机使用现有 CarLife 接收服务处理投屏、原车音频和仪表转向引导。
 
-![P18 中控的已安装应用列表，CarLife 是中间的 CL 图标](docs/images/installed-app.png)
+## 实机截图
+
+**打开无线 CarLife**。连接页显示 P18 发现的三星手机。
+
+![P18 无线 CarLife 连接页，显示 CarLife 手机、上车自动连接和 BMW 蓝牙配对](docs/images/wireless-connection.png)
+
+**连接后出画**。中控已进入 CarLife 音乐页。
+
+![三星 S23 Ultra 连接后在 P18 中控显示的 CarLife 音乐页](docs/images/carlife-projection.png)
 
 ## 目录
 
@@ -19,7 +29,7 @@
 | --- | --- |
 | 车机和固件 | BMW MGU iDrive 7，P18，`P18_23w44.2-1-3` |
 | 0.3.0 车机应用 | 已在 P18 安装，入口显示在「已安装的应用程序」。应用权限下可读取真实接收服务状态 |
-| 三星 S23 Ultra 无线投屏 | 接收器基线已在 P18 实测出画。0.3.0 从新入口连接三星并出画仍待复测 |
+| 三星 S23 Ultra 无线投屏 | 已在 0.3.0 的新入口发现并选择真机，P18 实测出画 |
 | 上车自动连接 | 接收器基线在原车蓝牙已配对时曾开机自动出画，也有 Wi‑Fi Direct 等待手机地址超时的记录 |
 | 原车音频 | 接收器基线已实测歌曲信息、静音暂停和解除静音后续播 |
 | 仪表导航 | 接收器基线已实测转向箭头、距离变化和结束导航清除 |
@@ -37,12 +47,11 @@
 
 ### 在 MGU Store 添加源
 
-1. 打开 MGU Store 的「设置 → 账户」，添加能读取本私有仓库的 GitHub 账户或令牌。仓库级细粒度令牌只需对该仓库授予 **Contents → Read-only**。
-2. 在「设置 → 添加来源」中输入 `JackieZ123430/mgu-p18-wireless-carlife`。
-3. 频道选 **Releases**，刷新商店，安装「百度 CarLife（无线）」。
-4. 回到 iDrive 的「应用程序 → 已安装的应用程序」，打开「百度 CarLife（无线）」。在手机打开 CarLife+ 后，选择识别到的设备。
+1. 打开 MGU Store 的「设置 → 添加来源」，输入 `JackieZ123430/mgu-p18-wireless-carlife`。
+2. 频道选 **Releases**，刷新商店，安装「百度 CarLife（无线）」。
+3. 回到 iDrive 的「应用程序 → 已安装的应用程序」，打开「百度 CarLife（无线）」。在手机打开 CarLife+ 后，选择识别到的设备。
 
-商店的应用包和目录位于私有仓库的 [Releases](https://github.com/JackieZ123430/mgu-p18-wireless-carlife/releases)。私有仓库认证见 [MGU Store 官方文档](https://github.com/robertnisipeanu/mgu-store#private-repositories)。
+商店目录和应用包见 [Releases](https://github.com/JackieZ123430/mgu-p18-wireless-carlife/releases)。来源配置见 [MGU Store 官方文档](https://github.com/robertnisipeanu/mgu-store#sources)。
 
 ### USB 安装与卸载
 
@@ -90,13 +99,13 @@ python3 receiver/tests/verify-factory-audio.py --zig /path/to/zig
 
 | 现象 | 检查项 |
 | --- | --- |
-| 商店看不到应用 | 确认账户有私有仓库读取权限，来源频道为 Releases |
+| 商店看不到应用 | 核对来源地址和 Releases 频道，再刷新应用列表 |
 | 安装时报 SDK 不可用 | 确认当前安装后端能使用目标车机自己的 OAP SDK |
 | 应用显示无线连接不可用 | 检查 `carlife.service` 和接收服务套接字，见 [接收器检查](docs/receiver.md#安装后的检查) |
 | 搜不到手机 | 在手机打开 CarLife+，检查 Wi‑Fi、蓝牙和原车配对状态 |
 
 ## 许可证与来源
 
-这是私有评审仓库，项目的开源授权尚未生效。拟对具备授权条件的自有源码采用 [GPL-3.0-only](https://spdx.org/licenses/GPL-3.0-only.html)。发布范围以最终的版权与依赖核对为准。
+拟对项目自有源码采用 [GPL-3.0-only](https://spdx.org/licenses/GPL-3.0-only.html)。最终授权以仓库的许可证文件为准。
 
 应用构建以 [idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps) 的 OAP 平台元数据为输入，发布格式遵循 [MGU Store 的发布规范](https://github.com/robertnisipeanu/mgu-store/blob/main/docs/PUBLISHING.md)。BMW OAP SDK 和固件适配资源由匹配的车机环境提供。Release 的应用包未嵌入 SDK。

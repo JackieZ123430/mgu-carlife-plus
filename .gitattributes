@@ -1,0 +1,4 @@
+* text=auto eol=lf
+app/src/** -text whitespace=cr-at-eol
+receiver/src/native-menu-runtime.js -text whitespace=cr-at-eol
+*.png binary

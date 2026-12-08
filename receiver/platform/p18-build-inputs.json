@@ -1,0 +1,176 @@
+{
+  "build": "2026-12-06",
+  "dropIns": {
+    "carlife.conf": {
+      "path": "/etc/systemd/system/carlife.service.d/60-owner-carlife-native.conf",
+      "sha256": "9e26a185b21b55029039b51e000620dd092ddfefae0d8399472b58a9c7039d5a"
+    },
+    "hmi.conf": {
+      "path": "/etc/systemd/system/hmi.service.d/60-owner-carlife-native.conf",
+      "sha256": "1d3af94a4f7004b472765169bedade110ccffcbd1fb84bf687202bed13ebd51e"
+    }
+  },
+  "factoryBaselineFromOriginalPackage": {
+    "/mnt/dataro/dataro1/hmi/bmw/db/text.db": "7be6ec0ce5b3a560496f8363d1ae8885d40e497784988a127c8f7a5d49fefc72",
+    "/usr/bin/HmiMain3D": "c6c7957b8e32c688c2263260ccdf938a685e609e6b9dca903129cdd4b3dac494",
+    "/usr/bin/carlife": "d7cc64e5df9d22f3a3df2b28620d8e581af13e886d04d36819fea7b87082cf9d",
+    "/usr/lib/libCarLife.so": "df73adb749e3ce458ceb0791fe2c7be5ff21dc4ea7de8544ce7df316a1ce21c1",
+    "/usr/lib/libCarLifeMedia.so": "e8db2bcb8dc4421a0534b783aa4ff0e6d049716dc086717aee9472f1b01a6288"
+  },
+  "firmware": "P18_23w44.2-1-3",
+  "format": 1,
+  "id": "p18-wireless-carlife-standalone",
+  "payload": {
+    "carlife-audio-command.json": "93966424fba018b0d82980e791936506a86ac22e361a782ef66d495a464d5811",
+    "carlife-auto-reconnect.js": "365eed0b3024a50e7fa598aa9c26f248f7e0fe1588beb6a68857270dbef98dc2",
+    "carlife-backend.js": "1b777e7bb12f143eda0345e63390609c9793a87f43096e5ed936057ae165cd44",
+    "carlife-direct-handoff.js": "67435779fa3a4bbcb9d42c323f328e44921921283a3c2a3e3013af17417a397f",
+    "carlife-discovery-capture.py": "9d20af9d6340e0dd35d0afa760c1f1c076f9b07df62f9f4e82cbf8b8948f5fc8",
+    "carlife-mute-monitor.js": "d816c81a7ad3dd24d5676571f48e850a1efdc70bbffdeb5077b552948b79e844",
+    "carlife-p2p.py": "0d16a62abcb258a29502c32ebc07c2a92c61f85447c23e9d59d78b67f16fc5c9",
+    "carlife-wireless-session.js": "6cad7e7efab0953241b25263819ad5c9f8214e2289a1cb5c2f6e4d2cd37d2bbb",
+    "carlife-wireless.js": "90c5fc8c9835daecd5a83a0fd26a57b8e63405205621bc029f42cc31e60daab4",
+    "carlife_wpa_dbus.py": "146e1a439b1ef7729bf88c387e292215d8c7af6d3146d66a09fa7b053482cc3a",
+    "factory-bridge.so": "6eeb10f8bdf50bb2123ce42916c2a1a05f70d819d78c89a5caab6793cbbea01d",
+    "inline-entry.js": "ede447dffff9d519287cde6878e011caf70ae7dd6d960c0517e454c9479e17e0",
+    "native-menu-config.json": "0503e2f9e8869de01600cc2166742854ff233951ad14a0039d558cc8e8b06d44",
+    "native-menu-runtime.js": "3a4b834ce3e59e0a89328b99dc3cc3a3d117bc15d22d3ea3cc35279780287aad",
+    "p18_bluetooth.py": "19f8e253af03e74525567ddec26c4a6683688e51a1b334fb843883d3357c90ad",
+    "selector.js": "a2ee6cf1ccd9cc1214b4d665db2087a5eddda40370576818ffb33c999f43dd81",
+    "text.db": "4204da8c2ee35e515afca5f9e26417ab34239b28779150e6e402175981a77a8c",
+    "wireless-panel.js": "ec1fb2e4ad521b1de85351a7f556e4ab8e9a607d10ef09ff96d183a771106ade",
+    "wireless-worker.js": "6617b67f70f601f3366bcf653ba38016666706142e7a34d717dcae01987c78e3",
+    "wireless.xml": "b9884f021dc0a2304e618265ba425a90f32eb1106d377f358e073a64623185dc"
+  },
+  "payloadRoot": "/var/opt/owner-carlife-native-menu",
+  "platform": "BMW MGU P18",
+  "textDbRecipe": {
+    "byteEdits": [
+      [
+        1351,
+        184
+      ],
+      [
+        1375,
+        161
+      ],
+      [
+        1399,
+        190
+      ],
+      [
+        1423,
+        111
+      ],
+      [
+        1447,
+        106
+      ],
+      [
+        1471,
+        40
+      ],
+      [
+        1495,
+        63
+      ],
+      [
+        1519,
+        28
+      ],
+      [
+        1543,
+        255
+      ],
+      [
+        1567,
+        36
+      ],
+      [
+        1591,
+        156
+      ],
+      [
+        1614,
+        222
+      ],
+      [
+        1615,
+        4
+      ],
+      [
+        1639,
+        158
+      ],
+      [
+        1663,
+        15
+      ],
+      [
+        1687,
+        183
+      ],
+      [
+        1711,
+        95
+      ],
+      [
+        1735,
+        121
+      ],
+      [
+        1759,
+        121
+      ],
+      [
+        1783,
+        211
+      ],
+      [
+        1807,
+        236
+      ],
+      [
+        1831,
+        164
+      ],
+      [
+        1855,
+        123
+      ],
+      [
+        1879,
+        23
+      ],
+      [
+        1903,
+        18
+      ],
+      [
+        1927,
+        183
+      ],
+      [
+        1950,
+        184
+      ],
+      [
+        1951,
+        11
+      ],
+      [
+        1975,
+        236
+      ],
+      [
+        5040665,
+        185
+      ]
+    ],
+    "factoryPath": "/mnt/dataro/dataro1/hmi/bmw/db/text.db",
+    "factorySha256": "7be6ec0ce5b3a560496f8363d1ae8885d40e497784988a127c8f7a5d49fefc72",
+    "newHex": "32333938383809e799bee5baa6204361724c696665efbc88e69c89e7babfefbc890a",
+    "oldHex": "32333938383809e799bee5baa64361724c6966650a",
+    "replaceAt": 5411994
+  }
+}

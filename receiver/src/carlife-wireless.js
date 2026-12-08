@@ -1,0 +1,472 @@
+'use strict';
+
+const fs = require('fs');
+const net = require('net');
+const os = require('os');
+const dgram = require('dgram');
+const {start} = require('./carlife-wireless-session');
+const {interfaces, sameIdentity, validIdentity} = require('./carlife-auto-reconnect');
+
+const directory = '/run/owner-carlife-wireless';
+const bridgePath = directory + '/bridge.sock';
+const discoveryPath = directory + '/discovery/';
+const announcement = Buffer.from('CarlifeHost');
+const presenceTime = 8500;
+const limit = 8 * 1024 * 1024;
+
+function ipv4(value) {
+    return value.split('.').reduce((total, octet) => (total * 256 + Number(octet)) >>> 0, 0);
+}
+
+function endpoint(address, requiredInterface) {
+    if (typeof address !== 'string' || !net.isIPv4(address)) throw Error('INVALID_PHONE_ADDRESS');
+    const interfaces = os.networkInterfaces();
+    const matches = [];
+    for (const name of Object.keys(interfaces)) {
+        if (requiredInterface && name !== requiredInterface) continue;
+        if (!/^(wlan[0-9]+|wlan_bridge|p2p[-0-9a-z]*)$/.test(name)) continue;
+        for (const adapter of interfaces[name]) {
+            if (adapter.family !== 'IPv4' || !net.isIPv4(adapter.netmask)) continue;
+            const own = ipv4(adapter.address);
+            const remote = ipv4(address);
+            const mask = ipv4(adapter.netmask);
+            const subnet = (own & mask) >>> 0;
+            const broadcast = (subnet | ~mask) >>> 0;
+            if (((remote & mask) >>> 0) === subnet && remote !== own && remote !== subnet && remote !== broadcast) {
+                matches.push({local: adapter.address, address, interface: name});
+            }
+        }
+    }
+    if (matches.length !== 1) throw Error('PHONE_NOT_ON_WIFI');
+    return matches[0];
+}
+
+function isDirectInterface(peer) {
+    return Boolean(peer && (peer.transport === 'factory-p2p-bridge' ? peer.interface === 'wlan_bridge' :
+        /^p2p[-a-z0-9]{1,12}$/.test(peer.interface)));
+}
+
+function neighborMatches(peer, identity, required) {
+    try {
+        for (const line of fs.readFileSync('/proc/net/arp', 'utf8').split('\n')) {
+            const fields = line.trim().split(/\s+/);
+            if (fields[0] === peer.address && fields[5] === peer.interface && (parseInt(fields[2], 16) & 2)) {
+                return fields[3].toLowerCase() === identity.mac;
+            }
+        }
+        return !required;
+    } catch (_) {
+        return !required;
+    }
+}
+
+function create(options = {}) {
+    let active;
+    let closed = false;
+    let errorMessage = '';
+    let socket;
+    let listenError = false;
+    let retryAt = 0;
+    const sightings = new Map();
+    let nextId = 0;
+
+    function listen() {
+        if (socket || closed || Date.now() < retryAt) return;
+        const listener = dgram.createSocket('udp4');
+        socket = listener;
+        listener.on('error', () => {
+            listenError = true;
+            retryAt = Date.now() + 5000;
+            socket = null;
+            try { listener.close(); } catch (_) {}
+        });
+        listener.on('listening', () => { listenError = false; });
+        listener.on('message', (body, remote) => {
+            if (!body.equals(announcement)) return;
+            observe(remote.address, Date.now());
+
+        });
+        listener.bind(7999, '0.0.0.0');
+    }
+
+    function observe(address, seenAt, identity) {
+        const now = Date.now();
+        if (!Number.isSafeInteger(seenAt) || seenAt > now + 1000 || now - seenAt > presenceTime) return;
+        let peer;
+        try { peer = endpoint(address); } catch (_) { return; }
+        let phone = sightings.get(address);
+        if (!phone) {
+            if (sightings.size >= 16) prune();
+            if (sightings.size >= 16) return;
+            phone = {id: String(++nextId), address, seenAt};
+            sightings.set(address, phone);
+        }
+        phone.seenAt = Math.max(phone.seenAt, seenAt);
+        if (validIdentity(identity) && identity.interface === peer.interface &&
+            (!phone.identity || phone.identity.seenAt <= seenAt)) {
+            phone.identity = {interface: identity.interface, mac: identity.mac, seenAt};
+        }
+    }
+
+    function readSnapshot(file, interfaceName) {
+        try {
+            const fd = fs.openSync(discoveryPath + file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+            try {
+                const stat = fs.fstatSync(fd);
+                if (!stat.isFile() || ![0, 13005].includes(stat.uid) || (stat.mode & 0o022) || stat.size > 4096) return;
+                const data = JSON.parse(fs.readFileSync(fd, 'utf8'));
+                if (!Array.isArray(data.devices) || data.devices.length > 16) return;
+                if (interfaceName ? data.version !== 2 || data.interface !== interfaceName : data.version !== 1) return;
+                for (const item of data.devices) {
+                    if (item) observe(item.address, item.seenAt, interfaceName && {interface: interfaceName, mac: item.mac});
+                }
+            } finally { fs.closeSync(fd); }
+        } catch (_) {}
+    }
+
+    function prune() {
+        const expiry = Date.now() - presenceTime;
+        for (const [address, seen] of sightings) {
+            if (seen.seenAt < expiry) sightings.delete(address);
+        }
+    }
+
+    function candidates() {
+        readSnapshot('phones.json');
+        for (const name of interfaces) readSnapshot('phones-' + name + '.json', name);
+        prune();
+        return Array.from(sightings.values()).filter(item => {
+            try { endpoint(item.address); return true; } catch (_) { return false; }
+        });
+    }
+
+    function identityForPhone(phone) {
+        if (!phone || !phone.identity || Date.now() - phone.identity.seenAt > presenceTime) return null;
+        try {
+            const peer = endpoint(phone.address);
+            const identity = phone.identity;
+            if (peer.interface !== identity.interface || !neighborMatches(peer, identity, false)) return null;
+            return {interface: identity.interface, mac: identity.mac};
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function identityFor(id) {
+        return identityForPhone(candidates().find(phone => phone.id === id));
+    }
+
+    function findRemembered(preference) {
+        const matches = candidates().filter(phone => sameIdentity(identityForPhone(phone), preference));
+        return matches.length === 1 ? matches[0].id : undefined;
+    }
+
+    function bridgeAvailable() {
+        try { return fs.lstatSync(bridgePath).isSocket(); } catch (_) { return false; }
+    }
+
+    async function status() {
+        if (active) return {state: active.received ? 'connected' : 'connecting', name: active.name, canDisconnect: true,
+            message: active.received ? '无线视频会话运行中' : '正在等待手机画面'};
+        if (closed) return {state: 'unavailable'};
+        listen();
+        const nearby = candidates();
+        const phones = nearby.map((phone, index) => ({id: phone.id, canRemember: !!identityForPhone(phone),
+            name: phone.name || (nearby.length === 1 ? 'CarLife 手机' : 'CarLife 手机 ' + (index + 1))}));
+        const ready = bridgeAvailable();
+        return {state: ready && phones.length ? 'available' : ready ? 'searching' : 'unavailable',
+            name: phones.length === 1 ? phones[0].name : '',
+            phones, canConnect: ready && phones.length > 0,
+            message: !ready ? '无线投屏服务未启动' : errorMessage ||
+                (phones.length ? '选择要连接的手机' : listenError ? '正在等待车机发现手机' : '请在同一 Wi-Fi 下打开手机上的 CarLife+')};
+
+    }
+
+    function finish(session, failed, reason) {
+        if (active !== session) return;
+        if (failed && options.onError) options.onError(Error(reason || "WIRELESS_SESSION_FAILED"));
+        active = null;
+        if (session.transport) session.transport.cancel();
+        clearTimeout(session.launchTimer);
+        clearInterval(session.touchPoll);
+        if (session.beginReject) session.beginReject(Error('WIRELESS_SESSION_CLOSED'));
+        clearInterval(session.statsPoll);
+        clearInterval(session.audioReadyPoll);
+        if (session.bridge) session.bridge.destroy();
+        if (session.onEnd) session.onEnd();
+        if (options.onDone) options.onDone(failed);
+        errorMessage = failed === 'PLAYER_REJECTED_VIDEO' ? '车机播放器未能接收画面，已退出投屏' :
+            failed ? '无线连接已中断，请检查手机应用和 Wi-Fi' : '';
+    }
+
+    function connect(id, request = {}) {
+        if (closed || active) throw Error('WIRELESS_BUSY');
+        if (!bridgeAvailable()) throw Error('BRIDGE_UNAVAILABLE');
+        const phones = candidates();
+        const chosen = id === undefined && phones.length === 1 ? phones[0] : phones.find(phone => phone.id === id);
+        if (!chosen) throw Error('PHONE_NO_LONGER_AVAILABLE');
+        const peer = endpoint(chosen.address);
+        if (request.identity && !sameIdentity(identityForPhone(chosen), request.identity)) {
+            throw Error('PHONE_WIFI_IDENTITY_CHANGED');
+        }
+        if (options.startTransport) return connectWorker(peer, chosen, request);
+        connectPeer(peer, chosen);
+    }
+
+    function connectWorker(peer, chosen, request) {
+        errorMessage = '';
+        const session = {name: chosen.name || '', received: false, onEnd: request.onEnd};
+        active = session;
+        try {
+            session.transport = options.startTransport(peer, {
+                video: () => {
+                    if (active !== session || session.received) return;
+                    if (request.identity && !neighborMatches(peer, request.identity, true)) {
+                        if (request.automatic) return finish(session, true, 'PHONE_WIFI_IDENTITY_CHANGED');
+                        if (options.onError) options.onError(Error('PHONE_WIFI_IDENTITY_UNCONFIRMED'));
+                    } else if (request.onFirstFrame) {
+                        Promise.resolve().then(() => request.onFirstFrame(() => active === session, session.bluetoothAddress))
+                            .catch(error => { if (options.onError) options.onError(error); });
+                    }
+                    session.received = true;
+                },
+                name: name => {
+                    if (active !== session) return;
+                    session.name = name;
+                    const latest = sightings.get(chosen.address);
+                    if (latest && latest.id === chosen.id) latest.name = name;
+                },
+                bluetoothAddress: address => {
+                    if (active === session) session.bluetoothAddress = address;
+                },
+                done: failed => finish(session, failed),
+                desktop: () => { if (active === session && options.onDesktop) options.onDesktop(); }
+            });
+        } catch (error) {
+            finish(session, true);
+            throw error;
+        }
+        return true;
+    }
+
+    function connectDirect(direct, request) {
+        if (closed || active || !options.startTransport || !bridgeAvailable()) throw Error('WIRELESS_NOT_READY');
+        if (!isDirectInterface(direct)) throw Error('INVALID_CARLIFE_P2P_INTERFACE');
+        const peer = endpoint(direct.address, direct.interface);
+        peer.transport = direct.transport;
+        peer.pairedBluetoothAddress = direct.pairedBluetoothAddress;
+        return connectWorker(peer, {address: peer.address, name: 'CarLife Wi-Fi Direct'}, request);
+    }
+
+    function connectPeer(peer, chosen) {
+        errorMessage = '';
+        const bridge = net.createConnection(bridgePath);
+        const session = {bridge, name: chosen.name || '', received: false, transport: null, pending: ''};
+        active = session;
+        const pendingAudio = [];
+        let previousMusicDiagnostic;
+        let pendingPromptBytes = 0;
+        let pendingControls = 0;
+        let audioReady = false;
+
+        function packet(command, data, timestamp) {
+            const size = data ? data.length : 0;
+            if (bridge.destroyed || session !== active ||
+                size + (bridge.writableLength || bridge.bufferSize || 0) + 12 > limit) throw Error('BRIDGE_QUEUE_LIMIT');
+            session.lastPacket = 'COMMAND_' + command + '_SIZE_' + size;
+            session.packetCount = (session.packetCount || 0) + 1;
+            if (session.packetCount <= 20) process.stderr.write('Wireless bridge TX ' + session.packetCount + ' command=' + command + ' size=' + size + '\n');
+            const header = Buffer.alloc(12);
+            header.writeUInt32BE(size, 0);
+            header.writeUInt32BE(command, 4);
+            header.writeUInt32BE(timestamp || 0, 8);
+            bridge.write(header);
+            if (data) bridge.write(data);
+        }
+
+        function sendAudio(service, data, timestamp, isSample) {
+            if (bridge.destroyed || active !== session) return;
+            if (!audioReady) {
+                if (isSample) {
+                    if (service === 0x30006 || pendingPromptBytes + data.length > 128 * 1024 || pendingAudio.length >= 128) return;
+                    pendingPromptBytes += data.length;
+                } else {
+                    if (pendingControls >= 24) return;
+                    pendingControls++;
+                }
+                pendingAudio.push({service, data: Buffer.from(data), timestamp, isSample, receivedAt: Date.now()});
+                return;
+            }
+            if (isSample && (bridge.writableLength || bridge.bufferSize || 0) > 256 * 1024) return;
+            const tag = Buffer.alloc(4);
+            tag.writeUInt32BE(service, 0);
+            packet(5, Buffer.concat([tag, data]), timestamp);
+        }
+
+        let projectionInfoReady = false;
+        const pendingProjectionInfo = new Map();
+        function sendProjectionInfo(service, record) {
+            const tag = Buffer.alloc(4);
+            tag.writeUInt32BE(service, 0);
+            packet(6, Buffer.concat([tag, record]));
+        }
+
+        function initialize(hasAudioBridge, hasProjectionInfo) {
+            if (options.beforeTransport) options.beforeTransport();
+            let videoClock;
+            let previous = -1;
+            session.transport = start(peer.local, peer.address, data => {
+                if (!videoClock) videoClock = process.hrtime();
+                const elapsed = process.hrtime(videoClock);
+                const ms = Math.floor(elapsed[0] * 1000 + elapsed[1] / 1000000);
+                previous = Math.max(previous + 1, ms);
+                packet(2, data, previous >>> 0);
+                if (!session.received && options.onVideo) options.onVideo();
+                session.received = true;
+            }, size => new Promise((resolve, reject) => {
+                session.beginReject = reject;
+                const dimensions = Buffer.alloc(8);
+                dimensions.writeUInt32BE(size.width, 0);
+                dimensions.writeUInt32BE(size.height, 4);
+                packet(1, dimensions);
+                if (hasAudioBridge) {
+                    const start = Date.now();
+                    packet(0);
+                    session.audioReadyPoll = setInterval(() => {
+                        if (Date.now() - start >= 4500 || active !== session) return clearInterval(session.audioReadyPoll);
+                        try { packet(0); } catch (error) { finish(session, true, error.code || error.message); }
+                    }, 100);
+                }
+                session.launchTimer = setTimeout(() => {
+                    session.beginReject = null;
+                    resolve();
+                }, 1500);
+            }), sendTouch => {
+                session.sendTouch = sendTouch;
+                session.touchPoll = setInterval(() => {
+                    if (!session.received || session.waitingTouch) return;
+                    try { packet(4); session.waitingTouch = true; }
+                    catch (_) { finish(session, true); }
+                }, 35);
+            }, ({name, bluetoothAddress}) => {
+                if (bluetoothAddress && options.onBluetoothAddress) options.onBluetoothAddress(bluetoothAddress);
+                if (!name) return;
+                session.name = name;
+                if (options.onName) options.onName(name);
+                const current = sightings.get(chosen.address);
+                if (current && current.id === chosen.id) current.name = name;
+            }, () => { if (session === active && options.onDesktop) options.onDesktop(); }, options.onCommand,
+            sendKey => { session.sendKey = sendKey; }, hasAudioBridge ? sendAudio : undefined, {
+                factoryBridge: peer.transport === 'factory-p2p-bridge', onProgress: options.onProgress,
+                onRouteRecovery: hasAudioBridge ? () => sendAudio(0x3fffe, Buffer.alloc(0), 0) : undefined,
+                onProjectionInfo: hasProjectionInfo ? (service, body) => {
+                    if (active !== session) return;
+                    if (projectionInfoReady) return sendProjectionInfo(service, body);
+                    if (service === 0x10035) pendingProjectionInfo.delete(0x10036);
+                    if (service === 0x10026) {
+                        const turn = pendingProjectionInfo.get(0x10030);
+                        pendingProjectionInfo.delete(0x10030);
+                        pendingProjectionInfo.set(service, body);
+                        if (turn && body.readUInt32BE(0) === 1) pendingProjectionInfo.set(0x10030, turn);
+                        return;
+                    }
+                    pendingProjectionInfo.set(service, body);
+                } : undefined,
+                pairedBluetoothAddress: peer.pairedBluetoothAddress
+            });
+            session.transport.done.then(error => {
+                if (options.onAudioReceived) options.onAudioReceived(session.transport.audio);
+                finish(session, !!error, error && (error.code || error.message));
+            });
+            if (options.onStats || hasAudioBridge) session.statsPoll = setInterval(() => {
+                if (!session.received || session !== active) return;
+                try { packet(0); } catch (error) { finish(session, true, error.code || error.message); }
+            }, 2200);
+        }
+
+        bridge.setTimeout(3000);
+        bridge.on('error', error => finish(session, true, 'BRIDGE_ERROR_' + (error.code || 'UNKNOWN')));
+        bridge.on('close', () => finish(session, true, 'BRIDGE_CLOSED'));
+        bridge.on('timeout', () => finish(session, true, 'BRIDGE_TIMEOUT'));
+        bridge.once('connect', () => {
+            try { packet(0); } catch (error) { finish(session, true, error.code || error.message); }
+        });
+        bridge.on('data', chunk => {
+            try {
+                session.pending += chunk.toString('utf8');
+                if (session.pending.length > 4096) throw Error('BRIDGE_RESPONSE_LIMIT');
+                let index;
+                while ((index = session.pending.indexOf('\n')) >= 0) {
+                    const value = JSON.parse(session.pending.slice(0, index));
+                    session.pending = session.pending.slice(index + 1);
+                    if (value.error !== undefined) throw Error('BRIDGE_REJECTED_' + String(value.error).replace(/[^A-Za-z0-9_]/g, '_').slice(0,48) + '_' + session.lastPacket);
+                    if (Array.isArray(value.touch)) {
+                        session.waitingTouch = false;
+                        if (session.sendTouch) for (const event of value.touch) session.sendTouch(...event);
+                        if (session.sendKey && Array.isArray(value.keys) && value.keys.length <= 64) {
+                            for (const code of value.keys) session.sendKey(code);
+                        }
+                        continue;
+                    }
+                    if (!session.transport) {
+                        if (!value.listenerCaptured || !value.handlerCaptured || value.active) throw Error('BRIDGE_BUSY');
+                        bridge.setTimeout(0);
+                        initialize(value.audioBridge === 1, value.projectionInfoBridge === 1);
+                    } else {
+                        if (!projectionInfoReady && value.projectionInfoBridge === 1 && value.nativeReady === true && value.active === true) {
+                            projectionInfoReady = true;
+                            for (const [service, record] of pendingProjectionInfo) sendProjectionInfo(service, record);
+                            pendingProjectionInfo.clear();
+                        }
+                        if (!audioReady && value.audioBridge === 1 && value.nativeReady === true && value.active === true) {
+                            audioReady = true;
+                            clearInterval(session.audioReadyPoll);
+                            const cutoff = Date.now() - 3000;
+                            for (const event of pendingAudio.splice(0)) {
+                                if (!event.isSample || event.receivedAt >= cutoff) {
+                                    sendAudio(event.service, event.data, event.timestamp, event.isSample);
+                                }
+                            }
+                        }
+                        if (options.onStats && session.received && Number.isSafeInteger(value.accepted)) {
+                            options.onStats(value, session.transport.audio);
+                            if (options.onProgress && Number.isSafeInteger(value.musicLastControl)) {
+                                const detail = "music bridge control=0x" + value.musicLastControl.toString(16) +
+                                    " drop=" + value.musicLastDrop + " paused=" + value.musicPaused +
+                                    " announced=" + value.musicAnnounced + " configured=" + value.musicConfigured +
+                                    " focus=" + value.musicFocusRequested + " route=" + value.musicRouteState;
+                                if (detail !== previousMusicDiagnostic) {
+                                    previousMusicDiagnostic = detail;
+                                    options.onProgress(detail);
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (error) { finish(session, true, error.code || error.message); }
+        });
+    }
+
+    function setMusicMuted(muted) {
+        return !!(active && active.transport && active.transport.setMusicMuted(muted));
+    }
+
+    function disconnect() {
+        if (active) finish(active, false);
+    }
+
+    return {status, connect, connectDirect, disconnect, identityFor, findRemembered, setMusicMuted, connectKnown(peer) {
+        if (closed || active || !options.beforeTransport) throw Error('WIRELESS_NOT_READY');
+        const validated = endpoint(peer.address, peer.interface);
+        if (peer.local !== validated.local) throw Error('PHONE_ROUTE_CHANGED');
+        validated.transport = peer.transport;
+        validated.pairedBluetoothAddress = peer.pairedBluetoothAddress;
+        connectPeer(validated, {address: validated.address});
+    }, close() {
+        closed = true; disconnect();
+        if (socket) { try { socket.close(); } catch (_) {} socket = null; }
+        sightings.clear();
+    }};
+}
+
+module.exports = {create, isDirectInterface};

@@ -1,0 +1,6 @@
+{
+  "enabled": false,
+  "control": "wlan0",
+  "requireFactoryBridge": true,
+  "frequency": 0
+}

@@ -1,0 +1,153 @@
+'use strict';
+
+const deviceInterface = 'de.bmw.infotainment.devicemanager.devicepresentation.DevicePresentation';
+const managerInterface = 'de.bmw.infotainment.a4a.baiducarlife.carlifehmi.BaiduCarLifeManager';
+const includes = (value, item) => Array.isArray(value) && value.indexOf(item) >= 0;
+const otherProjections = ['CARPLAY', 'ANDROID_AUTO', 'MIRACAST'];
+
+function anotherProjectionUsesDisplay(deviceList, allowIdleUsb = false) {
+    const usbRoles = otherProjections.concat('CARLIFE');
+    return !Array.isArray(deviceList) || deviceList.some(row =>
+        otherProjections.some(role => includes(row.active, role)) ||
+        (row.present && includes(row.connectedTechnologies, 'USB') && usbRoles.some(role =>
+            includes(row.active, role) ||
+            (!allowIdleUsb && (includes(row.capabilities, role) || includes(row.configured, role))))));
+}
+
+function create(signals, wireless) {
+    let device;
+    let manager;
+    let opening;
+    let closed = false;
+    let records = [];
+
+    async function ready() {
+        if (closed) throw Error('CARLIFE_CLOSED');
+        if (!opening) opening = Promise.all([
+            signals.proxy(deviceInterface, '1'),
+            signals.proxy(managerInterface, 'CarLifeManagerInst1')
+        ]).then(values => { device = values[0]; manager = values[1]; });
+        try { await opening; }
+        catch (error) { opening = null; throw error; }
+    }
+
+    async function status() {
+        await ready();
+        const values = await Promise.all([
+            device.getValue('deviceList', 2500), device.getValue('enabledRoles', 2500)
+        ]);
+        records = Array.isArray(values[0]) ? values[0] : [];
+        const wired = records.filter(row => row.present && includes(row.connectedTechnologies, 'USB') &&
+            includes(row.capabilities, 'CARLIFE'));
+        const active = wired.find(row => includes(row.active, 'CARLIFE'));
+        const enabled = includes(values[1], 'CARLIFE');
+        return {
+            wired: {state: active ? 'connected' : wired.length ? 'available' : 'disconnected',
+                name: active ? active.friendlyName : wired.length === 1 ? wired[0].friendlyName : '',
+                message: !enabled ? '原厂 CarLife 功能尚未启用' : wired.length > 1 ? '请在原厂设备列表中选择手机' : '',
+                canConnect: enabled && !active && wired.length === 1,
+                canDisconnect: !!active},
+            wireless: wireless ? await wireless.status() : {
+                state: 'unavailable', canConnect: false, canDisconnect: false,
+                message: '无线适配尚未完成实屏验证'}
+        };
+    }
+
+    async function connect(mode, deviceId, request) {
+        if (mode === 'wireless') {
+            if (!wireless) throw Error('WIRELESS_UNAVAILABLE');
+            const view = await status();
+            if (view.wired.state === 'connected' || await manager.getValue('sessionActive', 2500)) {
+                const error = Error('FACTORY_CARLIFE_IN_USE');
+                error.userMessage = '请先退出当前 CarLife 会话。';
+                throw error;
+            }
+            if (request && request.automatic &&
+                anotherProjectionUsesDisplay(await device.getValue('deviceList', 2500), !!request.directPeer)) return;
+            if (request && request.allowed && !request.allowed()) return;
+            if (request && request.directPeer) return wireless.connectDirect(request.directPeer, request);
+            return wireless.connect(deviceId, request);
+        }
+        if (mode !== 'wired') throw Error('INVALID_CONNECTION_MODE');
+        const view = await status();
+        if (!view.wired.canConnect || ['connected', 'connecting'].includes(view.wireless.state)) {
+            throw Error('WIRED_DEVICE_NOT_READY');
+        }
+        const row = records.find(value => value.present && includes(value.connectedTechnologies, 'USB') &&
+            includes(value.capabilities, 'CARLIFE'));
+        if (!includes(row.configured, 'CARLIFE')) {
+            const result = await device.callMethod('configureCapability', {uniqueID: row.uniqueID, capability: 'CARLIFE'}, 2500);
+            if (!result || !['OK', 'COMPLETED', 0, 4].includes(result.Results)) throw Error('WIRED_CONFIGURE_FAILED');
+        }
+        // Enable only CarLife; the other configured phone roles are independent.
+        await device.callMethod('enableCapability', {uniqueID: row.uniqueID, capability: 'CARLIFE'}, 2500);
+    }
+
+    async function disconnect(mode) {
+        if (mode === 'wireless') {
+            if (!wireless) throw Error('WIRELESS_UNAVAILABLE');
+            return wireless.disconnect();
+        }
+        if (mode !== 'wired') throw Error('INVALID_CONNECTION_MODE');
+        await status();
+        const active = records.filter(row => includes(row.connectedTechnologies, 'USB') && includes(row.active, 'CARLIFE'));
+        if (active.length !== 1) throw Error('WIRED_SESSION_NOT_CONFIRMED');
+        const result = await device.callMethod('disableCapability', {uniqueID: active[0].uniqueID, capability: 'CARLIFE'}, 2500);
+        if (!result || !['OK', 'COMPLETED', 'DISCONNECTED', 0, 4, 5].includes(result.Results)) throw Error('WIRED_DISCONNECT_FAILED');
+    }
+
+    async function openFactory() {
+        await ready();
+        if (await manager.getValue('sessionActive', 2500)) {
+            return manager.callMethod('requestProjectedUi', {appModule: 'CarLife'}, 2500);
+        }
+        // Do not force a projection surface without a native session: that produces a black screen.
+        return device.callMethod('addNewDevice', {capability: 'CARLIFE'}, 2500);
+    }
+
+    async function pairBMW(isCurrent = () => true) {
+        await ready();
+        if (isCurrent() && !closed) return device.callMethod('addNewDevice', {capability: 'BT_ALL'}, 2500);
+    }
+
+    async function showAutomatically(isCurrent, direct = false) {
+        await ready();
+        const deadline = Date.now() + 1600;
+        while (!closed && isCurrent()) {
+            const [list, active, visible] = await Promise.all([
+                device.getValue('deviceList', 2500),
+                manager.getValue('sessionActive', 2500),
+                manager.getValue('projectedUiActive', 2500)
+            ]);
+            if (closed || !isCurrent() || visible || anotherProjectionUsesDisplay(list, direct)) return;
+            if (active) {
+                await manager.callMethod('requestProjectedUi', {appModule: 'CarLife'}, 2500);
+                return;
+            }
+            const remaining = deadline - Date.now();
+            if (!direct || remaining <= 0) return;
+            // The first frame can arrive before the native session event reaches the HMI proxy.
+            await new Promise(resolve => setTimeout(resolve, Math.min(200, remaining)));
+        }
+    }
+
+    function close() {
+        closed = true;
+        if (wireless && wireless.close) wireless.close();
+        for (const proxy of [device, manager]) {
+            if (proxy && proxy.shutdown) Promise.resolve(proxy.shutdown()).catch(() => {});
+        }
+    }
+    async function canStartDirect() {
+        await ready();
+        const [list, active, view] = await Promise.all([
+            device.getValue('deviceList', 2500), manager.getValue('sessionActive', 2500), wireless.status()
+        ]);
+        return !closed && !active && ['searching', 'available'].includes(view.state) &&
+            !anotherProjectionUsesDisplay(list, true);
+    }
+
+    return {status, connect, disconnect, openFactory, pairBMW, showAutomatically, canStartDirect, close};
+}
+
+module.exports = {create};

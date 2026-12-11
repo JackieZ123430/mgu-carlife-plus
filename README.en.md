@@ -72,7 +72,7 @@ The catalog and application are on the [Releases page](https://github.com/Jackie
 
 ### Install or remove using USB
 
-Extract `mgu-carlife-plus-0.4.2-usb.zip` at the USB root, preserving `mgu-repo/mgu-carlife-plus/`. The catalog includes both receiver and app packages. Standard Store dependencies must already be installed for offline use. Remove the app through the Store; remove the receiver tool when no longer needed to restore its prior service configuration.
+Extract `mgu-carlife-plus-0.4.7-usb.zip` at the USB root, preserving `mgu-repo/mgu-carlife-plus/`. The catalog includes both receiver and app packages. Standard Store dependencies must already be installed for offline use. Remove the app through the Store; remove the receiver tool when no longer needed to restore its prior service configuration.
 
 ## Build from source
 
@@ -82,7 +82,7 @@ The app builder uses the OAP interface manifest and permission metadata from the
 git clone https://github.com/cauliflowermossgrape/idrive7-apps.git ../idrive7-apps
 mkdir -p dist
 python3 app/build.py --kit ../idrive7-apps/kit \
-  --usb-zip dist/mgu-carlife-plus-0.4.2-usb.zip
+  --usb-zip dist/mgu-carlife-plus-0.4.7-usb.zip
 ```
 
 Build the Linux x86-64 audio and cluster bridge with Zig. Full receiver deployment also needs the matching firmware inputs described in the [receiver guide (Chinese)](docs/receiver.md#接收器依赖).

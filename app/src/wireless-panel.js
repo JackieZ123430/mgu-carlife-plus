@@ -19,9 +19,9 @@ function component(id, control, widget, focusable) {
 const layoutXml = '<?xml version="1.0" encoding="UTF-8"?>' +
     '<application><container id="' + pageId + '" type="state" widget="LT_State_Wide">' +
     '<layoutGroup id="17" name="List"><property id="3" value="1"/>' +
-    component(hintId, 'label', 'LT_Label_1Row', 0) +
     component(statusId, 'label', 'LT_Label_1Row', 0) +
     buttonIds.map(id => component(id, 'button', 'LT_Button_1Row', 2)).join('') +
+    component(hintId, 'label', 'LT_Label_3Row_1TextDyn', 0) +
     component(authorId, 'label', 'LT_Label_1Row', 0) +
     component(repositoryId, 'label', 'LT_Label_1Row', 0) +
     '</layoutGroup><layoutGroup id="19" name="Titlebar"><component id="' + titleId +
@@ -75,18 +75,21 @@ async function attachWirelessPanel(remote, backend, onError) {
     const selector = createSelector({
         render(model) {
             const candidate = generation;
-            const buttons = model.rows.filter(row => row.kind !== 'back').slice(0, buttonIds.length);
+            const controls = model.rows.filter(row => row.kind !== 'back');
+            const buttons = controls.slice(0, buttonIds.length);
+            const cancel = controls.find(row => row.kind === 'cancel');
+            if (cancel && !buttons.includes(cancel)) buttons[buttonIds.length - 1] = cancel;
             pending = pending.catch(() => {}).then(async () => {
                 if (candidate !== generation) return;
                 actionRows = [];
                 const updates = [
-                    setText(titleId, '百度 CarLife（无线）'),
-                    setText(hintId, '请在手机上打开 CarLife+'),
+                    setText(titleId, '\u767e\u5ea6 CarLife+'),
+                    setText(hintId, '1. \u624b\u673a\u548c\u8f66\u673a\u8fde\u63a5\u540c\u4e00 Wi-Fi\n2. \u6253\u5f00\u624b\u673a CarLife \u8fde\u63a5\u529f\u80fd\n3. \u5728\u4e0a\u65b9\u9009\u62e9\u624b\u673a'),
                     setText(authorId, 'GitHub: JackieZ123430'),
                     setText(repositoryId, 'https://github.com/JackieZ123430/mgu-carlife-plus'),
-                    setVisible(statusId, model.phase !== 'available' || !buttons.length || model.actionError),
-                    setText(statusId, model.phase === 'searching' ? '正在搜索设备…' :
-                        model.message || '正在搜索设备…')
+                    setVisible(statusId, !['connecting', 'connected', 'cancelling'].includes(model.phase)),
+                    setText(statusId, model.actionError || ['loading', 'unavailable'].includes(model.phase) ?
+                        model.message : '\u641c\u7d22\u8bbe\u5907\u2026')
                 ];
                 buttonIds.forEach((id, index) => {
                     updates.push(setVisible(id, index < buttons.length));
@@ -117,9 +120,11 @@ async function attachWirelessPanel(remote, backend, onError) {
         async open() {
             if (activeGeneration !== undefined) return;
             activeGeneration = ++generation;
+            const openingGeneration = activeGeneration;
             try {
                 await selector.openWireless();
                 await pending;
+                if (activeGeneration !== openingGeneration || generation !== openingGeneration) return;
                 await call('openState', {remoteStateId: pageId});
             } catch (error) {
                 leave();

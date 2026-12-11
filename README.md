@@ -1,5 +1,8 @@
 # MGU CarLife+
 
+> [0.4.7：车机热点连接修复与界面整理（预发布）](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.7)
+
+
 [English](README.en.md)
 
 ## 连接方法

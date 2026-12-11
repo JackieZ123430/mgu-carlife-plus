@@ -119,7 +119,11 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, isW
     }
 
     function connectManually(id) {
-        if (!rememberNext) return connect(id);
+        if (!rememberNext) {
+            const manualGeneration = ++enrollment;
+            pauseUntilGone = false;
+            return connect(id, {allowed: () => !stopped && enrollment === manualGeneration});
+        }
         const identity = wireless.identityFor(id);
         if (!identity) {
             const error = Error('CARLIFE_WIFI_IDENTITY_UNAVAILABLE');

@@ -11,7 +11,7 @@ import gzip
 from zipfile import ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.4.2'
+VERSION = '0.4.4'
 RECEIVER = 'jackiez-carlife-receiver'
 APP = 'jackiez_carlife_review'
 def sha(data): return hashlib.sha256(data).hexdigest()
@@ -75,7 +75,7 @@ def main():
                         'description':'添加来源后自动安装接收器与依赖；适用于 P18_23w44.2-1-3。',
                         'author':'JackieZ123430','mguHmi':['ID7'],'uninstallable':True,
                         'icon':'carlife.png','iconSha256':sha(icon),
-                        'requires':{RECEIVER:VERSION} if kind=='app' else {'mgu-python':'1.0.2','mgu-deploy':'0.8.2'},
+                        'requires':{RECEIVER:'0.4.3'} if kind=='app' else {'mgu-python':'1.0.2','mgu-deploy':'0.8.2'},
                         'artifact':{'name':file.name,'size':file.stat().st_size,'sha256':sha(file.read_bytes()),
                                     'url':'https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v'+VERSION+'/'+file.name}})
     (args.out/'catalog.json').write_bytes(encode({'schema':2,'components':entries}))

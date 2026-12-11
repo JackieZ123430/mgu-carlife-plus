@@ -1,7 +1,7 @@
 {
   "id": "jackiez-carlife-receiver",
   "kind": "tool",
-  "version": "0.4.2",
+  "version": "0.4.4",
   "title": "CarLife 无线接收器",
   "description": "P18 原厂 CarLife 无线接收、音频与仪表接口",
   "mguHmi": [
@@ -26,7 +26,7 @@
     {
       "path": "payload-manifest.json",
       "mode": "0644",
-      "sha256": "ad6e7fcb2cee98c9ae1cc2f53c97f780ddc3bd0ba8bc24d7c9838129da390956"
+      "sha256": "0eb098b4097b350f32a55666f4dadccca5430093d3992f2357302137087e564c"
     },
     {
       "path": "payload/app-socket.js",
@@ -41,7 +41,7 @@
     {
       "path": "payload/carlife-auto-reconnect.js",
       "mode": "0644",
-      "sha256": "365eed0b3024a50e7fa598aa9c26f248f7e0fe1588beb6a68857270dbef98dc2"
+      "sha256": "a4447b9396236f67effa1117e6e38269577f083f33ec11542b49a12ac2c74204"
     },
     {
       "path": "payload/carlife-backend.js",
@@ -71,12 +71,12 @@
     {
       "path": "payload/carlife-wireless-session.js",
       "mode": "0644",
-      "sha256": "8ccf8a90af94de1fdb49db8f9538e3796b339a9c97f29c33ff3e11625ab52c69"
+      "sha256": "ef7d9c604524c6c2a49f50e4b19428f72ef6ed5ec97ff293f742c5abc9fc6297"
     },
     {
       "path": "payload/carlife-wireless.js",
       "mode": "0644",
-      "sha256": "2a5e8ec8c827023f4754dcf94d1d92d1da98aeba8c82635597880c58073110f3"
+      "sha256": "435d2afa63fddac5ee20455f6eb24563fce3e01ca46f4640ecdabdcdac61eda4"
     },
     {
       "path": "payload/carlife_wpa_dbus.py",
@@ -96,7 +96,7 @@
     {
       "path": "payload/native-menu-runtime.js",
       "mode": "0644",
-      "sha256": "177a3a8608ad2369cdda3d87164ff19ecde03a10b8a700c17576974ce4c04a99"
+      "sha256": "33407538d3c741f8d83a2ba1d66d3c746fabda4c8bad3f74d526dc7eeabd4832"
     },
     {
       "path": "payload/p18-build-inputs.json",
@@ -116,7 +116,7 @@
     {
       "path": "payload/wireless-worker.js",
       "mode": "0644",
-      "sha256": "8d2656023cd196038a99c3ca37d38423b6f47b8bb6773afa77655a5a374d2964"
+      "sha256": "7bb257b5f1dc1537b3def76e649c1014ea2a9c7b642ee17a6ce5cb96f9120daa"
     }
   ],
   "units": [],

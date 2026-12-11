@@ -31,8 +31,14 @@ function startTransport(peer, hooks, logger) {
         if (message.kind === 'bluetoothAddress' && hooks.bluetoothAddress) hooks.bluetoothAddress(message.address);
         if (message.kind === 'desktop' && hooks.desktop) hooks.desktop();
         if (message.kind === 'command') logger('Phone control command ' + message.service);
-        if (message.kind === 'progress') logger('Wireless transport ' + message.stage);
-        if (message.kind === 'error') logger('Wireless transport error: ' + message.code);
+        if (message.kind === 'progress') {
+            logger('Wireless transport ' + message.stage);
+            if (hooks.progress) hooks.progress(message.stage);
+        }
+        if (message.kind === 'error') {
+            logger('Wireless transport error: ' + message.code);
+            if (hooks.error) hooks.error(message.code);
+        }
         if (message.kind === 'statistics') {
             logger('Wireless native frames: ' + message.accepted + ' accepted, ' +
                 message.dropped + ' dropped, ' + message.packets + ' submitted');

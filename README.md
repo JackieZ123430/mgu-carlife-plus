@@ -1,5 +1,8 @@
 # MGU CarLife+
 
+> [0.4.4 预发布版：精简使用说明](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.4)
+
+
 [English](README.en.md)
 
 ## 连接方法

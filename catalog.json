@@ -4,7 +4,7 @@
     {
       "id": "jackiez_carlife_review",
       "kind": "app",
-      "version": "0.4.2",
+      "version": "0.4.4",
       "title": "百度 CarLife（无线）",
       "description": "添加来源后自动安装接收器与依赖；适用于 P18_23w44.2-1-3。",
       "author": "JackieZ123430",
@@ -15,19 +15,19 @@
       "icon": "carlife.png",
       "iconSha256": "ce7047e7202f48e5358cfce5da4ead886e2f0a3c67fceb97abf38afd0c67fe2e",
       "requires": {
-        "jackiez-carlife-receiver": "0.4.2"
+        "jackiez-carlife-receiver": "0.4.3"
       },
       "artifact": {
-        "name": "jackiez_carlife_review@0.4.2.tgz",
-        "size": 23730,
-        "sha256": "f7ec4f8791314b3fd3a9b95207962ac49cf0bd54cf93324baea915f0affb96a8",
-        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.2/jackiez_carlife_review@0.4.2.tgz"
+        "name": "jackiez_carlife_review@0.4.4.tgz",
+        "size": 24447,
+        "sha256": "2bc5086892b4d57c7bbdeb041f2794ac0bd98a4740116f72658ebe76e8d334fd",
+        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.4/jackiez_carlife_review@0.4.4.tgz"
       }
     },
     {
       "id": "jackiez-carlife-receiver",
       "kind": "tool",
-      "version": "0.4.2",
+      "version": "0.4.4",
       "title": "CarLife 无线接收器",
       "description": "添加来源后自动安装接收器与依赖；适用于 P18_23w44.2-1-3。",
       "author": "JackieZ123430",
@@ -42,10 +42,10 @@
         "mgu-deploy": "0.8.2"
       },
       "artifact": {
-        "name": "jackiez-carlife-receiver@0.4.2.tgz",
-        "size": 75874,
-        "sha256": "38c8cebc536cb9a374485948fb78285ce3b4f7566875c53577bb6816db50177c",
-        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.2/jackiez-carlife-receiver@0.4.2.tgz"
+        "name": "jackiez-carlife-receiver@0.4.4.tgz",
+        "size": 76605,
+        "sha256": "cd3d2a1b7ae3fb899f130403d2347f05abd2354a0605b224c7bc9c1cff76a012",
+        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.4/jackiez-carlife-receiver@0.4.4.tgz"
       }
     }
   ]

@@ -13,7 +13,7 @@ from zipfile import ZipFile, ZipInfo
 
 
 ID = "jackiez_carlife_review"
-VERSION = "0.4.2"
+VERSION = "0.4.4"
 TITLE = "百度 CarLife（无线）"
 SRC = Path(__file__).resolve().parent / "src"
 

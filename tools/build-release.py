@@ -16,11 +16,14 @@ RECEIVER = 'jackiez-carlife-receiver'
 APP = 'jackiez_carlife_review'
 def sha(data): return hashlib.sha256(data).hexdigest()
 def encode(obj): return (json.dumps(obj, ensure_ascii=False, indent=2) + '\n').encode()
+def text_bytes(data): return data.replace(b'\r\n', b'\n')
 def pack(files):
     out = io.BytesIO()
     with gzip.GzipFile(fileobj=out, mode='wb', mtime=0) as gz:
         with tarfile.open(fileobj=gz, mode='w', format=tarfile.USTAR_FORMAT) as archive:
             for name, data in sorted(files.items()):
+                if name.endswith(('.js','.py','.json','.md')) or name == 'LICENSE':
+                    data = text_bytes(data)
                 info = tarfile.TarInfo(name); info.size = len(data); info.mode = 0o644
                 archive.addfile(info, io.BytesIO(data))
     return out.getvalue()
@@ -34,15 +37,15 @@ def main():
     subprocess.run([args.zig, 'cc', '-target', 'x86_64-linux-gnu.2.24', '-O2', '-s',
                     '-shared', '-fPIC', '-Wall', '-Wextra', '-Werror',
                     str(ROOT/'receiver/native/factory-bridge.c'), '-o', str(bridge), '-ldl', '-lpthread'], check=True)
-    payload = {p.name:p.read_bytes() for p in sorted((ROOT/'receiver/src').glob('*')) if p.suffix in ('.js','.py')}
+    payload = {p.name:text_bytes(p.read_bytes()) for p in sorted((ROOT/'receiver/src').glob('*')) if p.suffix in ('.js','.py')}
     for name in ('native-menu-config.json','carlife-audio-command.json','p18-build-inputs.json','sdk-donors.json'):
-        payload[name] = (ROOT/'receiver/platform'/name).read_bytes()
+        payload[name] = text_bytes((ROOT/'receiver/platform'/name).read_bytes())
     payload['factory-bridge.so'] = bridge.read_bytes()
     files = {'payload/'+name:data for name,data in payload.items()}
-    files.update({'install.js':(ROOT/'receiver/install.js').read_bytes(),
+    files.update({'install.js':text_bytes((ROOT/'receiver/install.js').read_bytes()),
                   'payload-manifest.json':encode({name:sha(data) for name,data in payload.items()}),
                   'LICENSE':(ROOT/'LICENSE').read_bytes(),
-                  'THIRD_PARTY_NOTICES.md':(ROOT/'THIRD_PARTY_NOTICES.md').read_bytes()})
+                  'THIRD_PARTY_NOTICES.md':text_bytes((ROOT/'THIRD_PARTY_NOTICES.md').read_bytes())})
     component = {'id':RECEIVER,'kind':'tool','version':VERSION,'title':'CarLife 无线接收器',
                  'description':'P18 原厂 CarLife 无线接收、音频与仪表接口',
                  'mguHmi':['ID7'],'files':[{'path':name,'mode':'0644','sha256':sha(data)} for name,data in sorted(files.items())],

@@ -2,7 +2,7 @@ name: Checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'release/**']
   pull_request:
     branches: [main]
 
@@ -27,6 +27,9 @@ jobs:
           python3 -m compileall -q app receiver
       - name: Run wireless session regression
         run: node receiver/tests/session.test.js
+
+      - name: Check connection deadlines and failure feedback
+        run: node receiver/tests/first-frame-timeout.test.js
 
       - name: Check application SDK startup contracts
         run: node receiver/tests/app-startup.test.js

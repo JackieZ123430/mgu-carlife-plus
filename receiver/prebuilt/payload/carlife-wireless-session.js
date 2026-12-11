@@ -341,6 +341,7 @@ function start(localAddress, peerAddress, videoSink, prepareVideo, attachTouch, 
                 const matched = payload.length >= 2 &&
                     payload[0] === 8 && payload[1] === 1;
                 if (!matched) return finish(new Error('Protocol version rejected'));
+                if (onProgress) onProgress('protocol version matched');
                 send(0, 0x18027, Buffer.concat([
                     lengthField(1, 'p18-wireless-development'), lengthField(2, '0.1.0'),
                     integer(3, 1), lengthField(4, '20970002'), integer(5, 1),
@@ -352,6 +353,7 @@ function start(localAddress, peerAddress, videoSink, prepareVideo, attachTouch, 
                 send(0, 0x18052, pcmFeatures);
             }
             if (service === 0x10004) {
+                if (onProgress) onProgress('phone information received');
                 const identity = phoneInfo(payload, pairedBluetoothAddress);
                 if (onPhoneInfo) onPhoneInfo(identity);
                 if (pairedBluetoothAddress && !identity.bluetoothAddress && onProgress) {
@@ -367,6 +369,7 @@ function start(localAddress, peerAddress, videoSink, prepareVideo, attachTouch, 
                 ]));
             }
             if (service === 0x10008 && !configured) {
+                if (onProgress) onProgress('video encoder initialized');
                 configured = true;
                 const dimensions = Object.assign({}, requested);
                 let cursor = 0;
@@ -398,6 +401,7 @@ function start(localAddress, peerAddress, videoSink, prepareVideo, attachTouch, 
                 Promise.resolve().then(() => prepareVideo(dimensions)).then(() => {
                     if (finished) return;
                     send(0, 0x18009);
+                    if (onProgress) onProgress('video start requested');
                     // The stock Android CarLife client expects subscriptions for HUD and music.
                     if (onProjectionInfo) send(0, 0x18045, Buffer.concat([integer(1, 2),
                         lengthField(2, integer(1, 0)), lengthField(2, integer(1, 2))]));

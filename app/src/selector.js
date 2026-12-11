@@ -18,19 +18,20 @@ function createSelector(view, backend, refreshMs = 1500) {
         current = null;
     }
 
-    function render(page, message, rows, phase, actionError = false) {
+    function render(page, message, rows, phase, actionError = false, hint = '') {
         const session = current;
         const frame = ++session.frame;
         view.render({
             page,
-            title: page === 'wireless' ? '无线连接' : 'CarLife',
+            title: page === 'help' ? '使用说明' : page === 'wireless' ? '无线连接' : 'CarLife',
+            hint,
             message,
             phase, actionError,
             rows: rows.map(row => ({
                 label: row.label,
                 kind: row.kind,
                 run: () => {
-                    if (current !== session || session.frame !== frame || session.busy) return;
+                    if (current !== session || session.frame !== frame || session.cancelled || (session.busy && row.kind !== 'cancel')) return;
                     return row.run();
                 }
             }))
@@ -60,12 +61,50 @@ function createSelector(view, backend, refreshMs = 1500) {
     }
 
     function showWireless(session) {
-        render('wireless', '正在查找手机', [backRow(session)], 'searching');
+        render('wireless', '正在读取连接状态', [cancelRow(session)], 'loading');
         return refreshWireless(session);
     }
 
     function backRow(session) {
         return {label: '返回', kind: 'back', run: session.back};
+    }
+
+    function showHelp(session, page = 0) {
+        clearTimeout(session.timer);
+        ++session.refresh;
+        const pages = [
+            ['手机端入口（1/4）', '三星：设置 → 已连接的设备 → 三星车联 → CarLife',
+                '独立版：打开 CarLife+，进入连接车机；首次使用完成授权。'],
+            ['完整应用（2/4）', '若提示下载完整版本，请按提示从官方应用商店安装或更新。',
+                '仅有设置入口或占位应用，不代表手机已启动无线连接。'],
+            ['无线网络（3/4）', '当前局域网连接：手机和车机需连接同一个 Wi-Fi。',
+                '手机保持 CarLife 连接功能运行，再在车机选择手机；仅配对蓝牙不够。'],
+            ['取消与断开（4/4）', '搜索或连接时点“取消”；已连接后点“断开连接”。',
+                '刷机或重装后重新完成授权与配对。正常使用不需要 ADB 或 USB 调试。']
+        ];
+        const [title, hint, text] = pages[page];
+        const rows = [];
+        if (page > 0) rows.push({label: '上一页', run: () => showHelp(session, page - 1)});
+        if (page + 1 < pages.length) rows.push({label: '下一页', run: () => showHelp(session, page + 1)});
+        rows.push({label: '返回连接页', run: () => refreshWireless(session)});
+        render('help', text, rows, 'help', false, title + ' · ' + hint);
+    }
+
+    function cancelRow(session) {
+        return {label: '取消', kind: 'cancel', run: async () => {
+            session.cancelled = true;
+            clearTimeout(session.timer);
+            ++session.refresh;
+            render('wireless', '正在取消连接', [], 'cancelling');
+            try {
+                await backend.disconnect('wireless');
+                if (current === session) await session.back();
+            } catch (error) {
+                session.cancelled = false;
+                if (current === session) return refreshWireless(session,
+                    error.userMessage || '取消未完成，请重试');
+            }
+        }};
     }
 
     async function runWireless(session, operation) {
@@ -80,7 +119,7 @@ function createSelector(view, backend, refreshMs = 1500) {
         } finally {
             session.busy = false;
         }
-        if (current === session) return refreshWireless(session, message);
+        if (current === session && !session.cancelled) return refreshWireless(session, message);
     }
 
     async function refreshWireless(session, message) {
@@ -88,7 +127,7 @@ function createSelector(view, backend, refreshMs = 1500) {
         try {
             const {wireless} = await backend.status();
             if (current !== session || session.refresh !== refresh) return;
-            if (wireless.state === 'connected') {
+            if (wireless.state === 'connected' && session.openAfterConnect) {
                 leave();
                 await view.dismiss();
                 await backend.openFactory();
@@ -106,16 +145,21 @@ function createSelector(view, backend, refreshMs = 1500) {
                 for (const phone of wireless.phones || []) {
                     if (automatic && automatic.rememberNext && !phone.canRemember) continue;
                     rows.push({label: phone.name,
-                        run: () => runWireless(session, () => backend.connect('wireless', phone.id))});
+                        run: () => { session.openAfterConnect = true; return runWireless(session, () => backend.connect('wireless', phone.id)); }});
                 }
             }
             if (wireless.canDisconnect) {
-                rows.push({label: '断开连接',
+                rows.push({label: wireless.state === 'connecting' ? '取消连接' : '断开连接',
                     run: () => runWireless(session, () => backend.disconnect('wireless'))});
             }
-            if (backend.pairBMW && automatic && (automatic.direct || automatic.enabled)) {
-                rows.push({label: '配对 BMW 蓝牙', run: () => runWireless(session, () => backend.pairBMW())});
-            }
+            rows.push({label: '使用说明', run: () => showHelp(session)});
+            if (wireless.state === 'connected') {
+                rows.unshift({label: '返回 CarLife 画面', run: async () => {
+                    await session.back();
+                    await backend.openFactory();
+                }});
+                rows.push({label: '关闭', kind: 'cancel', run: session.back});
+            } else rows.push(cancelRow(session));
             rows.push(backRow(session));
             const remembering = automatic && automatic.rememberNext && wireless.canConnect;
             const detail = message || (remembering ?
@@ -126,7 +170,7 @@ function createSelector(view, backend, refreshMs = 1500) {
                 Boolean(message || remembering || (wireless.canConnect && wireless.message !== stateText.available)));
         } catch (_) {
             if (current !== session || session.refresh !== refresh) return;
-            render('wireless', '暂时无法读取无线连接状态，正在重试', [backRow(session)], 'unavailable');
+            render('wireless', '暂时无法读取无线连接状态，正在重试', [cancelRow(session), backRow(session)], 'unavailable');
         }
         if (current === session && !session.busy) {
             session.timer = setTimeout(() => refreshWireless(session), refreshMs);

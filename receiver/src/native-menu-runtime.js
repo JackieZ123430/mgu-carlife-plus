@@ -189,7 +189,7 @@ function prepareDirectConnection(backend, cleanup) {
             });
         });
     }
-    return async request => {
+    const connect = async request => {
         if (pendingHandoff || !await backend.canStartDirect() || !request.allowed()) return;
         const selection = ['--select'];
         if (config.phone) selection.push(config.phone);
@@ -244,6 +244,11 @@ function prepareDirectConnection(backend, cleanup) {
             if (!started) endHandoff();
         }
     };
+    connect.cancel = () => {
+        if (child) child.kill('SIGTERM');
+        if (pendingHandoff) pendingHandoff.release();
+    };
+    return connect;
 }
 
 async function run() {
@@ -356,7 +361,10 @@ async function run() {
             automatic,
             connect: (mode, id) => mode === 'wireless' ? automatic.connectManually(id) : backend.connect(mode, id),
             disconnect(mode) {
-                if (mode === 'wireless') automatic.pause();
+                if (mode === 'wireless') {
+                    automatic.pause();
+                    if (connectDirect) connectDirect.cancel();
+                }
                 return backend.disconnect(mode);
             }
         });

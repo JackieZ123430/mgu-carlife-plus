@@ -167,7 +167,7 @@ function create(options = {}) {
 
     async function status() {
         if (active) return {state: active.received ? 'connected' : 'connecting', name: active.name, canDisconnect: true,
-            message: active.received ? '无线视频会话运行中' : '正在等待手机画面'};
+            message: active.received ? '无线视频会话运行中' : active.message || '正在连接手机无线服务'};
         if (closed) return {state: 'unavailable'};
         listen();
         const nearby = candidates();
@@ -195,7 +195,13 @@ function create(options = {}) {
         if (session.bridge) session.bridge.destroy();
         if (session.onEnd) session.onEnd();
         if (options.onDone) options.onDone(failed);
-        errorMessage = failed === 'PLAYER_REJECTED_VIDEO' ? '车机播放器未能接收画面，已退出投屏' :
+        errorMessage = reason === 'FIRST_FRAME_TIMEOUT' ? '手机未开始投屏，已结束等待；请确认手机无线连接和 Wi-Fi 后重试' :
+            reason === 'PHONE_AUTH_REJECTED' ? '手机拒绝了本次连接认证，请检查手机提示后重试' :
+            reason === 'Protocol version rejected' ? '手机 CarLife 协议版本不匹配，连接已结束' :
+            reason === 'ECONNREFUSED' ? '手机未开放 CarLife 无线服务，请打开手机 CarLife+ 的无线连接后重试' :
+            reason === 'ETIMEDOUT' || reason === 'EHOSTUNREACH' || reason === 'ENETUNREACH' ?
+                '无法连接手机，请检查手机与车机的 Wi-Fi 连接' :
+            failed === 'PLAYER_REJECTED_VIDEO' ? '车机播放器未能接收画面，已退出投屏' :
             failed ? '无线连接已中断，请检查手机应用和 Wi-Fi' : '';
     }
 
@@ -217,8 +223,22 @@ function create(options = {}) {
         errorMessage = '';
         const session = {name: chosen.name || '', received: false, onEnd: request.onEnd};
         active = session;
+        const firstFrameTimeout = Number.isInteger(options.firstFrameTimeout) && options.firstFrameTimeout > 0 ?
+            options.firstFrameTimeout : 30000;
+        session.launchTimer = setTimeout(() => {
+            if (active === session && !session.received) finish(session, true, session.lastError || 'FIRST_FRAME_TIMEOUT');
+        }, firstFrameTimeout);
         try {
             session.transport = options.startTransport(peer, {
+                progress: stage => {
+                    if (active !== session || session.received) return;
+                    if (stage === 'TCP channels ready') session.message = '已连到手机，正在协商投屏';
+                    if (stage === 'protocol version matched') session.message = '协议版本匹配，正在读取手机信息';
+                    if (stage === 'phone information received') session.message = '已读取手机信息，正在协商视频';
+                    if (stage === 'video encoder initialized') session.message = '手机视频已准备，正在启动投屏';
+                    if (stage === 'video start requested') session.message = '已请求手机画面，正在等待首帧';
+                },
+                error: code => { if (active === session) session.lastError = code; },
                 video: () => {
                     if (active !== session || session.received) return;
                     if (request.identity && !neighborMatches(peer, request.identity, true)) {
@@ -229,6 +249,7 @@ function create(options = {}) {
                             .catch(error => { if (options.onError) options.onError(error); });
                     }
                     session.received = true;
+                    clearTimeout(session.launchTimer);
                 },
                 name: name => {
                     if (active !== session) return;
@@ -239,7 +260,7 @@ function create(options = {}) {
                 bluetoothAddress: address => {
                     if (active === session) session.bluetoothAddress = address;
                 },
-                done: failed => finish(session, failed),
+                done: failed => finish(session, failed, session.lastError),
                 desktop: () => { if (active === session && options.onDesktop) options.onDesktop(); }
             });
         } catch (error) {

@@ -75,18 +75,21 @@ async function attachWirelessPanel(remote, backend, onError) {
     const selector = createSelector({
         render(model) {
             const candidate = generation;
-            const buttons = model.rows.filter(row => row.kind !== 'back').slice(0, buttonIds.length);
+            const controls = model.rows.filter(row => row.kind !== 'back');
+            const buttons = controls.slice(0, buttonIds.length);
+            const cancel = controls.find(row => row.kind === 'cancel');
+            if (cancel && !buttons.includes(cancel)) buttons[buttonIds.length - 1] = cancel;
             pending = pending.catch(() => {}).then(async () => {
                 if (candidate !== generation) return;
                 actionRows = [];
                 const updates = [
-                    setText(titleId, '百度 CarLife（无线）'),
-                    setText(hintId, '请在手机上打开 CarLife+'),
+                    setText(titleId, model.page === 'help' ? 'CarLife 使用说明' : '百度 CarLife（无线）'),
+                    setText(hintId, model.hint || (model.phase === 'connected' ? '手机已连接，可返回投屏或断开连接' :
+                        model.phase === 'connecting' ? '正在建立投屏连接，可取消本次连接' : '请在手机上打开 CarLife+')),
                     setText(authorId, 'GitHub: JackieZ123430'),
                     setText(repositoryId, 'https://github.com/JackieZ123430/mgu-carlife-plus'),
                     setVisible(statusId, model.phase !== 'available' || !buttons.length || model.actionError),
-                    setText(statusId, model.phase === 'searching' ? '正在搜索设备…' :
-                        model.message || '正在搜索设备…')
+                    setText(statusId, model.message || '正在读取连接状态')
                 ];
                 buttonIds.forEach((id, index) => {
                     updates.push(setVisible(id, index < buttons.length));
@@ -117,9 +120,11 @@ async function attachWirelessPanel(remote, backend, onError) {
         async open() {
             if (activeGeneration !== undefined) return;
             activeGeneration = ++generation;
+            const openingGeneration = activeGeneration;
             try {
                 await selector.openWireless();
                 await pending;
+                if (activeGeneration !== openingGeneration || generation !== openingGeneration) return;
                 await call('openState', {remoteStateId: pageId});
             } catch (error) {
                 leave();

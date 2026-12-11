@@ -1,5 +1,8 @@
 # MGU CarLife+
 
+> **0.4.3 连接页修复预发布版**：新增取消与使用说明，修正已连接后重新打开的页面状态。安装包使用 MGU 支持的数字版本。详见 [预发布说明](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.3)。
+
+
 
 ## 首次连接与手机端入口
 

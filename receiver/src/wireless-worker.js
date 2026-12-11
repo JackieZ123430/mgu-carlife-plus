@@ -1,12 +1,12 @@
 'use strict';
 
-const {fork} = require('child_process');
+const {fork, spawn} = require('child_process');
 const {create} = require('./carlife-wireless');
 const {monitor} = require('./carlife-mute-monitor');
 
 const verifiedWifiUid = 65534;
 
-function startTransport(peer, hooks, logger) {
+function startWorker(peer, hooks, logger) {
     const child = fork(__filename, [peer.local, peer.address, peer.interface,
         peer.transport || '', peer.pairedBluetoothAddress || ''], {
         stdio: ['ignore', 'ignore', 'inherit', 'ipc']
@@ -31,8 +31,14 @@ function startTransport(peer, hooks, logger) {
         if (message.kind === 'bluetoothAddress' && hooks.bluetoothAddress) hooks.bluetoothAddress(message.address);
         if (message.kind === 'desktop' && hooks.desktop) hooks.desktop();
         if (message.kind === 'command') logger('Phone control command ' + message.service);
-        if (message.kind === 'progress') logger('Wireless transport ' + message.stage);
-        if (message.kind === 'error') logger('Wireless transport error: ' + message.code);
+        if (message.kind === 'progress') {
+            logger('Wireless transport ' + message.stage);
+            if (hooks.progress) hooks.progress(message.stage);
+        }
+        if (message.kind === 'error') {
+            logger('Wireless transport error: ' + message.code);
+            if (hooks.error) hooks.error(message.code);
+        }
         if (message.kind === 'statistics') {
             logger('Wireless native frames: ' + message.accepted + ' accepted, ' +
                 message.dropped + ' dropped, ' + message.packets + ' submitted');
@@ -53,6 +59,60 @@ function startTransport(peer, hooks, logger) {
         stopping = true;
         child.send({kind: 'stop'}, () => {});
         watchdog = setTimeout(() => child.kill('SIGTERM'), 2000);
+    }};
+}
+
+// The normal hotspot selection does not run the Bluetooth/P2P handoff helper.
+// Give only the selected on-link phone a bounded egress lease before opening TCP.
+function startTransport(peer, hooks, logger) {
+    if (peer.interface !== 'wlan_bridge' || peer.transport === 'factory-p2p-bridge') {
+        return startWorker(peer, hooks, logger);
+    }
+    const helper = spawn('/var/opt/mgu-python/current/bin/python3', [
+        __dirname + '/carlife-hotspot-egress.py', peer.local, peer.address
+    ], {stdio: ['pipe', 'pipe', 'pipe']});
+    let worker, stopping = false, finished = false, buffer = '';
+    const timer = setTimeout(() => fail('HOTSPOT_ROUTE_TIMEOUT'), 6500);
+    function release() {
+        clearTimeout(timer);
+        helper.stdin.end();
+    }
+    function done(failed) {
+        if (finished) return;
+        finished = true;
+        release();
+        hooks.done(failed);
+    }
+    function fail(code) {
+        if (stopping || finished) return;
+        if (hooks.error) hooks.error(code);
+        if (worker) worker.cancel();
+        helper.kill('SIGTERM');
+        done(true);
+    }
+    helper.stdin.on('error', () => {});
+    helper.stderr.on('data', () => logger('Hotspot route helper reported a diagnostic'));
+    helper.once('error', () => fail('HOTSPOT_ROUTE_UNAVAILABLE'));
+    helper.once('close', code => {
+        if (!stopping && !finished && (!worker || code !== 0)) fail('HOTSPOT_ROUTE_UNAVAILABLE');
+    });
+    helper.stdout.on('data', chunk => {
+        if (stopping || finished || worker) return;
+        buffer += chunk.toString();
+        if (buffer.length > 256) return fail('HOTSPOT_ROUTE_UNAVAILABLE');
+        if (!buffer.includes('\n')) return;
+        try {
+            if (JSON.parse(buffer.split('\n')[0]).ready !== true) return fail('HOTSPOT_ROUTE_UNAVAILABLE');
+            clearTimeout(timer);
+            worker = startWorker(peer, Object.assign({}, hooks, {done}), logger);
+        } catch (_) { fail('HOTSPOT_ROUTE_UNAVAILABLE'); }
+    });
+    return {cancel() {
+        if (stopping) return;
+        stopping = true;
+        if (worker) worker.cancel();
+        else helper.kill('SIGTERM');
+        done(false);
     }};
 }
 

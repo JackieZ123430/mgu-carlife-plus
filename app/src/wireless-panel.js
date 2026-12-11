@@ -80,8 +80,8 @@ async function attachWirelessPanel(remote, backend, onError) {
                 if (candidate !== generation) return;
                 actionRows = [];
                 const updates = [
-                    setText(titleId, '百度 CarLife（无线）'),
-                    setText(hintId, '请在手机上打开 CarLife+'),
+                    setText(titleId, model.page === 'help' ? '使用说明' : '百度 CarLife（无线）'),
+                    setText(hintId, model.hint || '请在手机上打开 CarLife+'),
                     setText(authorId, 'GitHub: JackieZ123430'),
                     setText(repositoryId, 'https://github.com/JackieZ123430/mgu-carlife-plus'),
                     setVisible(statusId, model.phase !== 'available' || !buttons.length || model.actionError),
@@ -117,9 +117,11 @@ async function attachWirelessPanel(remote, backend, onError) {
         async open() {
             if (activeGeneration !== undefined) return;
             activeGeneration = ++generation;
+            const openingGeneration = activeGeneration;
             try {
                 await selector.openWireless();
                 await pending;
+                if (activeGeneration !== openingGeneration || generation !== openingGeneration) return;
                 await call('openState', {remoteStateId: pageId});
             } catch (error) {
                 leave();

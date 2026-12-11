@@ -2,6 +2,8 @@
 
 [English](README.en.md)
 
+> **[0.4.10 预发布](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.10)**：恢复首个公开版界面，加入按实际网段生效的热点连接修复及协议编码修正。热点下设备发现仍不稳定，详见[验证记录](docs/validation.md)。
+
 ## 连接方法
 
 1. 手机和车机连接同一个 Wi-Fi。
@@ -21,11 +23,11 @@
 
 ## 实机截图
 
-**打开无线 CarLife**。连接页显示 P18 发现的三星手机。
+**打开无线 CarLife**。恢复首个公开版布局后的实机连接页。
 
-![P18 无线 CarLife 连接页，显示 CarLife 手机、上车自动连接和 BMW 蓝牙配对](docs/images/wireless-connection.png)
+![P18 无线 CarLife 连接页，显示搜索状态、上车自动连接和使用说明](docs/images/wireless-connection.png)
 
-**连接后出画**。中控已进入 CarLife 音乐页。
+**连接后出画**。此前接收器基线实测的 CarLife 音乐页。
 
 ![三星 S23 Ultra 连接后在 P18 中控显示的 CarLife 音乐页](docs/images/carlife-projection.png)
 
@@ -75,7 +77,7 @@
 
 ### USB 安装与卸载
 
-解压 Release 的 `mgu-carlife-plus-0.4.2-usb.zip` 到 U 盘根目录，保留 `mgu-repo/mgu-carlife-plus/`。目录同时包含应用、接收器和依赖关系；离线使用时，MGU Store 的标准依赖需已安装。
+解压 Release 的 `mgu-carlife-plus-0.4.10-usb.zip` 到 U 盘根目录，保留 `mgu-repo/mgu-carlife-plus/`。目录同时包含应用、接收器和依赖关系；离线使用时，MGU Store 的标准依赖需已安装。
 
 在商店卸载应用；不再使用时再卸载「CarLife 无线接收器」，自动恢复安装前的服务配置，见 [卸载与恢复](docs/receiver.md#卸载与恢复)。
 
@@ -87,7 +89,7 @@
 git clone https://github.com/cauliflowermossgrape/idrive7-apps.git ../idrive7-apps
 mkdir -p dist
 python3 app/build.py --kit ../idrive7-apps/kit \
-  --usb-zip dist/mgu-carlife-plus-0.4.2-usb.zip
+  --usb-zip dist/mgu-carlife-plus-0.4.10-usb.zip
 ```
 
 完整商店发行包由以下命令构建，包含应用、接收器和自动依赖目录。接收器仅支持已列出的 P18 原厂 CarLife 指纹，安装前自动校验；不会携带或替换原厂 SDK、固件或界面数据库。

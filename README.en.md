@@ -2,6 +2,8 @@
 
 [简体中文](README.md)
 
+> **[0.4.10 prerelease](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.10)** restores the first public connection layout and includes dynamic hotspot egress and Protobuf encoding fixes. Hotspot device discovery remains unreliable; see the [validation record](docs/validation.md).
+
 ## Connect your phone
 
 1. Connect the phone and head unit to the same Wi-Fi network.
@@ -20,11 +22,11 @@ Run wireless Baidu CarLife+ on a BMW iDrive 7 MGU P18. On the head unit, open **
 
 ## P18 screenshots
 
-**Wireless CarLife connection screen.** The P18 lists the Samsung phone it found.
+**Wireless CarLife connection screen.** The original public layout restored on the P18 bench.
 
-![Wireless CarLife device selection on P18, with automatic connection and BMW Bluetooth pairing controls](docs/images/wireless-connection.png)
+![Wireless CarLife connection screen with search status, automatic connection and usage guide](docs/images/wireless-connection.png)
 
-**CarLife after connecting.** The center display shows the projected CarLife music screen.
+**CarLife after connecting.** Music projection verified with an earlier receiver baseline.
 
 ![CarLife music screen projected from a Samsung S23 Ultra onto the P18 center display](docs/images/carlife-projection.png)
 
@@ -72,7 +74,7 @@ The catalog and application are on the [Releases page](https://github.com/Jackie
 
 ### Install or remove using USB
 
-Extract `mgu-carlife-plus-0.4.2-usb.zip` at the USB root, preserving `mgu-repo/mgu-carlife-plus/`. The catalog includes both receiver and app packages. Standard Store dependencies must already be installed for offline use. Remove the app through the Store; remove the receiver tool when no longer needed to restore its prior service configuration.
+Extract `mgu-carlife-plus-0.4.10-usb.zip` at the USB root, preserving `mgu-repo/mgu-carlife-plus/`. The catalog includes both receiver and app packages. Standard Store dependencies must already be installed for offline use. Remove the app through the Store; remove the receiver tool when no longer needed to restore its prior service configuration.
 
 ## Build from source
 
@@ -82,7 +84,7 @@ The app builder uses the OAP interface manifest and permission metadata from the
 git clone https://github.com/cauliflowermossgrape/idrive7-apps.git ../idrive7-apps
 mkdir -p dist
 python3 app/build.py --kit ../idrive7-apps/kit \
-  --usb-zip dist/mgu-carlife-plus-0.4.2-usb.zip
+  --usb-zip dist/mgu-carlife-plus-0.4.10-usb.zip
 ```
 
 Build the Linux x86-64 audio and cluster bridge with Zig. Full receiver deployment also needs the matching firmware inputs described in the [receiver guide (Chinese)](docs/receiver.md#接收器依赖).

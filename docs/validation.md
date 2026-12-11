@@ -1,5 +1,19 @@
 # 验证记录
 
+## 0.4.10 预发布（2026-12-11）
+
+- 恢复首个公开版布局，保留使用说明、连接中取消和连接后断开；搜索页不显示取消。相同布局已随 0.4.9 安装到 P18，并读回确认与首个公开版布局一致。
+- 接收器按实际 wlan_bridge 地址、掩码和选定手机配置短时出站规则，不写死车辆网段。包内与车机实际安装的热点修复文件 SHA-256 一致。
+- 普通版 CarLife+ 8.9.7 定向连接诊断：普通 Wi-Fi 原接收器收到 61 帧，Protobuf 修正版收到 59 帧；手机连接车机热点收到 56 帧；车机连接手机热点收到 58 帧，均为 0 丢帧。
+- 上述热点数据通过实际手机地址的隔离诊断取得，不能当作应用设备列表连接验收；本轮未复验扬声器、音乐和实体仪表。
+- 修正车机信息字段 24 的 Protobuf 标签编码。手机原有的三次解析异常在修正版诊断中消失，真实 TCP 握手回归新增完整消息字节断言。
+- 两种热点下设备发现仍不稳定，网络切换会短暂保留旧条目。普通权限诊断广播能到达车机；CarLife 广播没有稳定到达的内部条件仍未确定，未声明发现问题已修好。
+- 较早使用三星定制版 8.6.6 的首帧超时结果不能代表当前普通版 8.9.7；0.4.7 下文无画面的样本属于前者。
+- 0.4.10 包含本次诊断使用的协议编码修正；整个 0.4.10 包尚未通过新一轮真实应用管理器安装和完整用户连接流程验收，发布为预发布版。
+- 发布前离线核验覆盖 SDK 启动、首帧超时、连接取消、动态热点规则、音乐及导航协议，以及隔离安装、升级、设置保留和恢复。
+
+English: These hotspot video counts come from address-directed bench diagnostics, not acceptance of the complete device-list connection flow. Discovery remains unreliable. The full 0.4.10 package is a prerelease.
+
 ## 0.4.2（2026-12-11）
 
 - 修复独立 SDK 原厂原生模块搜索路径、Joynr 默认初始化和异步入口接口调用。
@@ -19,3 +33,13 @@
 ## 历史接收器基线
 
 三星无线投屏、歌曲信息、静音暂停/解除静音续播、实体仪表转向箭头、距离变化与结束清除有此前台架观察。台架没有实体 HUD；独立地图第二屏未实现。自动连接有成功和 Wi-Fi Direct 超时记录，未覆盖所有首次连接组合。
+
+## 0.4.7 hotspot transport and UI
+
+- Phone joined the P18 hotspot and obtained a DHCP address. Root could connect to the phone control port while the worker UID timed out.
+- A dynamically scoped egress lease changed the worker-UID control connection from TIMEOUT to OPEN. The helper exited successfully and owned rule count returned from one to zero.
+- A subsequent run of the actual transport worker reported all seven TCP channels ready, then the phone reset the connection. This verifies the network-stage fix, not successful projection. No video frames were accepted in that sample.
+- Phone-hotspot testing through the supported uplink API obtained an IPv4 address in approximately four seconds. That sample did not produce a discovered CarLife device; this separate discovery issue is not claimed fixed.
+- The working single-column UI is retained. Search has no standalone Cancel button; connecting/connected sessions expose Cancel connection. A three-line guide is shown below the controls.
+- Offline regressions cover dynamic hotspot subnets, self/off-link rejection, lease teardown, cancellation before worker startup, existing LAN/P2P paths, app startup, audio/navigation, first-frame deadlines and isolated installation/removal.
+- Supported firmware baseline remains P18_23w44.2-1-3 with factory CarLife enabled. No claim of all MGU firmware or all phones.

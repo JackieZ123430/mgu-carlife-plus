@@ -1,7 +1,7 @@
 {
   "id": "jackiez-carlife-receiver",
   "kind": "tool",
-  "version": "0.4.2",
+  "version": "0.4.10",
   "title": "CarLife 无线接收器",
   "description": "P18 原厂 CarLife 无线接收、音频与仪表接口",
   "mguHmi": [
@@ -26,7 +26,7 @@
     {
       "path": "payload-manifest.json",
       "mode": "0644",
-      "sha256": "ad6e7fcb2cee98c9ae1cc2f53c97f780ddc3bd0ba8bc24d7c9838129da390956"
+      "sha256": "ebe6ea022cd57eaa76d71b776251908c944f2bba953ff7f26b34c05e3fb720d2"
     },
     {
       "path": "payload/app-socket.js",
@@ -41,7 +41,7 @@
     {
       "path": "payload/carlife-auto-reconnect.js",
       "mode": "0644",
-      "sha256": "365eed0b3024a50e7fa598aa9c26f248f7e0fe1588beb6a68857270dbef98dc2"
+      "sha256": "a4447b9396236f67effa1117e6e38269577f083f33ec11542b49a12ac2c74204"
     },
     {
       "path": "payload/carlife-backend.js",
@@ -59,6 +59,11 @@
       "sha256": "14c260aa016eba4a2188aa2d5bb4b8279e76c5ebe7287862ce8418933e6195eb"
     },
     {
+      "path": "payload/carlife-hotspot-egress.py",
+      "mode": "0644",
+      "sha256": "86dd5c3cb3031e9aca5369327d1b15a3f2377007bc86ff3b60d7a9deee483da0"
+    },
+    {
       "path": "payload/carlife-mute-monitor.js",
       "mode": "0644",
       "sha256": "ded95860bca67a86ee93dcc72740280682ce229833075d1354c08748c54efd80"
@@ -71,12 +76,12 @@
     {
       "path": "payload/carlife-wireless-session.js",
       "mode": "0644",
-      "sha256": "8ccf8a90af94de1fdb49db8f9538e3796b339a9c97f29c33ff3e11625ab52c69"
+      "sha256": "48defb717c6c01805042dc740ffb8195151e05d4b4160fa6a3545a5fa7bad251"
     },
     {
       "path": "payload/carlife-wireless.js",
       "mode": "0644",
-      "sha256": "2a5e8ec8c827023f4754dcf94d1d92d1da98aeba8c82635597880c58073110f3"
+      "sha256": "2b1c61650e8d60a479c402f057d6324ab45e673c82223cbad56bd508baf0db49"
     },
     {
       "path": "payload/carlife_wpa_dbus.py",
@@ -96,7 +101,7 @@
     {
       "path": "payload/native-menu-runtime.js",
       "mode": "0644",
-      "sha256": "177a3a8608ad2369cdda3d87164ff19ecde03a10b8a700c17576974ce4c04a99"
+      "sha256": "33407538d3c741f8d83a2ba1d66d3c746fabda4c8bad3f74d526dc7eeabd4832"
     },
     {
       "path": "payload/p18-build-inputs.json",
@@ -116,7 +121,7 @@
     {
       "path": "payload/wireless-worker.js",
       "mode": "0644",
-      "sha256": "8d2656023cd196038a99c3ca37d38423b6f47b8bb6773afa77655a5a374d2964"
+      "sha256": "81f9a5fc8fbd6bf46f3e0e60eed03a1348d9990280649cd166b43a6cd73eb4ca"
     }
   ],
   "units": [],

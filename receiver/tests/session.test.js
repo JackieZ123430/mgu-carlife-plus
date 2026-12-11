@@ -52,6 +52,22 @@ assert.deepStrictEqual(transitions,[false,true,false]);
             peers[index].write(Buffer.concat([header,body]));
         }
         assert.strictEqual(session.setMusicMuted(true),false);
+        send(0,0x10002,Buffer.from([8,1]));
+        send(0,0x10004,Buffer.alloc(0));
+        await delay(60);
+        const handshake = Buffer.concat(control);
+        const packets = [];
+        for (let offset=0; offset+8<=handshake.length;) {
+            const length=handshake.readUInt16BE(offset);
+            assert(offset+8+length<=handshake.length);
+            packets.push({service:handshake.readUInt32BE(offset+4), body:handshake.subarray(offset+8,offset+8+length)});
+            offset+=8+length;
+        }
+        const huInfo=packets.find(packet=>packet.service===0x18003);
+        assert(huInfo,'device-information handshake must be sent');
+        // Protobuf field 24, wire type 2, is tag 194: c2 01, not c2.
+        // This exact wire fixture is parsed by the phone before its casting setup.
+        assert.deepStrictEqual(huInfo.body,Buffer.from('0a054c696e75782203424d572a067838365f363452034d47556a064861726d616e7203503138c2010a56332e33342e305f4d4c','hex'));
         send(0,0x10008,Buffer.alloc(0));
         await delay(60);
         send(1,0x20001,Buffer.from([1]));

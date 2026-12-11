@@ -1,0 +1,52 @@
+'use strict';
+const assert = require('assert'), fs = require('fs'), vm = require('vm');
+const EventEmitter = require('events');
+function setup() {
+    let helper, worker, forks = 0, spawns = 0;
+    const errors = [], done = [];
+    function child() {
+        const value = new EventEmitter();
+        value.connected = true;
+        value.stdin = new EventEmitter(); value.stdin.end = () => {value.released = true;};
+        value.stdout = new EventEmitter(); value.stderr = new EventEmitter();
+        value.kill = () => {value.killed = true;}; value.send = (message, callback) => callback();
+        return value;
+    }
+    const module = {exports: {}};
+    vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '../src/wireless-worker.js'), 'utf8'), {
+        module, __filename: '/runtime/wireless-worker.js', __dirname: '/runtime',
+        setTimeout: () => 1, clearTimeout() {},
+        require(name) {
+            if (name === 'child_process') return {
+                fork() {forks++; return worker = child();},
+                spawn() {spawns++; return helper = child();}
+            };
+            if (name === './carlife-wireless') return {create() {}};
+            if (name === './carlife-mute-monitor') return {monitor() {}};
+            throw Error(name);
+        }
+    });
+    const hooks = {done: value => done.push(value), error: value => errors.push(value)};
+    return {start: peer => module.exports.startTransport(peer, hooks, () => {}),
+        get helper() {return helper;}, get worker() {return worker;},
+        get forks() {return forks;}, get spawns() {return spawns;}, errors, done};
+}
+const peer = {interface: 'wlan_bridge', local: '172.16.222.97', address: '172.16.222.100'};
+const active = setup(); active.start(peer); assert.equal(active.forks, 0);
+active.helper.stdout.emit('data', Buffer.from('{"ready":true}\n'));
+assert.equal(active.forks, 1);
+active.worker.emit('exit', 0, null);
+assert(active.helper.released); assert.deepEqual(active.done, [false]);
+const cancelled = setup(); const pending = cancelled.start(peer); pending.cancel();
+cancelled.helper.stdout.emit('data', Buffer.from('{"ready":true}\n'));
+assert.equal(cancelled.forks, 0); assert(cancelled.helper.killed);
+assert.deepEqual(cancelled.done, [false]);
+const failed = setup(); failed.start(peer); failed.helper.emit('error', Error('missing'));
+assert.equal(failed.forks, 0); assert.deepEqual(failed.errors, ['HOTSPOT_ROUTE_UNAVAILABLE']);
+assert.deepEqual(failed.done, [true]);
+for (const value of [{...peer, interface: 'wlan0'}, {...peer, transport: 'factory-p2p-bridge'}]) {
+    const original = setup(); original.start(value);
+    assert.equal(original.spawns, 0); assert.equal(original.forks, 1);
+    original.worker.emit('exit', 0, null);
+}
+console.log('PASS: hotspot lease before TCP, cancel before readiness, failure closure and unchanged LAN/P2P paths');

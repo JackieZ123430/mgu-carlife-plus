@@ -53,14 +53,14 @@ Pair the phone with the factory BMW Bluetooth interface for the first connection
 ### Install using MGU Store
 
 1. In MGU Store, open **Settings → Add source** and enter `JackieZ123430/mgu-carlife-plus`.
-2. Select **Releases**, refresh the catalog, and install **百度 CarLife（无线）**.
+2. Select **Releases** or **main**, refresh the catalog, and install **百度 CarLife（无线）**.
 3. In iDrive, open **Apps → Installed apps → 百度 CarLife（无线）**. Open CarLife+ on the phone and select it from the device list.
 
 The catalog and application are on the [Releases page](https://github.com/JackieZ123430/mgu-carlife-plus/releases). See [MGU Store source setup](https://github.com/robertnisipeanu/mgu-store#sources).
 
 ### Install or remove using USB
 
-Extract `mgu-carlife-plus-0.4.0-usb.zip` at the USB root, preserving `mgu-repo/mgu-carlife-plus/`. The catalog includes both receiver and app packages. Standard Store dependencies must already be installed for offline use. Remove the app through the Store; remove the receiver tool when no longer needed to restore its prior service configuration.
+Extract `mgu-carlife-plus-0.4.2-usb.zip` at the USB root, preserving `mgu-repo/mgu-carlife-plus/`. The catalog includes both receiver and app packages. Standard Store dependencies must already be installed for offline use. Remove the app through the Store; remove the receiver tool when no longer needed to restore its prior service configuration.
 
 ## Build from source
 
@@ -70,7 +70,7 @@ The app builder uses the OAP interface manifest and permission metadata from the
 git clone https://github.com/cauliflowermossgrape/idrive7-apps.git ../idrive7-apps
 mkdir -p dist
 python3 app/build.py --kit ../idrive7-apps/kit \
-  --usb-zip dist/mgu-carlife-plus-0.4.0-usb.zip
+  --usb-zip dist/mgu-carlife-plus-0.4.2-usb.zip
 ```
 
 Build the Linux x86-64 audio and cluster bridge with Zig. Full receiver deployment also needs the matching firmware inputs described in the [receiver guide (Chinese)](docs/receiver.md#接收器依赖).

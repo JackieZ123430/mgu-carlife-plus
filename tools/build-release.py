@@ -11,7 +11,7 @@ import gzip
 from zipfile import ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.4.0'
+VERSION = '0.4.2'
 RECEIVER = 'jackiez-carlife-receiver'
 APP = 'jackiez_carlife_review'
 def sha(data): return hashlib.sha256(data).hexdigest()
@@ -49,6 +49,7 @@ def main():
                  'units':[], 'restart':[], 'activate':['node','install.js','activate'],
                  'deactivate':['node','install.js','deactivate'],
                  'check':['install.js','check']}
+    component['requires'] = {'mgu-python':'1.0.2','mgu-deploy':'0.8.2'}
     files['component.json'] = encode(component)
     artifact = args.out/(RECEIVER+'@'+VERSION+'.tgz')
     artifact.write_bytes(pack({'component.json':files['component.json'],
@@ -56,6 +57,9 @@ def main():
     stage = args.out/'receiver-fixture'; stage.mkdir(exist_ok=True)
     for name,data in files.items():
         p=stage/name; p.parent.mkdir(parents=True,exist_ok=True); p.write_bytes(data)
+    prebuilt=ROOT/'receiver/prebuilt'
+    for name,data in files.items():
+        p=prebuilt/name; p.parent.mkdir(parents=True,exist_ok=True); p.write_bytes(data)
     spec=importlib.util.spec_from_file_location('app_builder', ROOT/'app/build.py')
     builder=importlib.util.module_from_spec(spec); spec.loader.exec_module(builder)
     assert builder.VERSION == VERSION
@@ -72,6 +76,7 @@ def main():
                         'artifact':{'name':file.name,'size':file.stat().st_size,'sha256':sha(file.read_bytes()),
                                     'url':'https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v'+VERSION+'/'+file.name}})
     (args.out/'catalog.json').write_bytes(encode({'schema':2,'components':entries}))
+    (ROOT/'catalog.json').write_bytes(encode({'schema':2,'components':entries}))
     offline=json.loads(json.dumps({'schema':2,'components':entries}))
     for entry in offline['components']: entry['artifact']['url']=entry['artifact']['name']
     with ZipFile(args.out/('mgu-carlife-plus-'+VERSION+'-usb.zip'),'w') as archive:

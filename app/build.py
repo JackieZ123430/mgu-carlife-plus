@@ -13,7 +13,7 @@ from zipfile import ZipFile, ZipInfo
 
 
 ID = "jackiez_carlife_review"
-VERSION = "0.4.0"
+VERSION = "0.4.2"
 TITLE = "百度 CarLife（无线）"
 SRC = Path(__file__).resolve().parent / "src"
 
@@ -27,6 +27,8 @@ def uid(name):
 
 
 def platform_manifest(kit):
+    if kit is None:
+        return json.loads((SRC.parent / "platform/manifest.json").read_text(encoding="utf-8"))
     tree = ast.parse((kit / "tools/build.py").read_text(encoding="utf-8"))
     declarations = {}
     names = {"PLATFORM_PROXIES": "proxies", "PLATFORM_SERVICES": "services"}
@@ -93,9 +95,10 @@ def package(kit):
         "THIRD_PARTY_NOTICES.md": (SRC.parent.parent / "THIRD_PARTY_NOTICES.md").read_bytes(),
         "package.json": encode(manifest),
         "manifest.json": encode(platform_manifest(kit)),
-        "permissions.json": (kit / "platform/permissions.json").read_bytes(),
+        "permissions.json": ((kit / "platform/permissions.json") if kit else SRC.parent / "platform/permissions.json").read_bytes(),
         "npm-shrinkwrap.json": encode({"name": ID, "version": VERSION, "lockfileVersion": 1}),
-        "config/base.json": encode({"rhmiLoadingEnabled": True, "entryPointLoadingEnabled": True}),
+        "config/base.json": encode({"rhmiLoadingEnabled": True, "entryPointLoadingEnabled": True,
+                                    "joynrLoadingEnabled": False}),
         "rhmiData/application.json": encode(application),
         "rhmiData/uiDescriptions/ID7/application.xml": layout,
         "rhmiData/uiDescriptions/ID7/uiDescription.json": encode(ui_metadata(layout)),

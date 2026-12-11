@@ -1,0 +1,52 @@
+{
+  "schema": 2,
+  "components": [
+    {
+      "id": "jackiez_carlife_review",
+      "kind": "app",
+      "version": "0.4.2",
+      "title": "百度 CarLife（无线）",
+      "description": "添加来源后自动安装接收器与依赖；适用于 P18_23w44.2-1-3。",
+      "author": "JackieZ123430",
+      "mguHmi": [
+        "ID7"
+      ],
+      "uninstallable": true,
+      "icon": "carlife.png",
+      "iconSha256": "ce7047e7202f48e5358cfce5da4ead886e2f0a3c67fceb97abf38afd0c67fe2e",
+      "requires": {
+        "jackiez-carlife-receiver": "0.4.2"
+      },
+      "artifact": {
+        "name": "jackiez_carlife_review@0.4.2.tgz",
+        "size": 23843,
+        "sha256": "0d07a6fd4719a4c4047bfa87cbb13520d36802d5789be92cc9a058883abb39ab",
+        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.2/jackiez_carlife_review@0.4.2.tgz"
+      }
+    },
+    {
+      "id": "jackiez-carlife-receiver",
+      "kind": "tool",
+      "version": "0.4.2",
+      "title": "CarLife 无线接收器",
+      "description": "添加来源后自动安装接收器与依赖；适用于 P18_23w44.2-1-3。",
+      "author": "JackieZ123430",
+      "mguHmi": [
+        "ID7"
+      ],
+      "uninstallable": true,
+      "icon": "carlife.png",
+      "iconSha256": "ce7047e7202f48e5358cfce5da4ead886e2f0a3c67fceb97abf38afd0c67fe2e",
+      "requires": {
+        "mgu-python": "1.0.2",
+        "mgu-deploy": "0.8.2"
+      },
+      "artifact": {
+        "name": "jackiez-carlife-receiver@0.4.2.tgz",
+        "size": 76196,
+        "sha256": "d665e44b62505b44d7cf5d43f9c7101bad8c7f3515e8f109d61875544d870201",
+        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.2/jackiez-carlife-receiver@0.4.2.tgz"
+      }
+    }
+  ]
+}

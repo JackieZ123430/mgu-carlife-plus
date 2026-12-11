@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-> **本项目不支持任何形式的商业售卖。** 包括出售或转售安装包、收费发放及捆绑销售。
+> **本项目免费提供，不提供商业销售、付费激活或付费安装支持。** 源码采用 GPL-3.0-only；分发和修改须遵守许可证。这项支持政策不限制许可证授予的商业分发权利。
 
 在 BMW iDrive 7 的 MGU P18 上运行百度 CarLife+ 无线投屏。打开车机的「应用程序 → 已安装的应用程序 → 百度 CarLife（无线）」，选择实际发现的手机。车机使用现有 CarLife 接收服务处理投屏、原车音频和仪表转向引导。
 
@@ -28,6 +28,8 @@
 
 ## 功能与兼容性
 
+[版本验证记录](docs/validation.md)：安装、后台接口与实际投屏分别记录。
+
 | 项目 | 验证状态 |
 | --- | --- |
 | 车机和固件 | BMW MGU iDrive 7，P18，`P18_23w44.2-1-3` |
@@ -45,8 +47,8 @@
 ### 准备车机
 
 - 车机为上表的 P18 固件，且原厂百度 CarLife 已启用。
-- 车机已部署 P18 无线接收器和 0.3.0 应用接入。应用通过车机本地 Unix 套接字连接接收器。已有接收器的更新、检查和恢复路径见 [P18 接收器接入](docs/receiver.md)。
-- MGU Store 及其安装后端可用。应用包使用车机提供的 BMW OAP SDK。若车机报告缺少可用 SDK，使用车机自己的 SDK 完成组装后再安装。
+- 无需预装本项目接收器。MGU Store 按目录依赖自动安装无线接收器及所需的 MGU Python。安装、卸载和恢复见 [接收器安装](docs/receiver.md)。
+- MGU Store 及其安装后端、标准组件来源可用。接收器自动从匹配车机本地包提取应用所需的 SDK，不要求用户手工找 SDK。
 
 ### 在 MGU Store 添加源
 
@@ -58,9 +60,9 @@
 
 ### USB 安装与卸载
 
-把 Release 中的 `jackiez_carlife_review@0.3.1.tgz` 放到 U 盘根目录的 `oap/`，从 MGU Store 的「USB」页安装。也可解压构建生成的 USB ZIP，保留其中的 `oap/` 目录。包 ID 沿用台架早期版本，用于原位升级。车机显示名为「百度 CarLife（无线）」。
+解压 Release 的 `mgu-carlife-plus-0.4.0-usb.zip` 到 U 盘根目录，保留 `mgu-repo/mgu-carlife-plus/`。目录同时包含应用、接收器和依赖关系；离线使用时，MGU Store 的标准依赖需已安装。
 
-车机应用可在 MGU Store 的已安装列表卸载。接收器接入的恢复见 [恢复原入口](docs/receiver.md#恢复原入口)。
+在商店卸载应用；不再使用时再卸载「CarLife 无线接收器」，自动恢复安装前的服务配置，见 [卸载与恢复](docs/receiver.md#卸载与恢复)。
 
 ## 从源码构建
 
@@ -70,10 +72,16 @@
 git clone https://github.com/cauliflowermossgrape/idrive7-apps.git ../idrive7-apps
 mkdir -p dist
 python3 app/build.py --kit ../idrive7-apps/kit \
-  --usb-zip dist/mgu-carlife-plus-0.3.1-usb.zip
+  --usb-zip dist/mgu-carlife-plus-0.4.0-usb.zip
 ```
 
-原车音频和仪表桥可使用 Zig 生成 P18 的 Linux x86-64 库。接收器完整部署还依赖车机上的固件适配输入，见 [接收器依赖](docs/receiver.md#接收器依赖)。
+完整商店发行包由以下命令构建，包含应用、接收器和自动依赖目录。接收器仅支持已列出的 P18 原厂 CarLife 指纹，安装前自动校验；不会携带或替换原厂 SDK、固件或界面数据库。
+
+```sh
+python3 tools/build-release.py --kit ../idrive7-apps/kit --zig /path/to/zig
+```
+
+构建生成 `dist/catalog.json`，应用和接收器分别为独立 tgz。原生桥也可单独构建：
 
 ```sh
 zig cc -target x86_64-linux-gnu.2.24 -O2 -s -shared -fPIC \
@@ -103,7 +111,7 @@ python3 receiver/tests/verify-factory-audio.py --zig /path/to/zig
 | 现象 | 检查项 |
 | --- | --- |
 | 商店看不到应用 | 核对来源地址和 Releases 频道，再刷新应用列表 |
-| 安装时报 SDK 不可用 | 确认当前安装后端能使用目标车机自己的 OAP SDK |
+| 安装时报本地 SDK 不可用 | 安装器自动提取本车 SDK；请附固件版本及完整安装错误，勿另行下载来源不明的 SDK |
 | 应用显示无线连接不可用 | 检查 `carlife.service` 和接收服务套接字，见 [接收器检查](docs/receiver.md#安装后的检查) |
 | 搜不到手机 | 在手机打开 CarLife+，检查 Wi‑Fi、蓝牙和原车配对状态 |
 
@@ -113,6 +121,10 @@ python3 receiver/tests/verify-factory-audio.py --zig /path/to/zig
 
 ## 许可证与来源
 
-本仓库目前未授予开源许可或商业售卖授权。
+本项目自行编写的源码采用 [GNU GPL v3.0 only](LICENSE)。第三方内容保留各自许可，见 [第三方声明](THIRD_PARTY_NOTICES.md)。本项目与 BMW、百度及其关联公司无隶属或认证关系。
+
+公开范围包含车机应用、无线接收、自动回连、音频修复和仪表转向桥。这里不包含宝马原厂 SDK、固件库、客户数据、签名私钥或其他产品的授权后台。
+
+商店发行目录把接收器列为应用的必装依赖，适配配置随接收器提供。已安装 MGU Store 的兼容车机无需另外复制接收器或手动准备适配 JSON。
 
 应用构建以 [idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps) 的 OAP 平台元数据为输入，发布格式遵循 [MGU Store 的发布规范](https://github.com/robertnisipeanu/mgu-store/blob/main/docs/PUBLISHING.md)。BMW OAP SDK 和固件适配资源由匹配的车机环境提供。Release 的应用包未嵌入 SDK。

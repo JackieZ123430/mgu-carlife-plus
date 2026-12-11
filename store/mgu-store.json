@@ -2,7 +2,7 @@
   "apps": {
     "jackiez_carlife_review": {
       "title": "百度 CarLife（无线）",
-      "description": "BMW MGU P18 原生无线 CarLife，需已部署 P18 无线接收器。",
+      "description": "BMW MGU P18 原生无线 CarLife，商店自动安装接收器与依赖。",
       "author": "JackieZ123430",
       "icon": "carlife.png",
       "iconSha256": "ce7047e7202f48e5358cfce5da4ead886e2f0a3c67fceb97abf38afd0c67fe2e"

@@ -13,7 +13,7 @@ from zipfile import ZipFile, ZipInfo
 
 
 ID = "jackiez_carlife_review"
-VERSION = "0.3.1"
+VERSION = "0.4.0"
 TITLE = "百度 CarLife（无线）"
 SRC = Path(__file__).resolve().parent / "src"
 
@@ -64,7 +64,7 @@ def package(kit):
     manifest = {
         "name": ID, "version": VERSION, "productName": TITLE, "private": True,
         "description": "BMW MGU P18 百度无线 CarLife",
-        "author": "JackieZ123430", "license": "UNLICENSED", "main": "javascript/app.js",
+        "author": "JackieZ123430", "license": "GPL-3.0-only", "main": "javascript/app.js",
         "engines": {"node": ">=8.7.0"}, "mguLocalOnly": True, "mguHmi": ["ID7"],
         "oapAppSettings": {
             "maxDiskUsage": 20971520, "cpuLimit": 20, "memoryThresholdKB": 65536,
@@ -72,7 +72,7 @@ def package(kit):
             "loggingId": "CLRV", "userLoginRequired": False, "backgroundPriority": 200,
             "someipManifest": "manifest.json"},
         "files": ["package.json", "config", "javascript", "manifest.json", "permissions.json",
-                  "npm-shrinkwrap.json", "rhmiData"]}
+                  "npm-shrinkwrap.json", "rhmiData", "LICENSE", "THIRD_PARTY_NOTICES.md"]}
     entry = {
         "name": "CARLIFE_WIRELESS_ENTRY", "uuid": uid("entry"), "textId": "SID_CARLIFE_WIRELESS",
         "icon": "carlife_review.png",
@@ -89,6 +89,8 @@ def package(kit):
         "variantGroups": [{"stringsPath": "./variantGroups/Common/texts",
                            "resourcesPath": "./variantGroups/Common/images", "hmi": ["ID7"], "brands": ["BMW"]}]}}
     files = {
+        "LICENSE": (SRC.parent.parent / "LICENSE").read_bytes(),
+        "THIRD_PARTY_NOTICES.md": (SRC.parent.parent / "THIRD_PARTY_NOTICES.md").read_bytes(),
         "package.json": encode(manifest),
         "manifest.json": encode(platform_manifest(kit)),
         "permissions.json": (kit / "platform/permissions.json").read_bytes(),

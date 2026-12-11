@@ -1,0 +1,104 @@
+{
+  "name": "CommandControl",
+  "serviceId": 45088,
+  "version": {
+    "major": 1,
+    "minor": 1
+  },
+  "instances": {
+    "1": 1
+  },
+  "methods": {
+    "getListMainSinks": {
+      "id": 10,
+      "schema": {},
+      "retSchema": {
+        "t": "Struct",
+        "e": [
+          {
+            "n": "listMainSinks",
+            "t": "ArrayD",
+            "nl": 0,
+            "xl": 100,
+            "e": {
+              "t": "Struct",
+              "e": [
+                {
+                  "n": "sinkID",
+                  "t": "UInt16"
+                },
+                {
+                  "n": "name",
+                  "t": "Utf8D"
+                },
+                {
+                  "n": "availability",
+                  "t": "Struct",
+                  "e": [
+                    {
+                      "n": "availability",
+                      "t": "Enum",
+                      "w": 1,
+                      "e": {
+                        "A_AVAILABLE": 1,
+                        "A_MAX": 3,
+                        "A_UNAVAILABLE": 2,
+                        "A_UNKNOWN": 0
+                      }
+                    },
+                    {
+                      "n": "availabilityReason",
+                      "t": "UInt16"
+                    }
+                  ]
+                },
+                {
+                  "n": "volume",
+                  "t": "Int16"
+                },
+                {
+                  "n": "muteState",
+                  "t": "Enum",
+                  "w": 1,
+                  "e": {
+                    "MS_MAX": 3,
+                    "MS_MUTED": 1,
+                    "MS_UNKNOWN": 0,
+                    "MS_UNMUTED": 2
+                  }
+                },
+                {
+                  "n": "sinkClassID",
+                  "t": "UInt16"
+                }
+              ]
+            }
+          },
+          {
+            "n": "amError",
+            "t": "Enum",
+            "w": 1,
+            "e": {
+              "E_ABORTED": 9,
+              "E_ALREADY_EXISTS": 5,
+              "E_DATABASE_ERROR": 4,
+              "E_MAX": 11,
+              "E_NON_EXISTENT": 8,
+              "E_NOT_POSSIBLE": 7,
+              "E_NOT_USED": 3,
+              "E_NO_CHANGE": 6,
+              "E_OK": 0,
+              "E_OUT_OF_RANGE": 2,
+              "E_UNKNOWN": 1,
+              "E_WRONG_FORMAT": 10
+            }
+          }
+        ]
+      },
+      "reliable": true
+    }
+  },
+  "fields": {},
+  "events": {},
+  "eventGroups": {}
+}

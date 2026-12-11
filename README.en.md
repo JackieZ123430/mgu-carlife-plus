@@ -2,7 +2,7 @@
 
 [简体中文](README.md)
 
-> **This project does not authorize any form of commercial sale.** This includes selling or reselling installation packages, charging for distribution, and selling the software as part of a bundle.
+> **Provided free of charge, without commercial sales, paid activation or paid installation support from this project.** Source is GPL-3.0-only. This support policy does not restrict commercial distribution rights granted by the license.
 
 Run wireless Baidu CarLife+ on a BMW iDrive 7 MGU P18. On the head unit, open **Apps → Installed apps → 百度 CarLife（无线）** and select the phone found by the receiver. The existing CarLife receiver handles projection, factory audio, and turn guidance on the instrument cluster.
 
@@ -28,6 +28,8 @@ Run wireless Baidu CarLife+ on a BMW iDrive 7 MGU P18. On the head unit, open **
 
 ## Features and compatibility
 
+[Validation record (Chinese)](docs/validation.md): installation, backend access and actual projection are recorded separately.
+
 | Feature | Verification |
 | --- | --- |
 | Head unit | BMW MGU iDrive 7, P18, firmware `P18_23w44.2-1-3` |
@@ -45,8 +47,8 @@ Pair the phone with the factory BMW Bluetooth interface for the first connection
 ### Prerequisites
 
 - A P18 head unit with the firmware listed above and factory Baidu CarLife enabled.
-- The P18 wireless receiver and the 0.3.0 integration already deployed. The OAP app connects to the receiver over a local Unix socket. See the [receiver setup and rollback guide (Chinese)](docs/receiver.md).
-- MGU Store and its installation backend. The application uses the BMW OAP SDK from the head unit. If the installer cannot locate an SDK, prepare the application with the SDK from the target head unit before installing it.
+- No pre-existing receiver is required. The Store catalog installs the receiver and MGU Python automatically. See [installation and rollback (Chinese)](docs/receiver.md).
+- MGU Store with its installation backend and access to its standard component source. The receiver automatically extracts the needed SDK from matching packages on that same head unit; no manual SDK preparation is required.
 
 ### Install using MGU Store
 
@@ -58,9 +60,7 @@ The catalog and application are on the [Releases page](https://github.com/Jackie
 
 ### Install or remove using USB
 
-Put `jackiez_carlife_review@0.3.1.tgz` from the release into the `oap/` folder at the root of a USB drive. Alternatively, extract the USB ZIP produced by the build, keeping its `oap/` directory. Install it from the USB tab in MGU Store. The package keeps its existing app ID for in-place updates. The head unit displays **百度 CarLife（无线）**.
-
-Remove the OAP app from the installed list in MGU Store. Receiver rollback is a separate operation described in the [receiver guide (Chinese)](docs/receiver.md#恢复原入口).
+Extract `mgu-carlife-plus-0.4.0-usb.zip` at the USB root, preserving `mgu-repo/mgu-carlife-plus/`. The catalog includes both receiver and app packages. Standard Store dependencies must already be installed for offline use. Remove the app through the Store; remove the receiver tool when no longer needed to restore its prior service configuration.
 
 ## Build from source
 
@@ -70,7 +70,7 @@ The app builder uses the OAP interface manifest and permission metadata from the
 git clone https://github.com/cauliflowermossgrape/idrive7-apps.git ../idrive7-apps
 mkdir -p dist
 python3 app/build.py --kit ../idrive7-apps/kit \
-  --usb-zip dist/mgu-carlife-plus-0.3.1-usb.zip
+  --usb-zip dist/mgu-carlife-plus-0.4.0-usb.zip
 ```
 
 Build the Linux x86-64 audio and cluster bridge with Zig. Full receiver deployment also needs the matching firmware inputs described in the [receiver guide (Chinese)](docs/receiver.md#接收器依赖).
@@ -113,6 +113,10 @@ python3 receiver/tests/verify-factory-audio.py --zig /path/to/zig
 
 ## License and acknowledgments
 
-The repository currently grants neither an open-source license nor permission for commercial sale.
+Project-authored source is licensed under [GNU GPL v3.0 only](LICENSE). Third-party material retains its original terms; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This project is not affiliated with or certified by BMW or Baidu.
+
+The source includes the app, wireless receiver, reconnection, audio fixes and instrument turn-guidance bridge. It excludes proprietary BMW SDK/firmware libraries, customer data, signing private keys and licensing backends for other products.
+
+The release catalog declares the receiver as a required app dependency, including matched interface configuration. On a supported head unit with MGU Store, no manual receiver deployment or configuration JSON copying is required. Firmware fingerprints are checked before activation.
 
 The builder uses OAP metadata from [idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps) and follows the [MGU Store publishing format](https://github.com/robertnisipeanu/mgu-store/blob/main/docs/PUBLISHING.md). The target head-unit environment supplies the BMW OAP SDK and firmware inputs. The release app package excludes the SDK.

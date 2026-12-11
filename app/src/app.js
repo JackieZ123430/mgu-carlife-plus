@@ -1,6 +1,6 @@
 'use strict';
 
-const {OnlineApp} = require('oap-sdk');
+const {OnlineApp} = require('/var/opt/jackiez-carlife-receiver/sdk');
 const {attachWirelessPanel} = require('./wireless-panel');
 const {createAppBackend} = require('./app-backend');
 

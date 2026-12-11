@@ -247,7 +247,7 @@ function prepareDirectConnection(backend, cleanup) {
 }
 
 async function run() {
-    const {configs, ids} = require('./native-menu-config.json');
+    const {configs} = require('./native-menu-config.json');
     const someip = require('/usr/lib/someip.node');
     const cleanup = [];
     const proxies = new Map();
@@ -361,17 +361,17 @@ async function run() {
             }
         });
 
-        // Only remove the identifiers belonging to the replaced wireless menu entry.
-        const resources = await proxy('resourcemanagement_ResourceManager', 'ResourceManagerInst1');
-        const rm = await proxy('remote_RemoteHmi', 'RemoteHmiInst1');
-        const ep = await proxy('entrypoint_EntryPointManager', 'EntryPointManagerInst1');
-        await ep.callMethod('unregisterEntryPoint', {uuid: ids.entry}, 1800);
-        await ep.callMethod('destroyEntryPoint', {uuid: ids.entry}, 1800);
-        await rm.callMethod('destroyRemoteHmiApplication', {uuid: ids.page}, 1800);
-        await resources.callMethod('destroyResourceBundle', {uuid: ids.layout}, 1800);
-        await resources.callMethod('destroyStringBundle', {uuid: ids.title}, 1800);
-
-        cleanup.push(await startAppSocket(panelBackend, wakeWirelessWifi, log));
+        // The receiver is installed before its app dependency is registered.
+        while (!stopping) {
+            try {
+                cleanup.push(await startAppSocket(panelBackend, wakeWirelessWifi, log));
+                break;
+            } catch (error) {
+                if (error.code !== 'ENOENT') throw error;
+                await wait(2000);
+            }
+        }
+        if (stopping) return;
         log('Installed CarLife application service ready');
         const timer = setInterval(() => automatic.tick().catch(log), 2000);
         cleanup.push(() => clearInterval(timer));

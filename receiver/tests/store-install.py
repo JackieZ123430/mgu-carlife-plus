@@ -1,0 +1,56 @@
+"""Exercise real activation/deactivation code against an isolated target filesystem."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+ap=argparse.ArgumentParser()
+ap.add_argument('--stage',type=Path,required=True)
+ap.add_argument('--node',default='node')
+args=ap.parse_args()
+with tempfile.TemporaryDirectory(prefix='carlife-install-') as tmp:
+    base=Path(tmp); stage=base/'tool'; shutil.copytree(args.stage,stage)
+    root=base/'target'; root.mkdir()
+    inputs=stage/'payload/p18-build-inputs.json'; data=json.loads(inputs.read_text())
+    for name in ['/usr/bin/carlife','/usr/lib/libCarLife.so','/usr/lib/libCarLifeMedia.so']:
+        content=('TEST FACTORY '+name).encode(); p=root/name.lstrip('/'); p.parent.mkdir(parents=True,exist_ok=True); p.write_bytes(content)
+        data['factoryBaselineFromOriginalPackage'][name]=hashlib.sha256(content).hexdigest()
+    inputs.write_text(json.dumps(data))
+    manifest=stage/'payload-manifest.json'; m=json.loads(manifest.read_text()); m['p18-build-inputs.json']=hashlib.sha256(inputs.read_bytes()).hexdigest(); manifest.write_text(json.dumps(m))
+    py=root/'var/opt/mgu-python/current/bin/python3'; py.parent.mkdir(parents=True); py.write_bytes(b'test')
+    env={**os.environ,'CARLIFE_TEST_ROOT':str(root)}
+    def run(op,success=True):
+        result=subprocess.run([args.node,str(stage/'install.js'),op],env=env,capture_output=True,text=True)
+        assert (result.returncode==0)==success, result.stdout+result.stderr
+        return result
+    runtime=root/'var/opt/owner-carlife-native-menu'
+    run('check'); run('activate')
+    assert (runtime/'factory-bridge.so').is_file()
+    assert (root/'etc/systemd/system/carlife.service.d/60-owner-carlife-native.conf').is_file()
+    run('activate')
+    (runtime/'auto-connect.json').write_text('{"enabled":true}')
+    (runtime/'carlife-p2p.json').write_text('{"enabled":false,"control":"wlan0"}')
+    run('deactivate'); run('deactivate')
+    assert not (runtime/'factory-bridge.so').exists()
+    assert (runtime/'auto-connect.json').exists() and (runtime/'carlife-p2p.json').exists()
+    assert not (root/'etc/systemd/system/carlife.service.d/60-owner-carlife-native.conf').exists()
+    # Upgrade a pre-existing receiver, then restore its exact files and drop-in.
+    (runtime/'factory-bridge.so').write_bytes(b'PREVIOUS BRIDGE')
+    drop=root/'etc/systemd/system/carlife.service.d/60-owner-carlife-native.conf'; drop.write_bytes(b'PREVIOUS DROPIN')
+    run('activate'); run('deactivate')
+    assert (runtime/'factory-bridge.so').read_bytes()==b'PREVIOUS BRIDGE'
+    assert drop.read_bytes()==b'PREVIOUS DROPIN'
+    # A changed managed file must stop removal before any other file is touched.
+    run('activate'); bridge=runtime/'factory-bridge.so'; expected=bridge.read_bytes(); bridge.write_bytes(b'EXTERNAL CHANGE')
+    before=drop.read_bytes(); result=run('deactivate',False)
+    assert 'File changed after installation' in result.stderr and drop.read_bytes()==before
+    bridge.write_bytes(expected); run('deactivate')
+    # Unsupported firmware is rejected before the first write.
+    (root/'usr/bin/carlife').write_bytes(b'UNSUPPORTED')
+    run('activate',False)
+    assert not (root/'var/opt/jackiez-carlife-receiver/install-state.json').exists()
+print('PASS: fresh install, repeat install, user settings, baseline restore, drift rejection and unsupported-firmware rejection')

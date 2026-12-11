@@ -1,0 +1,12 @@
+[
+  {
+    "archive": "oap_drive_recorder@7.87.0.tgz",
+    "member": "javascript/app.js",
+    "sha256": "179ee88beedbfd9391a1ab5ce760eadf14c20475e83e256eccd0d6c1cd2021c0"
+  },
+  {
+    "archive": "ts_servicecall@4.28.14.tgz",
+    "member": "javascript/app.js",
+    "sha256": "b6df7a6335b69eb3997e9a1e5cfd8c5a29cb522c36d2fceba38c3e1ee619e915"
+  }
+]

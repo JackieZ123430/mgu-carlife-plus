@@ -1,16 +1,18 @@
 # MGU CarLife+
 
-
-## First connection and the phone-side entry
-
-Read the **[connection guide and troubleshooting](docs/connection.md)** (Chinese).
-
-- Samsung integrated client: Settings → Connected devices → Samsung Car Link → CarLife; enter the car connection function. Menu names vary by system version. For a standalone client, open the official full CarLife+ app and its car/wireless connection function.
-- A prompt to download the full version can indicate a placeholder. Install/update the corresponding full client through the official store. A working integrated client does not require a second standalone installation.
-- The verified LAN path requires the phone and head unit on the same mutually reachable Wi-Fi/hotspot. Opening an app home screen or pairing Bluetooth alone does not establish wireless CarLife.
-- ADB, USB debugging and a PC are not required for normal use. Recheck onboarding, permissions, wireless settings and Bluetooth pairing after flashing/resetting the phone.
-
 [简体中文](README.md)
+
+## Connect your phone
+
+1. Connect the phone and head unit to the same Wi-Fi network.
+2. Open CarLife+ on the phone and enter its car connection function.
+3. Open “百度 CarLife（无线）” on the head unit and select your phone.
+
+If prompted to download the full client, install or update it through the phone's app store.
+
+[Usage guide (Chinese)](docs/connection.md)
+
+
 
 > **Provided free of charge, without commercial sales, paid activation or paid installation support from this project.** Source is GPL-3.0-only. This support policy does not restrict commercial distribution rights granted by the license.
 

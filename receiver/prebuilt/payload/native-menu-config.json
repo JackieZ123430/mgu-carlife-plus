@@ -1,0 +1,1270 @@
+{
+  "configs": {
+    "de.bmw.infotainment.devicemanager.devicepresentation.DevicePresentation": {
+      "name": "DevicePresentation",
+      "serviceId": 45082,
+      "version": {
+        "major": 3,
+        "minor": 2
+      },
+      "instances": {
+        "1": 1
+      },
+      "methods": {
+        "addNewDevice": {
+          "id": 14,
+          "schema": {
+            "t": "Struct",
+            "e": [
+              {
+                "n": "capability",
+                "t": "Enum",
+                "w": 1,
+                "e": {
+                  "A4A": 1,
+                  "A4A_AUDIO": 6,
+                  "A4A_BASIC_INIT": 22,
+                  "A4A_NO_APP_INSTALLED": 46,
+                  "AIRPLAY": 7,
+                  "ALL": 44,
+                  "ANDROID_AUTO": 3,
+                  "BATTERY_STATE": 19,
+                  "BLE_DONGLE": 52,
+                  "BT_ALL": 42,
+                  "BT_AUDIO": 5,
+                  "CARLIFE": 50,
+                  "CARPLAY": 2,
+                  "CHROMECAST": 41,
+                  "CONTACTS": 14,
+                  "CONTENT_DISCOVERY_IN_PROGRESS": 34,
+                  "CSM": 24,
+                  "EMAIL": 16,
+                  "ESIM_CONTACTS": 54,
+                  "FILE_PLAYER": 17,
+                  "FSC": 39,
+                  "HANDS_FREE_PHONE": 9,
+                  "HEADPHONE_L": 23,
+                  "HEADPHONE_R": 38,
+                  "HOTSPOT": 8,
+                  "IAP_BASIC_INIT": 21,
+                  "IAP_PLAYER": 18,
+                  "MAP_UPDATE": 28,
+                  "MIRACAST": 40,
+                  "MIRRORLINK": 4,
+                  "MOUNT_IN_PROGRESS": 33,
+                  "MTP": 37,
+                  "MTP_LOCKED": 36,
+                  "NFC_BT": 47,
+                  "PBAP_LOAD": 51,
+                  "PERSONALIZATION": 13,
+                  "PIA": 12,
+                  "PIM": 15,
+                  "PTP": 35,
+                  "REMOTE_CONTROL": 45,
+                  "RESERVED1": 48,
+                  "RESERVED2": 49,
+                  "RSEAT_TELEPHONY": 55,
+                  "SCREENSHOT_STORE": 25,
+                  "SIA": 29,
+                  "SIGNAL_STRENGTH": 20,
+                  "SMS": 27,
+                  "SW_UPDATE": 11,
+                  "TOUCH_COMMAND": 10,
+                  "TRACE_STORE": 26,
+                  "UNDEFINED": 0,
+                  "UNMOUNTABLE_USB": 31,
+                  "UNSUPPORTED_DEVICE": 32,
+                  "UNSUPPORTED_USB_PROFILE": 30,
+                  "VR_GLASSES": 53,
+                  "WLAN_ALL": 43
+                }
+              }
+            ]
+          },
+          "retSchema": {},
+          "reliable": true,
+          "fireAndForget": true
+        },
+        "configureCapability": {
+          "id": 8,
+          "schema": {
+            "t": "Struct",
+            "e": [
+              {
+                "n": "uniqueID",
+                "t": "UInt16"
+              },
+              {
+                "n": "capability",
+                "t": "Enum",
+                "w": 1,
+                "e": {
+                  "A4A": 1,
+                  "A4A_AUDIO": 6,
+                  "A4A_BASIC_INIT": 22,
+                  "A4A_NO_APP_INSTALLED": 46,
+                  "AIRPLAY": 7,
+                  "ALL": 44,
+                  "ANDROID_AUTO": 3,
+                  "BATTERY_STATE": 19,
+                  "BLE_DONGLE": 52,
+                  "BT_ALL": 42,
+                  "BT_AUDIO": 5,
+                  "CARLIFE": 50,
+                  "CARPLAY": 2,
+                  "CHROMECAST": 41,
+                  "CONTACTS": 14,
+                  "CONTENT_DISCOVERY_IN_PROGRESS": 34,
+                  "CSM": 24,
+                  "EMAIL": 16,
+                  "ESIM_CONTACTS": 54,
+                  "FILE_PLAYER": 17,
+                  "FSC": 39,
+                  "HANDS_FREE_PHONE": 9,
+                  "HEADPHONE_L": 23,
+                  "HEADPHONE_R": 38,
+                  "HOTSPOT": 8,
+                  "IAP_BASIC_INIT": 21,
+                  "IAP_PLAYER": 18,
+                  "MAP_UPDATE": 28,
+                  "MIRACAST": 40,
+                  "MIRRORLINK": 4,
+                  "MOUNT_IN_PROGRESS": 33,
+                  "MTP": 37,
+                  "MTP_LOCKED": 36,
+                  "NFC_BT": 47,
+                  "PBAP_LOAD": 51,
+                  "PERSONALIZATION": 13,
+                  "PIA": 12,
+                  "PIM": 15,
+                  "PTP": 35,
+                  "REMOTE_CONTROL": 45,
+                  "RESERVED1": 48,
+                  "RESERVED2": 49,
+                  "RSEAT_TELEPHONY": 55,
+                  "SCREENSHOT_STORE": 25,
+                  "SIA": 29,
+                  "SIGNAL_STRENGTH": 20,
+                  "SMS": 27,
+                  "SW_UPDATE": 11,
+                  "TOUCH_COMMAND": 10,
+                  "TRACE_STORE": 26,
+                  "UNDEFINED": 0,
+                  "UNMOUNTABLE_USB": 31,
+                  "UNSUPPORTED_DEVICE": 32,
+                  "UNSUPPORTED_USB_PROFILE": 30,
+                  "VR_GLASSES": 53,
+                  "WLAN_ALL": 43
+                }
+              }
+            ]
+          },
+          "retSchema": {
+            "t": "Struct",
+            "e": [
+              {
+                "n": "Results",
+                "t": "Enum",
+                "w": 1,
+                "e": {
+                  "COMPLETED": 4,
+                  "DISCONNECTED": 5,
+                  "OK": 0,
+                  "PERMANENT_ERROR": 3,
+                  "TEMPORARY_ERROR": 2,
+                  "UNDEFINED": 1
+                }
+              }
+            ]
+          },
+          "reliable": true
+        },
+        "disableCapability": {
+          "id": 9,
+          "schema": {
+            "t": "Struct",
+            "e": [
+              {
+                "n": "uniqueID",
+                "t": "UInt16"
+              },
+              {
+                "n": "capability",
+                "t": "Enum",
+                "w": 1,
+                "e": {
+                  "A4A": 1,
+                  "A4A_AUDIO": 6,
+                  "A4A_BASIC_INIT": 22,
+                  "A4A_NO_APP_INSTALLED": 46,
+                  "AIRPLAY": 7,
+                  "ALL": 44,
+                  "ANDROID_AUTO": 3,
+                  "BATTERY_STATE": 19,
+                  "BLE_DONGLE": 52,
+                  "BT_ALL": 42,
+                  "BT_AUDIO": 5,
+                  "CARLIFE": 50,
+                  "CARPLAY": 2,
+                  "CHROMECAST": 41,
+                  "CONTACTS": 14,
+                  "CONTENT_DISCOVERY_IN_PROGRESS": 34,
+                  "CSM": 24,
+                  "EMAIL": 16,
+                  "ESIM_CONTACTS": 54,
+                  "FILE_PLAYER": 17,
+                  "FSC": 39,
+                  "HANDS_FREE_PHONE": 9,
+                  "HEADPHONE_L": 23,
+                  "HEADPHONE_R": 38,
+                  "HOTSPOT": 8,
+                  "IAP_BASIC_INIT": 21,
+                  "IAP_PLAYER": 18,
+                  "MAP_UPDATE": 28,
+                  "MIRACAST": 40,
+                  "MIRRORLINK": 4,
+                  "MOUNT_IN_PROGRESS": 33,
+                  "MTP": 37,
+                  "MTP_LOCKED": 36,
+                  "NFC_BT": 47,
+                  "PBAP_LOAD": 51,
+                  "PERSONALIZATION": 13,
+                  "PIA": 12,
+                  "PIM": 15,
+                  "PTP": 35,
+                  "REMOTE_CONTROL": 45,
+                  "RESERVED1": 48,
+                  "RESERVED2": 49,
+                  "RSEAT_TELEPHONY": 55,
+                  "SCREENSHOT_STORE": 25,
+                  "SIA": 29,
+                  "SIGNAL_STRENGTH": 20,
+                  "SMS": 27,
+                  "SW_UPDATE": 11,
+                  "TOUCH_COMMAND": 10,
+                  "TRACE_STORE": 26,
+                  "UNDEFINED": 0,
+                  "UNMOUNTABLE_USB": 31,
+                  "UNSUPPORTED_DEVICE": 32,
+                  "UNSUPPORTED_USB_PROFILE": 30,
+                  "VR_GLASSES": 53,
+                  "WLAN_ALL": 43
+                }
+              }
+            ]
+          },
+          "retSchema": {
+            "t": "Struct",
+            "e": [
+              {
+                "n": "Results",
+                "t": "Enum",
+                "w": 1,
+                "e": {
+                  "COMPLETED": 4,
+                  "DISCONNECTED": 5,
+                  "OK": 0,
+                  "PERMANENT_ERROR": 3,
+                  "TEMPORARY_ERROR": 2,
+                  "UNDEFINED": 1
+                }
+              }
+            ]
+          },
+          "reliable": true
+        },
+        "enableCapability": {
+          "id": 7,
+          "schema": {
+            "t": "Struct",
+            "e": [
+              {
+                "n": "uniqueID",
+                "t": "UInt16"
+              },
+              {
+                "n": "capability",
+                "t": "Enum",
+                "w": 1,
+                "e": {
+                  "A4A": 1,
+                  "A4A_AUDIO": 6,
+                  "A4A_BASIC_INIT": 22,
+                  "A4A_NO_APP_INSTALLED": 46,
+                  "AIRPLAY": 7,
+                  "ALL": 44,
+                  "ANDROID_AUTO": 3,
+                  "BATTERY_STATE": 19,
+                  "BLE_DONGLE": 52,
+                  "BT_ALL": 42,
+                  "BT_AUDIO": 5,
+                  "CARLIFE": 50,
+                  "CARPLAY": 2,
+                  "CHROMECAST": 41,
+                  "CONTACTS": 14,
+                  "CONTENT_DISCOVERY_IN_PROGRESS": 34,
+                  "CSM": 24,
+                  "EMAIL": 16,
+                  "ESIM_CONTACTS": 54,
+                  "FILE_PLAYER": 17,
+                  "FSC": 39,
+                  "HANDS_FREE_PHONE": 9,
+                  "HEADPHONE_L": 23,
+                  "HEADPHONE_R": 38,
+                  "HOTSPOT": 8,
+                  "IAP_BASIC_INIT": 21,
+                  "IAP_PLAYER": 18,
+                  "MAP_UPDATE": 28,
+                  "MIRACAST": 40,
+                  "MIRRORLINK": 4,
+                  "MOUNT_IN_PROGRESS": 33,
+                  "MTP": 37,
+                  "MTP_LOCKED": 36,
+                  "NFC_BT": 47,
+                  "PBAP_LOAD": 51,
+                  "PERSONALIZATION": 13,
+                  "PIA": 12,
+                  "PIM": 15,
+                  "PTP": 35,
+                  "REMOTE_CONTROL": 45,
+                  "RESERVED1": 48,
+                  "RESERVED2": 49,
+                  "RSEAT_TELEPHONY": 55,
+                  "SCREENSHOT_STORE": 25,
+                  "SIA": 29,
+                  "SIGNAL_STRENGTH": 20,
+                  "SMS": 27,
+                  "SW_UPDATE": 11,
+                  "TOUCH_COMMAND": 10,
+                  "TRACE_STORE": 26,
+                  "UNDEFINED": 0,
+                  "UNMOUNTABLE_USB": 31,
+                  "UNSUPPORTED_DEVICE": 32,
+                  "UNSUPPORTED_USB_PROFILE": 30,
+                  "VR_GLASSES": 53,
+                  "WLAN_ALL": 43
+                }
+              }
+            ]
+          },
+          "retSchema": {},
+          "reliable": true,
+          "fireAndForget": true
+        },
+        "enableRole": {
+          "id": 27,
+          "schema": {
+            "t": "Struct",
+            "e": [
+              {
+                "n": "role",
+                "t": "Enum",
+                "w": 1,
+                "e": {
+                  "A4A": 1,
+                  "A4A_AUDIO": 6,
+                  "A4A_BASIC_INIT": 22,
+                  "A4A_NO_APP_INSTALLED": 46,
+                  "AIRPLAY": 7,
+                  "ALL": 44,
+                  "ANDROID_AUTO": 3,
+                  "BATTERY_STATE": 19,
+                  "BLE_DONGLE": 52,
+                  "BT_ALL": 42,
+                  "BT_AUDIO": 5,
+                  "CARLIFE": 50,
+                  "CARPLAY": 2,
+                  "CHROMECAST": 41,
+                  "CONTACTS": 14,
+                  "CONTENT_DISCOVERY_IN_PROGRESS": 34,
+                  "CSM": 24,
+                  "EMAIL": 16,
+                  "ESIM_CONTACTS": 54,
+                  "FILE_PLAYER": 17,
+                  "FSC": 39,
+                  "HANDS_FREE_PHONE": 9,
+                  "HEADPHONE_L": 23,
+                  "HEADPHONE_R": 38,
+                  "HOTSPOT": 8,
+                  "IAP_BASIC_INIT": 21,
+                  "IAP_PLAYER": 18,
+                  "MAP_UPDATE": 28,
+                  "MIRACAST": 40,
+                  "MIRRORLINK": 4,
+                  "MOUNT_IN_PROGRESS": 33,
+                  "MTP": 37,
+                  "MTP_LOCKED": 36,
+                  "NFC_BT": 47,
+                  "PBAP_LOAD": 51,
+                  "PERSONALIZATION": 13,
+                  "PIA": 12,
+                  "PIM": 15,
+                  "PTP": 35,
+                  "REMOTE_CONTROL": 45,
+                  "RESERVED1": 48,
+                  "RESERVED2": 49,
+                  "RSEAT_TELEPHONY": 55,
+                  "SCREENSHOT_STORE": 25,
+                  "SIA": 29,
+                  "SIGNAL_STRENGTH": 20,
+                  "SMS": 27,
+                  "SW_UPDATE": 11,
+                  "TOUCH_COMMAND": 10,
+                  "TRACE_STORE": 26,
+                  "UNDEFINED": 0,
+                  "UNMOUNTABLE_USB": 31,
+                  "UNSUPPORTED_DEVICE": 32,
+                  "UNSUPPORTED_USB_PROFILE": 30,
+                  "VR_GLASSES": 53,
+                  "WLAN_ALL": 43
+                }
+              }
+            ]
+          },
+          "retSchema": {
+            "t": "Struct",
+            "e": [
+              {
+                "n": "Results",
+                "t": "Enum",
+                "w": 1,
+                "e": {
+                  "COMPLETED": 4,
+                  "DISCONNECTED": 5,
+                  "OK": 0,
+                  "PERMANENT_ERROR": 3,
+                  "TEMPORARY_ERROR": 2,
+                  "UNDEFINED": 1
+                }
+              }
+            ]
+          },
+          "reliable": true
+        }
+      },
+      "fields": {
+        "activeRoles": {
+          "schema": {
+            "n": "ArrayOfRole",
+            "t": "ArrayD",
+            "nl": 0,
+            "xl": 255,
+            "e": {
+              "t": "Enum",
+              "w": 1,
+              "e": {
+                "A4A": 1,
+                "A4A_AUDIO": 6,
+                "A4A_BASIC_INIT": 22,
+                "A4A_NO_APP_INSTALLED": 46,
+                "AIRPLAY": 7,
+                "ALL": 44,
+                "ANDROID_AUTO": 3,
+                "BATTERY_STATE": 19,
+                "BLE_DONGLE": 52,
+                "BT_ALL": 42,
+                "BT_AUDIO": 5,
+                "CARLIFE": 50,
+                "CARPLAY": 2,
+                "CHROMECAST": 41,
+                "CONTACTS": 14,
+                "CONTENT_DISCOVERY_IN_PROGRESS": 34,
+                "CSM": 24,
+                "EMAIL": 16,
+                "ESIM_CONTACTS": 54,
+                "FILE_PLAYER": 17,
+                "FSC": 39,
+                "HANDS_FREE_PHONE": 9,
+                "HEADPHONE_L": 23,
+                "HEADPHONE_R": 38,
+                "HOTSPOT": 8,
+                "IAP_BASIC_INIT": 21,
+                "IAP_PLAYER": 18,
+                "MAP_UPDATE": 28,
+                "MIRACAST": 40,
+                "MIRRORLINK": 4,
+                "MOUNT_IN_PROGRESS": 33,
+                "MTP": 37,
+                "MTP_LOCKED": 36,
+                "NFC_BT": 47,
+                "PBAP_LOAD": 51,
+                "PERSONALIZATION": 13,
+                "PIA": 12,
+                "PIM": 15,
+                "PTP": 35,
+                "REMOTE_CONTROL": 45,
+                "RESERVED1": 48,
+                "RESERVED2": 49,
+                "RSEAT_TELEPHONY": 55,
+                "SCREENSHOT_STORE": 25,
+                "SIA": 29,
+                "SIGNAL_STRENGTH": 20,
+                "SMS": 27,
+                "SW_UPDATE": 11,
+                "TOUCH_COMMAND": 10,
+                "TRACE_STORE": 26,
+                "UNDEFINED": 0,
+                "UNMOUNTABLE_USB": 31,
+                "UNSUPPORTED_DEVICE": 32,
+                "UNSUPPORTED_USB_PROFILE": 30,
+                "VR_GLASSES": 53,
+                "WLAN_ALL": 43
+              }
+            }
+          },
+          "getter": {
+            "id": 29,
+            "reliable": true
+          }
+        },
+        "availableRoles": {
+          "schema": {
+            "n": "ArrayOfRole",
+            "t": "ArrayD",
+            "nl": 0,
+            "xl": 255,
+            "e": {
+              "t": "Enum",
+              "w": 1,
+              "e": {
+                "A4A": 1,
+                "A4A_AUDIO": 6,
+                "A4A_BASIC_INIT": 22,
+                "A4A_NO_APP_INSTALLED": 46,
+                "AIRPLAY": 7,
+                "ALL": 44,
+                "ANDROID_AUTO": 3,
+                "BATTERY_STATE": 19,
+                "BLE_DONGLE": 52,
+                "BT_ALL": 42,
+                "BT_AUDIO": 5,
+                "CARLIFE": 50,
+                "CARPLAY": 2,
+                "CHROMECAST": 41,
+                "CONTACTS": 14,
+                "CONTENT_DISCOVERY_IN_PROGRESS": 34,
+                "CSM": 24,
+                "EMAIL": 16,
+                "ESIM_CONTACTS": 54,
+                "FILE_PLAYER": 17,
+                "FSC": 39,
+                "HANDS_FREE_PHONE": 9,
+                "HEADPHONE_L": 23,
+                "HEADPHONE_R": 38,
+                "HOTSPOT": 8,
+                "IAP_BASIC_INIT": 21,
+                "IAP_PLAYER": 18,
+                "MAP_UPDATE": 28,
+                "MIRACAST": 40,
+                "MIRRORLINK": 4,
+                "MOUNT_IN_PROGRESS": 33,
+                "MTP": 37,
+                "MTP_LOCKED": 36,
+                "NFC_BT": 47,
+                "PBAP_LOAD": 51,
+                "PERSONALIZATION": 13,
+                "PIA": 12,
+                "PIM": 15,
+                "PTP": 35,
+                "REMOTE_CONTROL": 45,
+                "RESERVED1": 48,
+                "RESERVED2": 49,
+                "RSEAT_TELEPHONY": 55,
+                "SCREENSHOT_STORE": 25,
+                "SIA": 29,
+                "SIGNAL_STRENGTH": 20,
+                "SMS": 27,
+                "SW_UPDATE": 11,
+                "TOUCH_COMMAND": 10,
+                "TRACE_STORE": 26,
+                "UNDEFINED": 0,
+                "UNMOUNTABLE_USB": 31,
+                "UNSUPPORTED_DEVICE": 32,
+                "UNSUPPORTED_USB_PROFILE": 30,
+                "VR_GLASSES": 53,
+                "WLAN_ALL": 43
+              }
+            }
+          },
+          "getter": {
+            "id": 31,
+            "reliable": true
+          }
+        },
+        "deviceList": {
+          "schema": {
+            "n": "ArrayOfDeviceRecord",
+            "t": "ArrayD",
+            "nl": 0,
+            "xl": 255,
+            "e": {
+              "t": "Struct",
+              "e": [
+                {
+                  "n": "uniqueID",
+                  "t": "UInt16"
+                },
+                {
+                  "n": "friendlyName",
+                  "t": "Utf8D"
+                },
+                {
+                  "n": "capabilities",
+                  "t": "ArrayD",
+                  "nl": 0,
+                  "xl": 255,
+                  "e": {
+                    "t": "Enum",
+                    "w": 1,
+                    "e": {
+                      "A4A": 1,
+                      "A4A_AUDIO": 6,
+                      "A4A_BASIC_INIT": 22,
+                      "A4A_NO_APP_INSTALLED": 46,
+                      "AIRPLAY": 7,
+                      "ALL": 44,
+                      "ANDROID_AUTO": 3,
+                      "BATTERY_STATE": 19,
+                      "BLE_DONGLE": 52,
+                      "BT_ALL": 42,
+                      "BT_AUDIO": 5,
+                      "CARLIFE": 50,
+                      "CARPLAY": 2,
+                      "CHROMECAST": 41,
+                      "CONTACTS": 14,
+                      "CONTENT_DISCOVERY_IN_PROGRESS": 34,
+                      "CSM": 24,
+                      "EMAIL": 16,
+                      "ESIM_CONTACTS": 54,
+                      "FILE_PLAYER": 17,
+                      "FSC": 39,
+                      "HANDS_FREE_PHONE": 9,
+                      "HEADPHONE_L": 23,
+                      "HEADPHONE_R": 38,
+                      "HOTSPOT": 8,
+                      "IAP_BASIC_INIT": 21,
+                      "IAP_PLAYER": 18,
+                      "MAP_UPDATE": 28,
+                      "MIRACAST": 40,
+                      "MIRRORLINK": 4,
+                      "MOUNT_IN_PROGRESS": 33,
+                      "MTP": 37,
+                      "MTP_LOCKED": 36,
+                      "NFC_BT": 47,
+                      "PBAP_LOAD": 51,
+                      "PERSONALIZATION": 13,
+                      "PIA": 12,
+                      "PIM": 15,
+                      "PTP": 35,
+                      "REMOTE_CONTROL": 45,
+                      "RESERVED1": 48,
+                      "RESERVED2": 49,
+                      "RSEAT_TELEPHONY": 55,
+                      "SCREENSHOT_STORE": 25,
+                      "SIA": 29,
+                      "SIGNAL_STRENGTH": 20,
+                      "SMS": 27,
+                      "SW_UPDATE": 11,
+                      "TOUCH_COMMAND": 10,
+                      "TRACE_STORE": 26,
+                      "UNDEFINED": 0,
+                      "UNMOUNTABLE_USB": 31,
+                      "UNSUPPORTED_DEVICE": 32,
+                      "UNSUPPORTED_USB_PROFILE": 30,
+                      "VR_GLASSES": 53,
+                      "WLAN_ALL": 43
+                    }
+                  }
+                },
+                {
+                  "n": "configured",
+                  "t": "ArrayD",
+                  "nl": 0,
+                  "xl": 255,
+                  "e": {
+                    "t": "Enum",
+                    "w": 1,
+                    "e": {
+                      "A4A": 1,
+                      "A4A_AUDIO": 6,
+                      "A4A_BASIC_INIT": 22,
+                      "A4A_NO_APP_INSTALLED": 46,
+                      "AIRPLAY": 7,
+                      "ALL": 44,
+                      "ANDROID_AUTO": 3,
+                      "BATTERY_STATE": 19,
+                      "BLE_DONGLE": 52,
+                      "BT_ALL": 42,
+                      "BT_AUDIO": 5,
+                      "CARLIFE": 50,
+                      "CARPLAY": 2,
+                      "CHROMECAST": 41,
+                      "CONTACTS": 14,
+                      "CONTENT_DISCOVERY_IN_PROGRESS": 34,
+                      "CSM": 24,
+                      "EMAIL": 16,
+                      "ESIM_CONTACTS": 54,
+                      "FILE_PLAYER": 17,
+                      "FSC": 39,
+                      "HANDS_FREE_PHONE": 9,
+                      "HEADPHONE_L": 23,
+                      "HEADPHONE_R": 38,
+                      "HOTSPOT": 8,
+                      "IAP_BASIC_INIT": 21,
+                      "IAP_PLAYER": 18,
+                      "MAP_UPDATE": 28,
+                      "MIRACAST": 40,
+                      "MIRRORLINK": 4,
+                      "MOUNT_IN_PROGRESS": 33,
+                      "MTP": 37,
+                      "MTP_LOCKED": 36,
+                      "NFC_BT": 47,
+                      "PBAP_LOAD": 51,
+                      "PERSONALIZATION": 13,
+                      "PIA": 12,
+                      "PIM": 15,
+                      "PTP": 35,
+                      "REMOTE_CONTROL": 45,
+                      "RESERVED1": 48,
+                      "RESERVED2": 49,
+                      "RSEAT_TELEPHONY": 55,
+                      "SCREENSHOT_STORE": 25,
+                      "SIA": 29,
+                      "SIGNAL_STRENGTH": 20,
+                      "SMS": 27,
+                      "SW_UPDATE": 11,
+                      "TOUCH_COMMAND": 10,
+                      "TRACE_STORE": 26,
+                      "UNDEFINED": 0,
+                      "UNMOUNTABLE_USB": 31,
+                      "UNSUPPORTED_DEVICE": 32,
+                      "UNSUPPORTED_USB_PROFILE": 30,
+                      "VR_GLASSES": 53,
+                      "WLAN_ALL": 43
+                    }
+                  }
+                },
+                {
+                  "n": "active",
+                  "t": "ArrayD",
+                  "nl": 0,
+                  "xl": 255,
+                  "e": {
+                    "t": "Enum",
+                    "w": 1,
+                    "e": {
+                      "A4A": 1,
+                      "A4A_AUDIO": 6,
+                      "A4A_BASIC_INIT": 22,
+                      "A4A_NO_APP_INSTALLED": 46,
+                      "AIRPLAY": 7,
+                      "ALL": 44,
+                      "ANDROID_AUTO": 3,
+                      "BATTERY_STATE": 19,
+                      "BLE_DONGLE": 52,
+                      "BT_ALL": 42,
+                      "BT_AUDIO": 5,
+                      "CARLIFE": 50,
+                      "CARPLAY": 2,
+                      "CHROMECAST": 41,
+                      "CONTACTS": 14,
+                      "CONTENT_DISCOVERY_IN_PROGRESS": 34,
+                      "CSM": 24,
+                      "EMAIL": 16,
+                      "ESIM_CONTACTS": 54,
+                      "FILE_PLAYER": 17,
+                      "FSC": 39,
+                      "HANDS_FREE_PHONE": 9,
+                      "HEADPHONE_L": 23,
+                      "HEADPHONE_R": 38,
+                      "HOTSPOT": 8,
+                      "IAP_BASIC_INIT": 21,
+                      "IAP_PLAYER": 18,
+                      "MAP_UPDATE": 28,
+                      "MIRACAST": 40,
+                      "MIRRORLINK": 4,
+                      "MOUNT_IN_PROGRESS": 33,
+                      "MTP": 37,
+                      "MTP_LOCKED": 36,
+                      "NFC_BT": 47,
+                      "PBAP_LOAD": 51,
+                      "PERSONALIZATION": 13,
+                      "PIA": 12,
+                      "PIM": 15,
+                      "PTP": 35,
+                      "REMOTE_CONTROL": 45,
+                      "RESERVED1": 48,
+                      "RESERVED2": 49,
+                      "RSEAT_TELEPHONY": 55,
+                      "SCREENSHOT_STORE": 25,
+                      "SIA": 29,
+                      "SIGNAL_STRENGTH": 20,
+                      "SMS": 27,
+                      "SW_UPDATE": 11,
+                      "TOUCH_COMMAND": 10,
+                      "TRACE_STORE": 26,
+                      "UNDEFINED": 0,
+                      "UNMOUNTABLE_USB": 31,
+                      "UNSUPPORTED_DEVICE": 32,
+                      "UNSUPPORTED_USB_PROFILE": 30,
+                      "VR_GLASSES": 53,
+                      "WLAN_ALL": 43
+                    }
+                  }
+                },
+                {
+                  "n": "visibleTechnologies",
+                  "t": "ArrayD",
+                  "nl": 0,
+                  "xl": 255,
+                  "e": {
+                    "t": "Enum",
+                    "w": 1,
+                    "e": {
+                      "BT": 1,
+                      "KLEER": 5,
+                      "NFC": 6,
+                      "UNDEFINED": 0,
+                      "USB": 4,
+                      "WIFI_AP": 2,
+                      "WIFI_DIRECT": 3
+                    }
+                  }
+                },
+                {
+                  "n": "pairedTechnologies",
+                  "t": "ArrayD",
+                  "nl": 0,
+                  "xl": 255,
+                  "e": {
+                    "t": "Enum",
+                    "w": 1,
+                    "e": {
+                      "BT": 1,
+                      "KLEER": 5,
+                      "NFC": 6,
+                      "UNDEFINED": 0,
+                      "USB": 4,
+                      "WIFI_AP": 2,
+                      "WIFI_DIRECT": 3
+                    }
+                  }
+                },
+                {
+                  "n": "connectedTechnologies",
+                  "t": "ArrayD",
+                  "nl": 0,
+                  "xl": 255,
+                  "e": {
+                    "t": "Enum",
+                    "w": 1,
+                    "e": {
+                      "BT": 1,
+                      "KLEER": 5,
+                      "NFC": 6,
+                      "UNDEFINED": 0,
+                      "USB": 4,
+                      "WIFI_AP": 2,
+                      "WIFI_DIRECT": 3
+                    }
+                  }
+                },
+                {
+                  "n": "connected",
+                  "t": "Bool"
+                },
+                {
+                  "n": "present",
+                  "t": "Bool"
+                },
+                {
+                  "n": "batteryState",
+                  "t": "UInt8"
+                },
+                {
+                  "n": "signalStrength",
+                  "t": "UInt8"
+                },
+                {
+                  "n": "persistentAttributes",
+                  "t": "Map",
+                  "k": {
+                    "t": "Utf8D"
+                  },
+                  "v": {
+                    "n": "DmByteBuffer",
+                    "t": "ArrayD",
+                    "nl": 0,
+                    "xl": 1048576,
+                    "e": {
+                      "t": "UInt8"
+                    }
+                  }
+                },
+                {
+                  "n": "personalizedMode",
+                  "t": "Bool"
+                },
+                {
+                  "n": "gsmStrength",
+                  "t": "UInt16"
+                },
+                {
+                  "n": "registerState",
+                  "t": "Enum",
+                  "w": 1,
+                  "e": {
+                    "DENIED": 4,
+                    "REGISTERED": 5,
+                    "ROAMING": 6,
+                    "SEARCHING": 3,
+                    "UNDEFINED": 0,
+                    "UNKNOWN": 1,
+                    "UNREGISTERED": 2
+                  }
+                },
+                {
+                  "n": "lockState",
+                  "t": "Enum",
+                  "w": 1,
+                  "e": {
+                    "SIM_NOT_INSERTED": 1,
+                    "SIM_PIN": 2,
+                    "SIM_PUK": 3,
+                    "UNDEFINED": 0,
+                    "UNLOCKED": 4
+                  }
+                }
+              ]
+            }
+          },
+          "getter": {
+            "id": 1,
+            "reliable": true
+          }
+        },
+        "enabledRoles": {
+          "schema": {
+            "n": "ArrayOfRole",
+            "t": "ArrayD",
+            "nl": 0,
+            "xl": 255,
+            "e": {
+              "t": "Enum",
+              "w": 1,
+              "e": {
+                "A4A": 1,
+                "A4A_AUDIO": 6,
+                "A4A_BASIC_INIT": 22,
+                "A4A_NO_APP_INSTALLED": 46,
+                "AIRPLAY": 7,
+                "ALL": 44,
+                "ANDROID_AUTO": 3,
+                "BATTERY_STATE": 19,
+                "BLE_DONGLE": 52,
+                "BT_ALL": 42,
+                "BT_AUDIO": 5,
+                "CARLIFE": 50,
+                "CARPLAY": 2,
+                "CHROMECAST": 41,
+                "CONTACTS": 14,
+                "CONTENT_DISCOVERY_IN_PROGRESS": 34,
+                "CSM": 24,
+                "EMAIL": 16,
+                "ESIM_CONTACTS": 54,
+                "FILE_PLAYER": 17,
+                "FSC": 39,
+                "HANDS_FREE_PHONE": 9,
+                "HEADPHONE_L": 23,
+                "HEADPHONE_R": 38,
+                "HOTSPOT": 8,
+                "IAP_BASIC_INIT": 21,
+                "IAP_PLAYER": 18,
+                "MAP_UPDATE": 28,
+                "MIRACAST": 40,
+                "MIRRORLINK": 4,
+                "MOUNT_IN_PROGRESS": 33,
+                "MTP": 37,
+                "MTP_LOCKED": 36,
+                "NFC_BT": 47,
+                "PBAP_LOAD": 51,
+                "PERSONALIZATION": 13,
+                "PIA": 12,
+                "PIM": 15,
+                "PTP": 35,
+                "REMOTE_CONTROL": 45,
+                "RESERVED1": 48,
+                "RESERVED2": 49,
+                "RSEAT_TELEPHONY": 55,
+                "SCREENSHOT_STORE": 25,
+                "SIA": 29,
+                "SIGNAL_STRENGTH": 20,
+                "SMS": 27,
+                "SW_UPDATE": 11,
+                "TOUCH_COMMAND": 10,
+                "TRACE_STORE": 26,
+                "UNDEFINED": 0,
+                "UNMOUNTABLE_USB": 31,
+                "UNSUPPORTED_DEVICE": 32,
+                "UNSUPPORTED_USB_PROFILE": 30,
+                "VR_GLASSES": 53,
+                "WLAN_ALL": 43
+              }
+            }
+          },
+          "getter": {
+            "id": 30,
+            "reliable": true
+          }
+        }
+      },
+      "events": {},
+      "eventGroups": {
+        "fields": {
+          "32769": [
+            1
+          ],
+          "32770": [
+            1
+          ],
+          "32771": [
+            1
+          ],
+          "32772": [
+            1
+          ],
+          "32773": [
+            1
+          ],
+          "32774": [
+            1
+          ],
+          "32782": [
+            1
+          ],
+          "32783": [
+            1
+          ],
+          "32784": [
+            1
+          ],
+          "32802": [
+            1
+          ],
+          "32803": [
+            1
+          ],
+          "32816": [
+            1
+          ]
+        },
+        "events": {
+          "32775": [
+            1
+          ],
+          "32776": [
+            1
+          ],
+          "32777": [
+            1
+          ],
+          "32778": [
+            1
+          ],
+          "32779": [
+            1
+          ],
+          "32780": [
+            1
+          ],
+          "32781": [
+            1
+          ],
+          "32785": [
+            1
+          ],
+          "32786": [
+            1
+          ],
+          "32787": [
+            1
+          ]
+        }
+      }
+    },
+    "de.bmw.infotainment.a4a.baiducarlife.carlifehmi.BaiduCarLifeManager": {
+      "name": "BaiduCarLifeManager",
+      "serviceId": 64368,
+      "version": {
+        "major": 1,
+        "minor": 1
+      },
+      "instances": {
+        "CarLifeManagerInst1": 128
+      },
+      "methods": {
+        "hideProjectedUi": {
+          "id": 5,
+          "schema": {},
+          "retSchema": {}
+        },
+        "requestProjectedUi": {
+          "id": 6,
+          "schema": {
+            "t": "Struct",
+            "e": [
+              {
+                "n": "appModule",
+                "t": "Enum",
+                "e": {
+                  "CarLife": 0,
+                  "CarLifeMedia": 1,
+                  "CarLifeNavigation": 2
+                }
+              }
+            ]
+          },
+          "retSchema": {}
+        }
+      },
+      "fields": {
+        "projectedUiActive": {
+          "schema": {
+            "t": "Bool"
+          },
+          "getter": {
+            "id": 1
+          }
+        },
+        "sessionActive": {
+          "schema": {
+            "t": "Bool"
+          },
+          "getter": {
+            "id": 4
+          }
+        }
+      },
+      "events": {},
+      "eventGroups": {
+        "fields": {
+          "32769": [
+            1
+          ],
+          "32770": [
+            2
+          ],
+          "32771": [
+            3
+          ],
+          "32772": [
+            4
+          ],
+          "32773": [
+            5
+          ]
+        },
+        "events": {}
+      }
+    },
+    "HMIControl": {
+      "name": "HMIControl",
+      "version": {
+        "major": 2,
+        "minor": 0
+      },
+      "serviceId": 45113,
+      "instances": {
+        "HMI_CID": 1,
+        "HMI_FoMo_Left": 2,
+        "HMI_FoMo_Right": 3
+      },
+      "fields": {},
+      "events": {},
+      "eventGroups": {
+        "fields": {},
+        "events": {}
+      },
+      "methods": {
+        "requestGraphicalContext": {
+          "id": 5,
+          "schema": {
+            "t": "Struct",
+            "e": [
+              {
+                "n": "initiator",
+                "t": "UInt8"
+              },
+              {
+                "n": "context",
+                "t": "Struct",
+                "e": [
+                  {
+                    "n": "focusIndex",
+                    "t": "UInt32"
+                  },
+                  {
+                    "n": "listIndex",
+                    "t": "Int32"
+                  },
+                  {
+                    "n": "visibleContext",
+                    "t": "UInt32"
+                  }
+                ]
+              }
+            ]
+          },
+          "retSchema": {
+            "t": "Struct",
+            "e": [
+              {
+                "n": "errorCode",
+                "t": "UInt8"
+              }
+            ]
+          }
+        },
+        "executeFunction": {
+          "id": 2,
+          "schema": {
+            "t": "Struct",
+            "e": [
+              {
+                "n": "initiator",
+                "t": "UInt8"
+              },
+              {
+                "n": "context",
+                "t": "Struct",
+                "e": [
+                  {
+                    "n": "focusIndex",
+                    "t": "UInt32"
+                  },
+                  {
+                    "n": "listIndex",
+                    "t": "Int32"
+                  },
+                  {
+                    "n": "visibleContext",
+                    "t": "UInt32"
+                  }
+                ]
+              }
+            ]
+          },
+          "retSchema": {
+            "t": "Struct",
+            "e": [
+              {
+                "n": "errorCode",
+                "t": "UInt8"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

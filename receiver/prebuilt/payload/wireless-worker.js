@@ -1,0 +1,136 @@
+'use strict';
+
+const {fork} = require('child_process');
+const {create} = require('./carlife-wireless');
+const {monitor} = require('./carlife-mute-monitor');
+
+const verifiedWifiUid = 65534;
+
+function startTransport(peer, hooks, logger) {
+    const child = fork(__filename, [peer.local, peer.address, peer.interface,
+        peer.transport || '', peer.pairedBluetoothAddress || ''], {
+        stdio: ['ignore', 'ignore', 'inherit', 'ipc']
+    });
+    let stopping = false;
+    let watchdog;
+    let stopMuteMonitor;
+    child.on('message', message => {
+        if (!message) return;
+        if (message.kind === 'audio') logger('Wireless audio received: ' + message.totals);
+        if (message.kind === 'audioBridge') logger('Wireless factory audio: ' + message.totals);
+        if (stopping) return;
+        if (message.kind === 'video') {
+            if (!stopMuteMonitor) stopMuteMonitor = monitor(muted => {
+                if (!stopping && child.connected) child.send({kind: 'factoryMute', muted}, () => {});
+            }, logger);
+            hooks.video();
+        }
+        if (message.kind === 'mutePause') logger('Wireless CarLife sent pause after factory mute');
+        if (message.kind === 'muteResume') logger('Wireless CarLife sent play after factory unmute');
+        if (message.kind === 'name') hooks.name(message.name);
+        if (message.kind === 'bluetoothAddress' && hooks.bluetoothAddress) hooks.bluetoothAddress(message.address);
+        if (message.kind === 'desktop' && hooks.desktop) hooks.desktop();
+        if (message.kind === 'command') logger('Phone control command ' + message.service);
+        if (message.kind === 'progress') logger('Wireless transport ' + message.stage);
+        if (message.kind === 'error') logger('Wireless transport error: ' + message.code);
+        if (message.kind === 'statistics') {
+            logger('Wireless native frames: ' + message.accepted + ' accepted, ' +
+                message.dropped + ' dropped, ' + message.packets + ' submitted');
+        }
+    });
+    child.once('error', error => {
+        logger('Wireless worker error: ' + error.code);
+        hooks.done(true);
+    });
+    child.once('exit', (code, signal) => {
+        logger('Wireless worker exit: code=' + code + ' signal=' + signal + ' requested=' + stopping);
+        clearTimeout(watchdog);
+        if (stopMuteMonitor) stopMuteMonitor();
+        hooks.done(!stopping && (code === 2 ? 'PLAYER_REJECTED_VIDEO' : code !== 0 || !!signal));
+    });
+    return {cancel() {
+        if (stopping || !child.connected) return;
+        stopping = true;
+        child.send({kind: 'stop'}, () => {});
+        watchdog = setTimeout(() => child.kill('SIGTERM'), 2000);
+    }};
+}
+
+function runWorker(local, address, interfaceName, transport, pairedBluetoothAddress) {
+    if (process.getuid() !== 0 || !process.send) throw Error('Invalid transport worker launch');
+    const send = message => { if (process.connected) process.send(message); };
+    let rejectedSince;
+    let playerRejected = false;
+    let lastAudioReport;
+    let lastNativeAudioReport;
+    function reportAudio(audio) {
+        const totals = ['music', 'navigation', 'speech', 'encodedMusic'].map(name => {
+            const {packets, bytes} = audio[name];
+            return name + '=' + packets + ' packets/' + bytes + ' bytes';
+        }).join(', ');
+        if (totals !== lastAudioReport) {
+            lastAudioReport = totals;
+            send({kind: 'audio', totals});
+        }
+    }
+    const wireless = create({
+        beforeTransport() {
+            // The factory bridge authenticates this socket before the drop.
+            // Create all phone TCP sockets using the P18 Wi-Fi routing identity.
+            process.setgroups([]);
+            process.setgid(verifiedWifiUid);
+            process.setuid(verifiedWifiUid);
+        },
+        onName: name => send({kind: 'name', name}),
+        onBluetoothAddress: address => send({kind: 'bluetoothAddress', address}),
+        onDesktop: () => send({kind: 'desktop'}),
+        onCommand: service => send({kind: 'command', service: '0x' + service.toString(16)}),
+        onProgress: stage => send({kind: 'progress', stage}),
+        onStats(stats, audio) {
+            send({kind: 'statistics', accepted: stats.accepted, dropped: stats.dropped, packets: stats.videoPackets});
+            if (stats.audioBridge === 1 && [stats.audioPackets, stats.audioForwarded, stats.audioDropped,
+                stats.audioRejectedControls, stats.musicRouteState].every(Number.isSafeInteger)) {
+                const totals = stats.audioForwarded + '/' + stats.audioPackets + ' samples forwarded, ' +
+                    stats.audioDropped + ' samples dropped, ' + stats.audioRejectedControls +
+                    ' controls rejected, media route state=' + stats.musicRouteState;
+                if (lastNativeAudioReport !== totals) {
+                    lastNativeAudioReport = totals;
+                    send({kind: 'audioBridge', totals});
+                }
+            }
+            if (lastAudioReport !== undefined || Object.values(audio).some(channel => channel.packets > 0)) {
+                reportAudio(audio);
+            }
+            if (stats.accepted > 0) {
+                if (rejectedSince !== null) send({kind: 'video'});
+                rejectedSince = null;
+            } else if (stats.dropped > 0 && rejectedSince !== null) {
+                if (rejectedSince === undefined) rejectedSince = Date.now();
+                if (Date.now() - rejectedSince >= 4000) {
+                    playerRejected = true;
+                    wireless.close();
+                }
+            }
+        },
+        onAudioReceived: reportAudio,
+        onDone(failed) {
+            setTimeout(() => process.exit(playerRejected ? 2 : failed ? 1 : 0), 70);
+        },
+        onError(error) {
+            const code = String(error.code || error.message || error);
+            send({kind: 'error', code: /^[A-Za-z0-9_ .:-]{2,100}$/.test(code) ? code : 'SESSION_FAILED'});
+        }
+    });
+    process.on('message', message => {
+        if (!message) return;
+        if (message.kind === 'stop') wireless.close();
+        if (message.kind === 'factoryMute' && typeof message.muted === 'boolean' && wireless.setMusicMuted(message.muted))
+            send({kind: message.muted ? 'mutePause' : 'muteResume'});
+    });
+    process.on('disconnect', () => wireless.close());
+    process.on('SIGTERM', () => wireless.close());
+    wireless.connectKnown({local, address, interface: interfaceName, transport, pairedBluetoothAddress});
+}
+
+if (require.main === module) runWorker(...process.argv.slice(2));
+module.exports = {startTransport};

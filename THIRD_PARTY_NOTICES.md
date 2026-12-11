@@ -4,7 +4,7 @@ The project-authored CarLife implementation is licensed under GPL-3.0-only.
 
 ## idrive7-apps platform metadata
 
-The app builder reads the OAP interface manifest and permission metadata from cauliflowermossgrape/idrive7-apps (https://github.com/cauliflowermossgrape/idrive7-apps). Generated packages include this metadata. Its MIT notice is preserved below.
+The app builder reads or uses a cached copy of the OAP interface manifest and permission metadata from cauliflowermossgrape/idrive7-apps (https://github.com/cauliflowermossgrape/idrive7-apps). Generated packages include this metadata. Its MIT notice is preserved below.
 
 MIT License
 

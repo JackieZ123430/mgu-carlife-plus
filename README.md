@@ -53,14 +53,16 @@
 ### 在 MGU Store 添加源
 
 1. 打开 MGU Store 的「设置 → 添加来源」，输入 `JackieZ123430/mgu-carlife-plus`。
-2. 频道选 **Releases**，刷新商店，安装「百度 CarLife（无线）」。
+2. 频道选 **Releases** 或 **main**，刷新商店，安装「百度 CarLife（无线）」。仓库根目录的 `mgu-repo.json` 支持分支安装，`catalog.json` 提供完整依赖目录。
 3. 回到 iDrive 的「应用程序 → 已安装的应用程序」，打开「百度 CarLife（无线）」。在手机打开 CarLife+ 后，选择识别到的设备。
 
-商店目录和应用包见 [Releases](https://github.com/JackieZ123430/mgu-carlife-plus/releases)。来源配置见 [MGU Store 官方文档](https://github.com/robertnisipeanu/mgu-store#sources)。
+商店目录和应用包见 [Releases](https://github.com/JackieZ123430/mgu-carlife-plus/releases)。也可添加 HTTPS 来源：`https://raw.githubusercontent.com/JackieZ123430/mgu-carlife-plus/main/catalog.json`。
+
+来源配置见 [MGU Store 官方文档](https://github.com/robertnisipeanu/mgu-store#sources)。
 
 ### USB 安装与卸载
 
-解压 Release 的 `mgu-carlife-plus-0.4.0-usb.zip` 到 U 盘根目录，保留 `mgu-repo/mgu-carlife-plus/`。目录同时包含应用、接收器和依赖关系；离线使用时，MGU Store 的标准依赖需已安装。
+解压 Release 的 `mgu-carlife-plus-0.4.2-usb.zip` 到 U 盘根目录，保留 `mgu-repo/mgu-carlife-plus/`。目录同时包含应用、接收器和依赖关系；离线使用时，MGU Store 的标准依赖需已安装。
 
 在商店卸载应用；不再使用时再卸载「CarLife 无线接收器」，自动恢复安装前的服务配置，见 [卸载与恢复](docs/receiver.md#卸载与恢复)。
 
@@ -72,7 +74,7 @@
 git clone https://github.com/cauliflowermossgrape/idrive7-apps.git ../idrive7-apps
 mkdir -p dist
 python3 app/build.py --kit ../idrive7-apps/kit \
-  --usb-zip dist/mgu-carlife-plus-0.4.0-usb.zip
+  --usb-zip dist/mgu-carlife-plus-0.4.2-usb.zip
 ```
 
 完整商店发行包由以下命令构建，包含应用、接收器和自动依赖目录。接收器仅支持已列出的 P18 原厂 CarLife 指纹，安装前自动校验；不会携带或替换原厂 SDK、固件或界面数据库。

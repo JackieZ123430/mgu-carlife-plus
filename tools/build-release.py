@@ -11,16 +11,19 @@ import gzip
 from zipfile import ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.4.0'
+VERSION = '0.4.2'
 RECEIVER = 'jackiez-carlife-receiver'
 APP = 'jackiez_carlife_review'
 def sha(data): return hashlib.sha256(data).hexdigest()
 def encode(obj): return (json.dumps(obj, ensure_ascii=False, indent=2) + '\n').encode()
+def text_bytes(data): return data.replace(b'\r\n', b'\n')
 def pack(files):
     out = io.BytesIO()
     with gzip.GzipFile(fileobj=out, mode='wb', mtime=0) as gz:
         with tarfile.open(fileobj=gz, mode='w', format=tarfile.USTAR_FORMAT) as archive:
             for name, data in sorted(files.items()):
+                if name.endswith(('.js','.py','.json','.md')) or name == 'LICENSE':
+                    data = text_bytes(data)
                 info = tarfile.TarInfo(name); info.size = len(data); info.mode = 0o644
                 archive.addfile(info, io.BytesIO(data))
     return out.getvalue()
@@ -34,21 +37,22 @@ def main():
     subprocess.run([args.zig, 'cc', '-target', 'x86_64-linux-gnu.2.24', '-O2', '-s',
                     '-shared', '-fPIC', '-Wall', '-Wextra', '-Werror',
                     str(ROOT/'receiver/native/factory-bridge.c'), '-o', str(bridge), '-ldl', '-lpthread'], check=True)
-    payload = {p.name:p.read_bytes() for p in sorted((ROOT/'receiver/src').glob('*')) if p.suffix in ('.js','.py')}
+    payload = {p.name:text_bytes(p.read_bytes()) for p in sorted((ROOT/'receiver/src').glob('*')) if p.suffix in ('.js','.py')}
     for name in ('native-menu-config.json','carlife-audio-command.json','p18-build-inputs.json','sdk-donors.json'):
-        payload[name] = (ROOT/'receiver/platform'/name).read_bytes()
+        payload[name] = text_bytes((ROOT/'receiver/platform'/name).read_bytes())
     payload['factory-bridge.so'] = bridge.read_bytes()
     files = {'payload/'+name:data for name,data in payload.items()}
-    files.update({'install.js':(ROOT/'receiver/install.js').read_bytes(),
+    files.update({'install.js':text_bytes((ROOT/'receiver/install.js').read_bytes()),
                   'payload-manifest.json':encode({name:sha(data) for name,data in payload.items()}),
                   'LICENSE':(ROOT/'LICENSE').read_bytes(),
-                  'THIRD_PARTY_NOTICES.md':(ROOT/'THIRD_PARTY_NOTICES.md').read_bytes()})
+                  'THIRD_PARTY_NOTICES.md':text_bytes((ROOT/'THIRD_PARTY_NOTICES.md').read_bytes())})
     component = {'id':RECEIVER,'kind':'tool','version':VERSION,'title':'CarLife 无线接收器',
                  'description':'P18 原厂 CarLife 无线接收、音频与仪表接口',
                  'mguHmi':['ID7'],'files':[{'path':name,'mode':'0644','sha256':sha(data)} for name,data in sorted(files.items())],
                  'units':[], 'restart':[], 'activate':['node','install.js','activate'],
                  'deactivate':['node','install.js','deactivate'],
                  'check':['install.js','check']}
+    component['requires'] = {'mgu-python':'1.0.2','mgu-deploy':'0.8.2'}
     files['component.json'] = encode(component)
     artifact = args.out/(RECEIVER+'@'+VERSION+'.tgz')
     artifact.write_bytes(pack({'component.json':files['component.json'],
@@ -56,6 +60,9 @@ def main():
     stage = args.out/'receiver-fixture'; stage.mkdir(exist_ok=True)
     for name,data in files.items():
         p=stage/name; p.parent.mkdir(parents=True,exist_ok=True); p.write_bytes(data)
+    prebuilt=ROOT/'receiver/prebuilt'
+    for name,data in files.items():
+        p=prebuilt/name; p.parent.mkdir(parents=True,exist_ok=True); p.write_bytes(data)
     spec=importlib.util.spec_from_file_location('app_builder', ROOT/'app/build.py')
     builder=importlib.util.module_from_spec(spec); spec.loader.exec_module(builder)
     assert builder.VERSION == VERSION
@@ -72,6 +79,7 @@ def main():
                         'artifact':{'name':file.name,'size':file.stat().st_size,'sha256':sha(file.read_bytes()),
                                     'url':'https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v'+VERSION+'/'+file.name}})
     (args.out/'catalog.json').write_bytes(encode({'schema':2,'components':entries}))
+    (ROOT/'catalog.json').write_bytes(encode({'schema':2,'components':entries}))
     offline=json.loads(json.dumps({'schema':2,'components':entries}))
     for entry in offline['components']: entry['artifact']['url']=entry['artifact']['name']
     with ZipFile(args.out/('mgu-carlife-plus-'+VERSION+'-usb.zip'),'w') as archive:

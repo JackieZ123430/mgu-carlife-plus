@@ -1,6 +1,12 @@
 'use strict';
 
-const {OnlineApp} = require('/var/opt/jackiez-carlife-receiver/sdk');
+// The locally extracted SDK lives outside the app's node_modules tree.
+// Resolve its native bindings from the firmware, as stock BMW apps do.
+process.env.NODE_PATH = ['/usr/lib', '/usr/lib/oap-mainapp/node_modules', process.env.NODE_PATH || ''].filter(Boolean).join(':');
+require('module').Module._initPaths();
+let OnlineApp;
+try { OnlineApp = require('/var/opt/jackiez-carlife-receiver/sdk').OnlineApp; }
+catch (error) { report(error); throw error; }
 const {attachWirelessPanel} = require('./wireless-panel');
 const {createAppBackend} = require('./app-backend');
 
@@ -18,7 +24,13 @@ const components = {
     24: 'Author',
     25: 'Repository'
 };
-const report = error => console.error('CarLife UI: ' + error.message);
+function report(error) {
+    console.error('CarLife UI: ' + (error && error.message || error));
+    try {
+        require('fs').appendFileSync('/var/opt/public/oap/oap_' + process.getuid() + '/data/carlife-startup.log',
+            new Date().toISOString() + ' ' + (error && error.stack || error) + '\n', {mode: 0o600});
+    } catch (_) {}
+}
 const isHidden = event => event && (event.visible === false || event.visible === 0);
 
 function panelRemote(rhmi, open) {
@@ -90,9 +102,10 @@ class CarLifeApplication extends OnlineApp {
     }
 
     async initializeCarLife() {
-        const rhmi = this.rhmiApplication;
+        const rhmi = this.rhmiApplication ||
+            (this.getRhmiApplication ? await this.getRhmiApplication() : undefined);
         if (rhmi) {
-            const [entry] = this.getEntryPoints();
+            const [entry] = await this.getEntryPoints();
             if (!entry) throw Error('The OAP manager did not supply the CarLife entry');
             const {uuid} = entry.getDescription();
             this.entryUuid = uuid;

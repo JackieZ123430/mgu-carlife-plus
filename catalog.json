@@ -4,7 +4,7 @@
     {
       "id": "jackiez_carlife_review",
       "kind": "app",
-      "version": "0.4.10",
+      "version": "0.4.11",
       "title": "百度 CarLife（无线）",
       "description": "添加来源后自动安装接收器与依赖；适用于 P18_23w44.2-1-3。",
       "author": "JackieZ123430",
@@ -15,19 +15,19 @@
       "icon": "carlife.png",
       "iconSha256": "ce7047e7202f48e5358cfce5da4ead886e2f0a3c67fceb97abf38afd0c67fe2e",
       "requires": {
-        "jackiez-carlife-receiver": "0.4.10"
+        "jackiez-carlife-receiver": "0.4.11"
       },
       "artifact": {
-        "name": "jackiez_carlife_review@0.4.10.tgz",
-        "size": 24531,
-        "sha256": "7cbc586cbd942ae0302547731b3408afbd867c5cf565c9ff3d61314e5b8f8d9f",
-        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.10/jackiez_carlife_review@0.4.10.tgz"
+        "name": "jackiez_carlife_review@0.4.11.tgz",
+        "size": 24529,
+        "sha256": "78927299db36690f717d28f452a1612ef81dcdd447f72e208eb48022e0d492bc",
+        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.11/jackiez_carlife_review@0.4.11.tgz"
       }
     },
     {
       "id": "jackiez-carlife-receiver",
       "kind": "tool",
-      "version": "0.4.10",
+      "version": "0.4.11",
       "title": "CarLife 无线接收器",
       "description": "添加来源后自动安装接收器与依赖；适用于 P18_23w44.2-1-3。",
       "author": "JackieZ123430",
@@ -42,10 +42,10 @@
         "mgu-deploy": "0.8.2"
       },
       "artifact": {
-        "name": "jackiez-carlife-receiver@0.4.10.tgz",
+        "name": "jackiez-carlife-receiver@0.4.11.tgz",
         "size": 78117,
-        "sha256": "6221352a33c59bc546b7b4bf49ff25be2592baeab9ec69b86e0d61d59e3eaa68",
-        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.10/jackiez-carlife-receiver@0.4.10.tgz"
+        "sha256": "9c19c44dd7da54d25b63485846b6403d865cb39769cd979ed05d15fc6b359708",
+        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.11/jackiez-carlife-receiver@0.4.11.tgz"
       }
     }
   ]

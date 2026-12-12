@@ -1,7 +1,7 @@
 {
   "id": "jackiez-carlife-receiver",
   "kind": "tool",
-  "version": "0.4.10",
+  "version": "0.4.11",
   "title": "CarLife 无线接收器",
   "description": "P18 原厂 CarLife 无线接收、音频与仪表接口",
   "mguHmi": [

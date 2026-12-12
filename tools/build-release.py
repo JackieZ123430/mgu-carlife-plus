@@ -11,7 +11,7 @@ import gzip
 from zipfile import ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.4.10'
+VERSION = json.loads((ROOT/'app/package.json').read_text(encoding='utf-8'))['version']
 RECEIVER = 'jackiez-carlife-receiver'
 APP = 'jackiez_carlife_review'
 def sha(data): return hashlib.sha256(data).hexdigest()
@@ -33,6 +33,13 @@ def main():
     ap.add_argument('--zig', required=True)
     ap.add_argument('--out', type=Path, default=ROOT/'dist')
     args = ap.parse_args(); args.out.mkdir(parents=True, exist_ok=True)
+    source = json.loads((ROOT/'mgu-repo.json').read_text(encoding='utf-8'))
+    for entry in source['components']:
+        if entry['version'] != VERSION:
+            raise SystemExit('Version mismatch: mgu-repo.json ' + entry['id'] + ' is ' +
+                             entry['version'] + ', app/package.json is ' + VERSION)
+        if entry['id'] == APP and entry.get('requires', {}).get(RECEIVER) != VERSION:
+            raise SystemExit('Version mismatch: application receiver dependency must be ' + VERSION)
     bridge = args.out/'factory-bridge.so'
     subprocess.run([args.zig, 'cc', '-target', 'x86_64-linux-gnu.2.24', '-O2', '-s',
                     '-shared', '-fPIC', '-Wall', '-Wextra', '-Werror',

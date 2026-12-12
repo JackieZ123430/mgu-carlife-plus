@@ -12,9 +12,10 @@ import xml.etree.ElementTree as ET
 from zipfile import ZipFile, ZipInfo
 
 
-ID = "jackiez_carlife_review"
-VERSION = "0.4.10"
-TITLE = "百度 CarLife（无线）"
+PACKAGE = json.loads((Path(__file__).resolve().parent / "package.json").read_text(encoding="utf-8"))
+ID = PACKAGE["name"]
+VERSION = PACKAGE["version"]
+TITLE = PACKAGE["productName"]
 SRC = Path(__file__).resolve().parent / "src"
 
 

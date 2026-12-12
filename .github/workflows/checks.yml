@@ -28,6 +28,9 @@ jobs:
       - name: Run wireless session regression
         run: node receiver/tests/session.test.js
 
+      - name: Check Store manifest and branch-build output versions
+        run: python3 tools/check-store-build.py
+
       - name: Check connection deadlines and failure feedback
         run: node receiver/tests/first-frame-timeout.test.js
 

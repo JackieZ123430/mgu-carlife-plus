@@ -1,5 +1,14 @@
 # 验证记录
 
+## 0.4.11 预发布（2026-12-12）
+
+- 已复现 0.4.10 提交的 main／Tags 来源构建失败：MGU Store 从 app/package.json 读取 0.4.2，构建器却输出 jackiez_carlife_review@0.4.10.tgz，与商店预期文件名不符。
+- 应用清单与接收器统一为 0.4.11。构建器直接读取应用清单版本，发布前校验根目录清单和依赖版本。
+- tools/check-store-build.py 按商店的脚本应用清单优先级读取版本，并运行实际分支构建：只生成预期的一个 tgz，包内版本正确，与发行附件字节一致；错误版本请求在写产物前拒绝。
+- 此检查加入 GitHub CI；修复不改变 0.4.10 的连接及音视频逻辑，热点设备发现仍属于已知限制。
+
+English: This fixes the source-install version mismatch (manifest 0.4.2 versus build output 0.4.10). Store manifest and artifact contract checks now run in CI. Existing hotspot discovery limitations are unchanged.
+
 ## 0.4.10 预发布（2026-12-11）
 
 - 恢复首个公开版布局，保留使用说明、连接中取消和连接后断开；搜索页不显示取消。相同布局已随 0.4.9 安装到 P18，并读回确认与首个公开版布局一致。

@@ -65,21 +65,26 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, isW
     const directDisabledFile = file + '.direct-disabled';
     let directEnabled = direct && !fs.existsSync(directDisabledFile);
     let saved;
-    if (!direct) {
-        try { saved = loadPreference(file); }
-        catch (error) { if (error.code !== 'ENOENT') log(error); }
-    }
+    try { saved = loadPreference(file); }
+    catch (error) { if (error.code !== 'ENOENT') log(error); }
 
     let rememberNext = false;
     let enrollment = 0;
     let pauseUntilGone = false;
     let absentSince;
     let retryAt = 0;
+    let directRetryAt = 0;
+    let negotiating = false;
     let wifiWakeAt = 0;
     let wifiWakeCount = 0;
     let lastPoll;
     let inProgress = false;
     let stopped = false;
+
+    function cancelNegotiation() {
+        if (negotiating && connectDirect.cancel) connectDirect.cancel();
+        negotiating = false;
+    }
 
     function status() {
         if (direct) return {enabled: directEnabled, rememberNext: false, direct: true};
@@ -96,8 +101,9 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, isW
                 catch (error) { if (error.code !== 'ENOENT') throw error; }
             }
             directEnabled = !directEnabled;
+            cancelNegotiation();
             pauseUntilGone = false;
-            retryAt = 0;
+            retryAt = directRetryAt = 0;
             return;
         }
         if (saved) {
@@ -113,12 +119,31 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, isW
 
     function pause() {
         ++enrollment;
+        cancelNegotiation();
+        lastPoll = wallNow();
         rememberNext = false;
         pauseUntilGone = true;
         absentSince = undefined;
     }
 
     function connectManually(id) {
+        if (directEnabled && !connectDirect.pinned) {
+            const generation = ++enrollment;
+            cancelNegotiation();
+            pauseUntilGone = false;
+            absentSince = undefined;
+            const allowed = () => !stopped && generation === enrollment;
+            // A phone selected in the list uses the regular Wi-Fi transport,
+            // even on installations which also support Bluetooth/Wi-Fi Direct.
+            return connect(id, {identity: wireless.identityFor(id), rememberWifi: true, allowed,
+                onFirstFrame(isCurrent, address, confirmed) {
+                    if (!allowed() || !isCurrent() || !validIdentity(confirmed)) return;
+                    if (!sameIdentity(confirmed, saved)) savePreference(file, confirmed);
+                    saved = confirmed;
+                    retryAt = 0;
+                    log('Wireless CarLife verified the selected phone for automatic connection');
+                }});
+        }
         if (!rememberNext) {
             const manualGeneration = ++enrollment;
             pauseUntilGone = false;
@@ -146,7 +171,22 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, isW
     }
 
     async function tick() {
-        if (stopped || !(directEnabled || saved) || inProgress) return;
+        if (stopped || !(direct ? directEnabled : saved)) return;
+        if (inProgress) {
+            // A Direct helper can wait up to 85 s. Yield only while idle, never
+            // tear down a transport that has already started connecting.
+            if (negotiating && saved && !connectDirect.pinned) {
+                const generation = enrollment;
+                const view = await wireless.status();
+                if (negotiating && generation === enrollment && view.state === 'available' &&
+                    view.canConnect && wireless.findRemembered(saved)) {
+                    ++enrollment;
+                    cancelNegotiation();
+                    directRetryAt = now() + directRetryMs;
+                }
+            }
+            return;
+        }
         inProgress = true;
         const preference = saved;
         const attemptGeneration = enrollment;
@@ -154,47 +194,55 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, isW
             const wallTime = wallNow();
             if (lastPoll !== undefined && wallTime - lastPoll >= returnMs) {
                 pauseUntilGone = false;
-                retryAt = 0;
+                retryAt = directRetryAt = 0;
                 wifiWakeCount = 0;
                 wifiWakeAt = 0;
             }
             lastPoll = wallTime;
             const view = await wireless.status();
-            if (stopped || saved !== preference || ['connecting', 'connected'].includes(view.state)) return;
+            if (stopped || enrollment !== attemptGeneration || saved !== preference ||
+                ['connecting', 'connected'].includes(view.state)) return;
             const time = now();
             const allowed = () => !stopped && !pauseUntilGone &&
-                (direct ? directEnabled && enrollment === attemptGeneration : saved === preference);
+                enrollment === attemptGeneration && saved === preference && (!direct || directEnabled);
+            const useSaved = preference && (!direct || !connectDirect.pinned);
+            const device = useSaved && wireless.findRemembered(preference);
             const onFirstFrame = isCurrent => {
                 if (!allowed() || !isCurrent()) return;
                 log('Wireless CarLife automatic connection received video');
-                return show(() => allowed() && isCurrent());
+                return show(() => allowed() && isCurrent(), !device);
             };
+            if (device) {
+                wifiWakeCount = wifiWakeAt = 0;
+                absentSince = undefined;
+                if (!allowed() || time < retryAt || !view.canConnect) return;
+                retryAt = time + retryMs;
+                log('Wireless CarLife remembered phone found; starting automatic connection');
+                await connect(device, {automatic: true, identity: preference, allowed, onFirstFrame});
+                return;
+            }
+            if (useSaved && allowed()) {
+                if (isWifiReady && isWifiReady(preference.interface)) {
+                    wifiWakeCount = wifiWakeAt = 0;
+                } else if (wakeWifi && time >= wifiWakeAt && wifiWakeCount < wifiWakeLimit) {
+                    wifiWakeAt = time + retryMs;
+                    wifiWakeCount++;
+                    await wakeWifi();
+                    return;
+                }
+            }
             if (direct) {
-                if (!allowed() || time < retryAt || !['searching', 'available'].includes(view.state)) return;
+                if (!allowed() || time < directRetryAt || !['searching', 'available'].includes(view.state)) return;
+                negotiating = true;
                 try { await connectDirect({automatic: true, allowed, onFirstFrame}); }
-                finally { if (enrollment === attemptGeneration) retryAt = now() + directRetryMs; }
+                finally {
+                    negotiating = false;
+                    if (enrollment === attemptGeneration) directRetryAt = now() + directRetryMs;
+                }
                 return;
             }
-            const device = wireless.findRemembered(preference);
-            if (isWifiReady && isWifiReady(preference.interface)) {
-                wifiWakeCount = 0;
-                wifiWakeAt = 0;
-            } else if (!device && wakeWifi && !pauseUntilGone && time >= wifiWakeAt && wifiWakeCount < wifiWakeLimit) {
-                wifiWakeAt = time + retryMs;
-                wifiWakeCount++;
-                if (!stopped && saved === preference) await wakeWifi();
-                return;
-            }
-            if (!device) {
-                if (absentSince === undefined) absentSince = time;
-                if (time - absentSince >= returnMs) pauseUntilGone = false;
-                return;
-            }
-            absentSince = undefined;
-            if (pauseUntilGone || time < retryAt || !view.canConnect) return;
-            retryAt = time + retryMs;
-            log('Wireless CarLife remembered phone found; starting automatic connection');
-            await connect(device, {automatic: true, identity: preference, allowed, onFirstFrame});
+            if (absentSince === undefined) absentSince = time;
+            if (time - absentSince >= returnMs) pauseUntilGone = false;
         } catch (error) {
             log(error);
         } finally {
@@ -205,6 +253,7 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, isW
     return {status, toggle, pause, tick, connectManually, close() {
         stopped = true;
         ++enrollment;
+        cancelNegotiation();
     }};
 }
 

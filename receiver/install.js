@@ -12,7 +12,7 @@ const runtime = '/var/opt/owner-carlife-native-menu';
 const state = target('/var/opt/jackiez-carlife-receiver/install-state.json');
 const dropin = '/etc/systemd/system/carlife.service.d/60-owner-carlife-native.conf';
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
-const inputs = require('./payload/p18-build-inputs.json');
+let phase = 'package';
 function read(p) { try { return fs.readFileSync(p); } catch (e) { if (e.code !== 'ENOENT') throw e; return null; } }
 function mkdir(p) {
     if (fs.existsSync(p)) {
@@ -41,18 +41,20 @@ function rootWrite(action) {
     }
 }
 function preflight() {
-    for (const p of ['/usr/bin/carlife', '/usr/lib/libCarLife.so', '/usr/lib/libCarLifeMedia.so']) {
-        const data = read(target(p));
-        if (!data || sha(data) !== inputs.factoryBaselineFromOriginalPackage[p])
-            throw Error('Unsupported factory CarLife fingerprint: ' + p);
-    }
-    if (!fs.existsSync(target('/var/opt/mgu-python/current/bin/python3')))
-        throw Error('mgu-python dependency is not installed');
+    phase = 'payload';
     const manifest = require('./payload-manifest.json');
     Object.keys(manifest).forEach(name => {
         if (path.basename(name) !== name || sha(fs.readFileSync(path.join(__dirname, 'payload', name))) !== manifest[name])
             throw Error('Receiver payload checksum mismatch: ' + name);
     });
+    const inputs = require('./payload/p18-build-inputs.json');
+    phase = 'firmware';
+    require('./payload/carlife-firmware').check(root, [
+        {firmware: inputs.firmware, files: inputs.factoryBaselineFromOriginalPackage}
+    ]);
+    phase = 'python';
+    if (!fs.existsSync(target('/var/opt/mgu-python/current/bin/python3')))
+        throw Error('mgu-python dependency is not installed');
 }
 function localSdk() {
     // Reuse the Store's public SDK extractor. SDK bytes stay on their source car.
@@ -89,7 +91,9 @@ function undo(record) {
 }
 function activate() {
     preflight();
+    phase = 'sdk';
     const sdk = localSdk();
+    phase = 'state';
     const manifest = require('./payload-manifest.json');
     const previous = read(state);
     const record = previous ? JSON.parse(previous) : {schema: 1, files: []};
@@ -113,6 +117,7 @@ function activate() {
         if (old && current && sha(current) !== old.installed) throw Error('Managed receiver file was modified: ' + item.path);
     }
     record.pending = true;
+    phase = 'write';
     write(state, Buffer.from(JSON.stringify(record)), 0o600);
     try {
         rootWrite(() => wanted.forEach((item, index) => {
@@ -124,6 +129,7 @@ function activate() {
             write(state, Buffer.from(JSON.stringify(record)), 0o600);
             write(target(item.path), item.bytes);
         }));
+        phase = 'service';
         systemctl(['daemon-reload']);
         systemctl(['restart', 'carlife.service']);
         record.pending = false; write(state, Buffer.from(JSON.stringify(record)), 0o600);
@@ -140,6 +146,7 @@ function activate() {
     console.log(JSON.stringify({status: 'CarLife receiver installed; waiting for its application'}));
 }
 function deactivate() {
+    phase = 'restore';
     const saved = read(state);
     if (!saved) { console.log(JSON.stringify({status: 'Receiver already removed'})); return; }
     rootWrite(() => undo(JSON.parse(saved)));
@@ -147,8 +154,16 @@ function deactivate() {
     fs.unlinkSync(state);
     console.log(JSON.stringify({status: 'Restored the receiver state from before installation'}));
 }
-if (!root && process.getuid() !== 0) throw Error('Receiver installer requires root');
-if (process.argv[2] === 'activate') activate();
-else if (process.argv[2] === 'deactivate') deactivate();
-else if (process.argv[2] === 'check') preflight();
-else throw Error('Expected activate, deactivate or check');
+try {
+    if (!root && process.getuid() !== 0) throw Error('Receiver installer requires root');
+    if (process.argv[2] === 'activate') activate();
+    else if (process.argv[2] === 'deactivate') deactivate();
+    else if (process.argv[2] === 'check') preflight();
+    else throw Error('Expected activate, deactivate or check');
+} catch (error) {
+    // mgu-deploy shows only the last nonempty stderr line to the driver.
+    if (error.fingerprints) console.error(JSON.stringify(error.fingerprints));
+    const message = String(error.message || error).split(/[\r\n]/)[0].slice(0, 128);
+    console.error(error.fingerprints ? message : 'CL_' + phase.toUpperCase() + ' ' + message);
+    process.exitCode = 1;
+}

@@ -125,7 +125,7 @@ function create(signals, wireless) {
                 return;
             }
             const remaining = deadline - Date.now();
-            if (!direct || remaining <= 0) return;
+            if (remaining <= 0) return;
             // The first frame can arrive before the native session event reaches the HMI proxy.
             await new Promise(resolve => setTimeout(resolve, Math.min(200, remaining)));
         }

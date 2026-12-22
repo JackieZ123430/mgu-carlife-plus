@@ -51,6 +51,18 @@ with tempfile.TemporaryDirectory(prefix='carlife-install-') as tmp:
     bridge.write_bytes(expected); run('deactivate')
     # Unsupported firmware is rejected before the first write.
     (root/'usr/bin/carlife').write_bytes(b'UNSUPPORTED')
-    run('activate',False)
+    result=run('activate',False)
+    last=result.stderr.strip().splitlines()[-1]
+    assert last.startswith('CL_FW carlife='+hashlib.sha256(b'UNSUPPORTED').hexdigest()[:12]), last
+    assert 'libCarLife.so=' in last and 'libCarLifeMedia.so=' in last
+    assert json.loads(result.stderr.splitlines()[0])['/usr/bin/carlife']==hashlib.sha256(b'UNSUPPORTED').hexdigest()
+    (root/'usr/lib/libCarLife.so').unlink()
+    assert 'libCarLife.so=missing' in run('check',False).stderr.splitlines()[-1]
+    for name in ['/usr/bin/carlife','/usr/lib/libCarLife.so']:
+        (root/name.lstrip('/')).write_bytes(('TEST FACTORY '+name).encode())
+    py.unlink()
+    assert run('activate',False).stderr.strip().startswith('CL_PYTHON ')
+    (stage/'payload/carlife-firmware.js').write_bytes(b'bad payload')
+    assert run('activate',False).stderr.strip().startswith('CL_PAYLOAD Receiver payload checksum mismatch')
     assert not (root/'var/opt/jackiez-carlife-receiver/install-state.json').exists()
-print('PASS: fresh install, repeat install, user settings, baseline restore, drift rejection and unsupported-firmware rejection')
+print('PASS: fresh install, repeat install, user settings, baseline restore, drift rejection, firmware, Python and payload diagnostics')

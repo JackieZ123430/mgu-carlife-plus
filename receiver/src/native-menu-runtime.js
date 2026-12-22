@@ -244,6 +244,7 @@ function prepareDirectConnection(backend, cleanup) {
             if (!started) endHandoff();
         }
     };
+    connect.pinned = !!(config.phone || config.p2pPeer);
     connect.cancel = () => {
         if (child) child.kill('SIGTERM');
         if (pendingHandoff) pendingHandoff.release();
@@ -351,7 +352,7 @@ async function run() {
                 }
                 return backend.pairBMW(isCurrent);
             },
-            show: isCurrent => backend.showAutomatically(isCurrent, !!connectDirect),
+            show: (isCurrent, direct) => backend.showAutomatically(isCurrent, direct),
             isWifiReady: name => !!wifiNetwork(name),
             wakeWifi: wakeWirelessWifi,
             log

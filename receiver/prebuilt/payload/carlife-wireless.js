@@ -46,18 +46,17 @@ function isDirectInterface(peer) {
         /^p2p[-a-z0-9]{1,12}$/.test(peer.interface)));
 }
 
-function neighborMatches(peer, identity, required) {
+function neighborIdentity(peer) {
     try {
         for (const line of fs.readFileSync('/proc/net/arp', 'utf8').split('\n')) {
             const fields = line.trim().split(/\s+/);
             if (fields[0] === peer.address && fields[5] === peer.interface && (parseInt(fields[2], 16) & 2)) {
-                return fields[3].toLowerCase() === identity.mac;
+                const identity = {interface: peer.interface, mac: fields[3].toLowerCase()};
+                return validIdentity(identity) ? identity : null;
             }
         }
-        return !required;
-    } catch (_) {
-        return !required;
-    }
+    } catch (_) {}
+    return null;
 }
 
 function create(options = {}) {
@@ -141,11 +140,14 @@ function create(options = {}) {
     }
 
     function identityForPhone(phone) {
-        if (!phone || !phone.identity || Date.now() - phone.identity.seenAt > presenceTime) return null;
+        if (!phone) return null;
         try {
             const peer = endpoint(phone.address);
             const identity = phone.identity;
-            if (peer.interface !== identity.interface || !neighborMatches(peer, identity, false)) return null;
+            const neighbor = neighborIdentity(peer);
+            // UDP discovery can arrive without a raw capture snapshot.
+            if (!identity || Date.now() - identity.seenAt > presenceTime) return neighbor;
+            if (peer.interface !== identity.interface || (neighbor && !sameIdentity(neighbor, identity))) return null;
             return {interface: identity.interface, mac: identity.mac};
         } catch (_) {
             return null;
@@ -243,11 +245,13 @@ function create(options = {}) {
                 error: code => { if (active === session) session.lastError = code; },
                 video: () => {
                     if (active !== session || session.received) return;
-                    if (request.identity && !neighborMatches(peer, request.identity, true)) {
+                    const confirmed = request.identity || request.rememberWifi ? neighborIdentity(peer) : null;
+                    const expected = request.identity || (request.rememberWifi && chosen.identity);
+                    if (expected && !sameIdentity(confirmed, expected)) {
                         if (request.automatic) return finish(session, true, 'PHONE_WIFI_IDENTITY_CHANGED');
                         if (options.onError) options.onError(Error('PHONE_WIFI_IDENTITY_UNCONFIRMED'));
                     } else if (request.onFirstFrame) {
-                        Promise.resolve().then(() => request.onFirstFrame(() => active === session, session.bluetoothAddress))
+                        Promise.resolve().then(() => request.onFirstFrame(() => active === session, session.bluetoothAddress, confirmed))
                             .catch(error => { if (options.onError) options.onError(error); });
                     }
                     session.received = true;

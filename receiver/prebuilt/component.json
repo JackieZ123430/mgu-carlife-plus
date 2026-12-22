@@ -1,7 +1,7 @@
 {
   "id": "jackiez-carlife-receiver",
   "kind": "tool",
-  "version": "0.4.11",
+  "version": "0.4.12",
   "title": "CarLife 无线接收器",
   "description": "P18 原厂 CarLife 无线接收、音频与仪表接口",
   "mguHmi": [
@@ -21,12 +21,12 @@
     {
       "path": "install.js",
       "mode": "0644",
-      "sha256": "b48f93dee184fe398aeada5dd232e2ab56ccdf0e3fa5c3590af4a22c67944a14"
+      "sha256": "a71e0bcf82d3c5c0a6e864d0531c7f950b2f23da529d4968e8c6012b1290e7da"
     },
     {
       "path": "payload-manifest.json",
       "mode": "0644",
-      "sha256": "ebe6ea022cd57eaa76d71b776251908c944f2bba953ff7f26b34c05e3fb720d2"
+      "sha256": "cede36b4550647108bd3b9e02272dfcabaf9f2afd54f2128592972c910d2aae4"
     },
     {
       "path": "payload/app-socket.js",
@@ -41,12 +41,12 @@
     {
       "path": "payload/carlife-auto-reconnect.js",
       "mode": "0644",
-      "sha256": "a4447b9396236f67effa1117e6e38269577f083f33ec11542b49a12ac2c74204"
+      "sha256": "151207563ac3de2ad2f5841f0039d127a6d4f1897a851289e55d9b7de1082a6c"
     },
     {
       "path": "payload/carlife-backend.js",
       "mode": "0644",
-      "sha256": "bc370eb470bb8056c6716dae46cfd5cc2ea61abac46a90a5fb7a390a9692676c"
+      "sha256": "1857a0d2b220258e7eb2156d2df265b39ed88f9343fa4f119d7a059e85f54e90"
     },
     {
       "path": "payload/carlife-direct-handoff.js",
@@ -57,6 +57,11 @@
       "path": "payload/carlife-discovery-capture.py",
       "mode": "0644",
       "sha256": "14c260aa016eba4a2188aa2d5bb4b8279e76c5ebe7287862ce8418933e6195eb"
+    },
+    {
+      "path": "payload/carlife-firmware.js",
+      "mode": "0644",
+      "sha256": "f734e0229c12de7c72a279eb319d1ecb4a958d6c929b9580d7b0e1dfe5907a8d"
     },
     {
       "path": "payload/carlife-hotspot-egress.py",
@@ -81,7 +86,7 @@
     {
       "path": "payload/carlife-wireless.js",
       "mode": "0644",
-      "sha256": "2b1c61650e8d60a479c402f057d6324ab45e673c82223cbad56bd508baf0db49"
+      "sha256": "a91b12bd41206009aebe0e85c2a586ebaf9ac5db18af02b5f90ba9dd3e264703"
     },
     {
       "path": "payload/carlife_wpa_dbus.py",
@@ -101,7 +106,7 @@
     {
       "path": "payload/native-menu-runtime.js",
       "mode": "0644",
-      "sha256": "33407538d3c741f8d83a2ba1d66d3c746fabda4c8bad3f74d526dc7eeabd4832"
+      "sha256": "b2713778d4e99a2c49e1eb515cace0aea525ae32667436643844e26bdf09aab1"
     },
     {
       "path": "payload/p18-build-inputs.json",

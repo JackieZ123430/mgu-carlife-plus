@@ -26,7 +26,7 @@
     {
       "path": "payload-manifest.json",
       "mode": "0644",
-      "sha256": "cede36b4550647108bd3b9e02272dfcabaf9f2afd54f2128592972c910d2aae4"
+      "sha256": "68fa4c2a30b1734e86b579e862b3d3fad67ea548ef6eeeac0074cbd00531b8a2"
     },
     {
       "path": "payload/app-socket.js",
@@ -41,7 +41,7 @@
     {
       "path": "payload/carlife-auto-reconnect.js",
       "mode": "0644",
-      "sha256": "151207563ac3de2ad2f5841f0039d127a6d4f1897a851289e55d9b7de1082a6c"
+      "sha256": "53259c09b7d6d94d3c8c1816e38bc48ce40005998b1d64c197894d13a7959d42"
     },
     {
       "path": "payload/carlife-backend.js",

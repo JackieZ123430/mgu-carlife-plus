@@ -43,8 +43,8 @@
       },
       "artifact": {
         "name": "jackiez-carlife-receiver@0.4.12.tgz",
-        "size": 79760,
-        "sha256": "a276ce19e38f158b293569343b32646126dfe64eaf61931d33d97c5f3753a20c",
+        "size": 79881,
+        "sha256": "f10c531a68708a9399e6f2f7786465b3f3d7ec12aefc9db09f04378c62eab549",
         "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.12/jackiez-carlife-receiver@0.4.12.tgz"
       }
     }

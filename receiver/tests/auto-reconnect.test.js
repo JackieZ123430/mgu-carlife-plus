@@ -106,6 +106,18 @@ async function fixture(useDirect = true, options = {}) {
     t.close();
 
     t = await fixture();
+    t.auto.pause();
+    for (let i = 0; i < 18; i++) {
+        t.clock.ms += 2000;
+        await t.auto.tick();
+    }
+    assert.strictEqual(t.attempts.length, 0, 'manual stop must suppress Direct fallback');
+    t.announce('192.0.2.10', original);
+    await t.auto.tick();
+    assert.strictEqual(t.sessions.length, 1, 'phone returned while the receiver kept polling');
+    t.close();
+
+    t = await fixture();
     t.direct.wait = new Promise(resolve => { t.direct.release = resolve; });
     const pending = t.auto.tick(); await flush();
     t.announce('192.0.2.11', original);

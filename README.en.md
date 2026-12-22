@@ -2,7 +2,7 @@
 
 [简体中文](README.md)
 
-> **[0.4.11 prerelease](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.11)** fixes the Store source-install version mismatch and retains the original public UI, dynamic hotspot egress and Protobuf fixes. Hotspot device discovery remains unreliable; see the [validation record](docs/validation.md).
+> **[0.4.12 prerelease](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.12)** fixes Wi-Fi phone enrollment with Direct enabled and shows the failing installation stage. [Validation](docs/validation.md) covers offline tests. Vivo and 03/22 field verification is pending.
 
 ## Connect your phone
 
@@ -74,7 +74,7 @@ The catalog and application are on the [Releases page](https://github.com/Jackie
 
 ### Install or remove using USB
 
-Extract `mgu-carlife-plus-0.4.11-usb.zip` at the USB root, preserving `mgu-repo/mgu-carlife-plus/`. The catalog includes both receiver and app packages. Standard Store dependencies must already be installed for offline use. Remove the app through the Store; remove the receiver tool when no longer needed to restore its prior service configuration.
+Extract `mgu-carlife-plus-0.4.12-usb.zip` at the USB root, preserving `mgu-repo/mgu-carlife-plus/`. The catalog includes both receiver and app packages. Standard Store dependencies must already be installed for offline use. Remove the app through the Store; remove the receiver tool when no longer needed to restore its prior service configuration.
 
 ## Build from source
 
@@ -84,10 +84,16 @@ The app builder uses the OAP interface manifest and permission metadata from the
 git clone https://github.com/cauliflowermossgrape/idrive7-apps.git ../idrive7-apps
 mkdir -p dist
 python3 app/build.py --kit ../idrive7-apps/kit \
-  --usb-zip dist/mgu-carlife-plus-0.4.11-usb.zip
+  --usb-zip dist/carlife-app-only.zip
 ```
 
-Build the Linux x86-64 audio and cluster bridge with Zig. Full receiver deployment also needs the matching firmware inputs described in the [receiver guide (Chinese)](docs/receiver.md#接收器依赖).
+Build the complete Store release, including the receiver and USB catalog, with the following command.
+
+```sh
+python3 tools/build-release.py --kit ../idrive7-apps/kit --zig /path/to/zig
+```
+
+Build the Linux x86-64 audio and cluster bridge with Zig. Full receiver deployment also needs the matching firmware inputs described in the [receiver guide (Chinese)](docs/receiver.md).
 
 ```sh
 zig cc -target x86_64-linux-gnu.2.24 -O2 -s -shared -fPIC \
@@ -99,6 +105,8 @@ Run the offline regression checks:
 
 ```sh
 node receiver/tests/session.test.js
+node receiver/tests/auto-reconnect.test.js
+python3 receiver/tests/store-install.py --stage receiver/prebuilt
 python3 receiver/tests/verify-factory-audio.py --zig /path/to/zig
 ```
 

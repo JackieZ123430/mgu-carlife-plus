@@ -207,6 +207,18 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, isW
                 enrollment === attemptGeneration && saved === preference && (!direct || directEnabled);
             const useSaved = preference && (!direct || !connectDirect.pinned);
             const device = useSaved && wireless.findRemembered(preference);
+            if (useSaved && pauseUntilGone) {
+                // Some units keep polling between trips. Resume only when the
+                // remembered phone returns after a sustained absence. Never
+                // immediately start a Bluetooth attempt after a manual stop.
+                if (!device) {
+                    if (absentSince === undefined) absentSince = time;
+                    return;
+                }
+                if (absentSince !== undefined && time - absentSince >= returnMs) pauseUntilGone = false;
+                absentSince = undefined;
+                if (pauseUntilGone) return;
+            }
             const onFirstFrame = isCurrent => {
                 if (!allowed() || !isCurrent()) return;
                 log('Wireless CarLife automatic connection received video');
@@ -241,8 +253,6 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, isW
                 }
                 return;
             }
-            if (absentSince === undefined) absentSince = time;
-            if (time - absentSince >= returnMs) pauseUntilGone = false;
         } catch (error) {
             log(error);
         } finally {

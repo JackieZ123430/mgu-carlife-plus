@@ -1,5 +1,11 @@
 # 验证记录
 
+## 0.4.12 预发布
+
+- [#1](https://github.com/JackieZ123430/mgu-carlife-plus/issues/1) 在默认直连配置下复现了手选成功却没记住热点手机的问题。Node 8.17 和 Node 24 的回归覆盖首帧确认、换 IP、设备身份冲突、手动断开、车辆休眠和接收器持续运行两种回连情况，以及其他投屏占用时的处理。手机广播、邻居表和 HMI 使用模拟输入，vivo 真机复测尚未完成。
+- [#2](https://github.com/JackieZ123430/mgu-carlife-plus/issues/2) 在 Node 8.17 中，旧安装器遇到原厂文件不匹配或缺少 Python，错误末行均为 `at startup (bootstrap_node.js:204:16)`。新版分别显示 `CL_FW` 和 `CL_PYTHON`。03/22 车机仍需核对具体报错和固件，支持范围仍为 `P18_23w44.2-1-3`。
+- 隔离文件系统中验证 0.4.11 升级到 0.4.12、卸载恢复和保留设置。该测试使用本地 SDK 替身，未重启实车服务。商店源码构建和发行包一致性由 `tools/check-store-build.py` 检查。
+
 ## 0.4.11 预发布（2026-12-12）
 
 - 已复现 0.4.10 提交的 main／Tags 来源构建失败：MGU Store 从 app/package.json 读取 0.4.2，构建器却输出 jackiez_carlife_review@0.4.10.tgz，与商店预期文件名不符。

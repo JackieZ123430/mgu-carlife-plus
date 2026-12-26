@@ -15,6 +15,7 @@
 #include <sys/stat.h>
 #include <sys/un.h>
 #include <unistd.h>
+#include <time.h>
 
 #define CONTROL_PATH "/run/owner-carlife-wireless/bridge.sock"
 #define MAX_PACKET (8U * 1024U * 1024U)
@@ -185,6 +186,13 @@ static int read_exact(int fd, void *output, size_t size)
     return 0;
 }
 
+static uint64_t route_clock_ms(void)
+{
+    struct timespec ts;
+    if (clock_gettime(CLOCK_MONOTONIC, &ts)) return 0;
+    return (uint64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
 static uint32_t load_u32(const unsigned char *bytes)
 {
     return ((uint32_t)bytes[0] << 24) | ((uint32_t)bytes[1] << 16) |
@@ -292,6 +300,23 @@ static bool apply_music_format(struct music_format format)
     return true;
 }
 
+static uint64_t music_retry_at;
+static unsigned music_retries;
+
+/* Only repair a missed initial focus request. Once PCM has been delivered,
+   a later source switch belongs to the driver. Never send an inactive edge. */
+static void retry_initial_focus(void)
+{
+    if (!music_retry_at || !music_focus_requested || music_retries >= 2) return;
+    uint64_t now = route_clock_ms();
+    if (now < music_retry_at) return;
+    void *command = audio.get_command();
+    if (!command) return;
+    ++music_retries;
+    music_retry_at = now + 3000;
+    audio.music_status(command, 1);
+}
+
 static bool set_music_active(bool active)
 {
     /* Focus changes do not end the current PCM stream. */
@@ -306,12 +331,16 @@ static bool set_music_active(bool active)
     if (active) music_route_owned = true;
     audio.music_status(channel, active);
     music_announced = active;
+    music_retries = 0;
+    music_retry_at = active ? route_clock_ms() + 1500 : 0;
     pending_music_active = false;
     return true;
 }
 
 static void stop_wireless_music(void)
 {
+    music_retry_at = 0;
+    music_retries = 0;
     pending_music_format.rate = 0;
     pending_music_active = false;
     if (music_initialized) audio.music_pause(audio.get_music());
@@ -424,8 +453,10 @@ static bool submit_audio(const unsigned char *payload, unsigned size, unsigned t
                 if (pending_music_format.rate && !apply_music_format(pending_music_format)) return false;
                 if (pending_music_active && music_initialized && !set_music_active(true)) return false;
             }
-            if (!music_initialized || !music_announced || !music_route_owned ||
-                audio_route_state(OEM_MUSIC_SOURCE) != OEM_AUDIO_CONNECTED) {
+            int route = music_initialized && music_announced && music_route_owned
+                ? audio_route_state(OEM_MUSIC_SOURCE) : -1;
+            if (route != OEM_AUDIO_CONNECTED) {
+                if (route == OEM_AUDIO_DISCONNECTED) retry_initial_focus();
                 music_last_drop = !music_initialized ? "unconfigured" :
                     !music_announced ? "inactive" : !music_route_owned ? "unowned" : "route";
                 return false;
@@ -436,6 +467,8 @@ static bool submit_audio(const unsigned char *payload, unsigned size, unsigned t
                 return false;
             }
             audio.music_packet(channel, timestamp, body, size);
+            music_retry_at = 0;
+            music_last_drop = "none";
             resume_music_requested = false;
         } else {
             struct prompt_audio *prompt = service == 0x40003 ? &navigation_audio : &voice_audio;
@@ -835,7 +868,7 @@ static void handle_client(int fd)
                 "\"audioPackets\":%llu,\"audioForwarded\":%llu,\"audioDropped\":%llu,"
                 "\"audioRejectedControls\":%llu,\"musicRouteState\":%d,"
                 "\"projectionInfoBridge\":%d,\"musicConfigured\":%s,\"musicFocusRequested\":%s,"
-                "\"musicLastControl\":%u,\"musicLastDrop\":\"%s\",\"musicPaused\":%s,\"musicAnnounced\":%s}\n",
+                "\"musicRetries\":%u,\"musicLastControl\":%u,\"musicLastDrop\":\"%s\",\"musicPaused\":%s,\"musicAnnounced\":%s}\n",
                 factory_listener ? "true" : "false",
                 factory_handler ? "true" : "false", native_ready ? "true" : "false", wireless_active ? "true" : "false",
                 (unsigned long long)video_packets, (unsigned long long)video_accepted, (unsigned long long)video_dropped,
@@ -844,7 +877,7 @@ static void handle_client(int fd)
                 music_route_owned ? audio_route_state(OEM_MUSIC_SOURCE) : -1,
                 projection_info_supported ? 1 : 0,
                 music_initialized ? "true" : "false", music_focus_requested ? "true" : "false",
-                music_last_control, music_last_drop, music_paused ? "true" : "false",
+                music_retries, music_last_control, music_last_drop, music_paused ? "true" : "false",
                 music_announced ? "true" : "false");
             if (count > 0 && (size_t)count < sizeof(response)) {
                 send(fd, response, (size_t)count, MSG_NOSIGNAL);

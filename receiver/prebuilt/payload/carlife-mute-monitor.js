@@ -36,22 +36,40 @@ function monitor(onChange, log) {
             if (!closed) update(null);
         } finally { pending = false; }
     }
-    (async () => {
-        const api = require('/usr/lib/someip.node');
-        proxy = await api.buildProxy(require('./carlife-audio-command.json'), '1');
-        await proxy.init();
+    let attempt = 0;
+    let retry;
+    async function release() {
+        const current = proxy;
+        proxy = undefined;
+        try { if (current && current.shutdown) await current.shutdown(); } catch (_) {}
+    }
+    async function start() {
         if (closed) return;
-        await proxy.waitUntilAvailable(2200);
-        if (closed) return;
+        ++attempt;
+        try {
+            const api = require('/usr/lib/someip.node');
+            proxy = await api.buildProxy(require('./carlife-audio-command.json'), '1');
+            if (closed) return release();
+            await proxy.init();
+            if (closed) return release();
+            await proxy.waitUntilAvailable(2200);
+            if (closed) return release();
+        } catch (_) {
+            await release();
+            if (closed) return;
+            if (attempt < 3) retry = setTimeout(start, 3000);
+            else log('Factory CarLife mute observer unavailable');
+            return;
+        }
         timer = setInterval(poll, 350);
         await poll();
-    })().catch(() => { if (!closed) log('Factory CarLife mute observer unavailable'); })
-        .then(() => { if (closed && proxy && proxy.shutdown) return proxy.shutdown(); })
-        .catch(() => {});
+    }
+    start();
     return () => {
         closed = true;
+        clearTimeout(retry);
         clearInterval(timer);
-        if (proxy && proxy.shutdown) Promise.resolve().then(() => proxy.shutdown()).catch(() => {});
+        release();
     };
 }
 

@@ -1,0 +1,61 @@
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const vm = require('vm');
+const {EventEmitter} = require('events');
+
+const bridge = new EventEmitter();
+const writes = [];
+bridge.setTimeout = () => {};
+bridge.destroy = () => { bridge.destroyed = true; };
+bridge.write = data => { writes.push(Buffer.from(data)); return !bridge.writableLength; };
+let video, audio, paused = 0, resumed = 0;
+const channel = {pause() { paused++; }, resume() { resumed++; }};
+const target = {exports:{}};
+vm.runInNewContext(fs.readFileSync(require.resolve('../src/carlife-wireless'), 'utf8'), {
+    module:target, Buffer, process:{hrtime:process.hrtime, stderr:{write(){}}},
+    setInterval, clearInterval, clearTimeout, setTimeout,
+    require(name) {
+        if (name === 'net') return {isIPv4:require('net').isIPv4, createConnection:()=>bridge};
+        if (name === 'os') return {networkInterfaces:()=>({wlan0:[{family:'IPv4',address:'192.0.2.1',netmask:'255.255.255.0'}]})};
+        if (name === './carlife-wireless-session') return {start(...args) {
+            video = args[2]; audio = args[9];
+            return {cancel(){}, done:new Promise(()=>{}), audio:{}};
+        }};
+        if (name === './carlife-auto-reconnect') return require('../src/carlife-auto-reconnect');
+        return require(name);
+    }
+});
+const w = target.exports.create({beforeTransport(){}});
+const reply = obj => bridge.emit('data', Buffer.from(JSON.stringify(obj)+'\n'));
+try {
+    w.connectKnown({local:'192.0.2.1',address:'192.0.2.2',interface:'wlan0'});
+    reply({listenerCaptured:true,handlerCaptured:true,audioBridge:1});
+    reply({audioBridge:1,nativeReady:true,active:true});
+    bridge.writableLength = 300*1024;
+    video(Buffer.alloc(256), 0, channel);
+    video(Buffer.alloc(256), 1, channel);
+    writes.length = 0;
+    const pcm = Buffer.alloc(3840);
+    for (let i=0; i<pcm.length; i+=4) {
+        pcm.writeInt16LE(i-1920, i);
+        pcm.writeInt16LE(1920-i, i+2);
+    }
+    for (let i=0; i<20; i++) audio(0x30006, pcm, i*20, true);
+    assert.strictEqual(writes.length, 40, 'PCM discarded during video backlog');
+    for (let i=0; i<20; i++) {
+        const h = writes[i*2], body = writes[i*2+1];
+        assert.strictEqual(h.readUInt32BE(4),5);
+        assert.strictEqual(h.readUInt32BE(8),i*20);
+        assert.strictEqual(body.readUInt32BE(0),0x30006);
+        assert.deepStrictEqual(body.slice(4),pcm);
+    }
+    assert.strictEqual(paused,1);
+    bridge.emit('drain');
+    assert.strictEqual(resumed,1);
+    video(Buffer.alloc(256), 2, channel);
+    w.close();
+    bridge.emit('drain');
+    assert.strictEqual(resumed,1);
+    console.log('PASS: 20 stereo PCM packets intact under video pressure, drain and cancellation');
+} finally { w.close(); }

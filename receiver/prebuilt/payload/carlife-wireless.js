@@ -308,7 +308,7 @@ function create(options = {}) {
             header.writeUInt32BE(command, 4);
             header.writeUInt32BE(timestamp || 0, 8);
             bridge.write(header);
-            if (data) bridge.write(data);
+            if (data) return bridge.write(data);
         }
 
         function sendAudio(service, data, timestamp, isSample) {
@@ -324,7 +324,9 @@ function create(options = {}) {
                 pendingAudio.push({service, data: Buffer.from(data), timestamp, isSample, receivedAt: Date.now()});
                 return;
             }
-            if (isSample && (bridge.writableLength || bridge.bufferSize || 0) > 256 * 1024) return;
+            // Video and PCM share this socket. Throttle the video producer instead
+            // of discarding individual samples behind a large keyframe. The global
+            // packet limit still bounds a permanently stalled bridge.
             const tag = Buffer.alloc(4);
             tag.writeUInt32BE(service, 0);
             packet(5, Buffer.concat([tag, data]), timestamp);
@@ -342,12 +344,21 @@ function create(options = {}) {
             if (options.beforeTransport) options.beforeTransport();
             let videoClock;
             let previous = -1;
-            session.transport = start(peer.local, peer.address, data => {
+            let videoPaused = false;
+            session.transport = start(peer.local, peer.address, (data, timestamp, videoSocket) => {
                 if (!videoClock) videoClock = process.hrtime();
                 const elapsed = process.hrtime(videoClock);
                 const ms = Math.floor(elapsed[0] * 1000 + elapsed[1] / 1000000);
                 previous = Math.max(previous + 1, ms);
-                packet(2, data, previous >>> 0);
+                const writable = packet(2, data, previous >>> 0);
+                if (!writable && !videoPaused && (bridge.writableLength || bridge.bufferSize || 0) >= 256 * 1024) {
+                    videoPaused = true;
+                    videoSocket.pause();
+                    bridge.once('drain', () => {
+                        videoPaused = false;
+                        if (active === session && !bridge.destroyed && !videoSocket.destroyed) videoSocket.resume();
+                    });
+                }
                 if (!session.received && options.onVideo) options.onVideo();
                 session.received = true;
             }, size => new Promise((resolve, reject) => {

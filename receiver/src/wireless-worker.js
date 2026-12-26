@@ -125,8 +125,9 @@ function runWorker(local, address, interfaceName, transport, pairedBluetoothAddr
     let lastNativeAudioReport;
     function reportAudio(audio) {
         const totals = ['music', 'navigation', 'speech', 'encodedMusic'].map(name => {
-            const {packets, bytes} = audio[name];
-            return name + '=' + packets + ' packets/' + bytes + ' bytes';
+            const {packets, bytes, rate, channels, bits} = audio[name];
+            return name + '=' + packets + ' packets/' + bytes + ' bytes' +
+                (rate ? ' ' + rate + 'Hz/' + channels + 'ch/' + bits + 'bit' : '');
         }).join(', ');
         if (totals !== lastAudioReport) {
             lastAudioReport = totals;
@@ -152,7 +153,9 @@ function runWorker(local, address, interfaceName, transport, pairedBluetoothAddr
                 stats.audioRejectedControls, stats.musicRouteState].every(Number.isSafeInteger)) {
                 const totals = stats.audioForwarded + '/' + stats.audioPackets + ' samples forwarded, ' +
                     stats.audioDropped + ' samples dropped, ' + stats.audioRejectedControls +
-                    ' controls rejected, media route state=' + stats.musicRouteState;
+                    ' controls rejected, media route state=' + stats.musicRouteState +
+                    ', retries=' + stats.musicRetries + ', music drop=' + stats.musicLastDrop +
+                    ', focus=' + stats.musicFocusRequested + ', paused=' + stats.musicPaused;
                 if (lastNativeAudioReport !== totals) {
                     lastNativeAudioReport = totals;
                     send({kind: 'audioBridge', totals});

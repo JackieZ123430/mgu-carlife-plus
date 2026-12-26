@@ -25,8 +25,14 @@ jobs:
         run: |
           find app/src receiver/src receiver/tests -name '*.js' -print0 | xargs -0 -r -n 1 node --check
           python3 -m compileall -q app receiver
+      - name: Exercise native audio route lifecycle
+        run: python3 receiver/tests/verify-factory-audio.py
+
       - name: Run wireless session regression
-        run: node receiver/tests/session.test.js
+        run: |
+          node receiver/tests/session.test.js
+          node receiver/tests/mute-monitor.test.js
+          node receiver/tests/audio-pressure.test.js
 
       - name: Check Store manifest and branch-build output versions
         run: python3 tools/check-store-build.py

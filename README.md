@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-> **[0.4.12 预发布](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.12)** 修复手选热点手机后无法记住设备的问题，安装失败时显示具体阶段。升级后请手选一次手机并等到出画。vivo 实车回连与 03/22 兼容性仍待验证，详见[验证记录](docs/validation.md)。
+> **0.4.13 音频维护候选版** · [更新说明](docs/releases/0.4.13.md)。[vivo 车主](https://github.com/JackieZ123430/mgu-carlife-plus/issues/1)已反馈 0.4.12 自动回连成功。03/22 的已报告版本仍不兼容。
 
 ## 连接方法
 

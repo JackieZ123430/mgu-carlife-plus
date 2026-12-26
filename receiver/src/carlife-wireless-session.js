@@ -271,7 +271,7 @@ function start(localAddress, peerAddress, videoSink, prepareVideo, attachTouch, 
             if (!audioSink && index === 2 && service === 0x30002) lastMusic = 0;
             if (index === 1 && service === 0x20001 && configured && payload.length > 0) {
                 lastVideo = Date.now();
-                videoSink(payload, timestamp);
+                videoSink(payload, timestamp, sockets[index]);
             }
             const channel = audioChannels[index];
             if (channel) {
@@ -288,6 +288,8 @@ function start(localAddress, peerAddress, videoSink, prepareVideo, attachTouch, 
                     const init = audioFormat(payload);
                     if (onProgress) onProgress(channel.name + ' audio format ' + (init ? 'received' : 'unrecognized'));
                     if (init) {
+                        Object.assign(audio[channel.name], {rate: init.readUInt32BE(0),
+                            channels: init.readUInt32BE(4), bits: init.readUInt32BE(8)});
                         if (index === 2 && pendingMusicStop) {
                             clearTimeout(pendingMusicStop);
                             pendingMusicStop = undefined;

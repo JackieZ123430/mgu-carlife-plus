@@ -13,6 +13,8 @@ PREFIX = r'''
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+static uint64_t fake_ms = 100;
+static uint64_t route_clock_ms(void) { return fake_ms; }
 typedef void *(*video_instance_fn)(void);
 static int wireless_active, wireless_requested, native_ready;
 static uint64_t audio_packets, audio_forwarded;
@@ -255,6 +257,46 @@ static void verify_resume_without_init(void)
     assert(!frame(0x30006, sample, 1));
     assert(requests == calls + 2);
 }
+static void verify_missed_initial_focus(void)
+{
+    const unsigned format[] = {48000, 2, 16}, active[] = {1}, idle[] = {0}, sample[] = {0x12345678};
+    stop_wireless_audio();
+    route_state = OEM_AUDIO_DISCONNECTED;
+    const int base = requests, releases = inactive;
+    assert(frame(0x10026, active, 1));
+    assert(frame(0x30001, format, 3));
+    assert(!frame(0x30006, sample, 1));
+    fake_ms += 1499;
+    assert(!frame(0x30006, sample, 1));
+    assert(requests == base + 1);
+    fake_ms++;
+    assert(!frame(0x30006, sample, 1));
+    assert(requests == base + 2);
+    for (int i=0; i<200; ++i) assert(!frame(0x30006, sample, 1));
+    assert(requests == base + 2);
+    fake_ms += 3000;
+    route_state = 2;
+    assert(!frame(0x30006, sample, 1));
+    assert(requests == base + 2);
+    route_state = OEM_AUDIO_DISCONNECTED;
+    assert(!frame(0x30006, sample, 1));
+    fake_ms += 6000;
+    assert(!frame(0x30006, sample, 1));
+    assert(requests == base + 3 && inactive == releases);
+    route_state = OEM_AUDIO_CONNECTED;
+    assert(frame(0x30006, sample, 1));
+    assert(frame(0x10026, idle, 1));
+    route_state = OEM_AUDIO_DISCONNECTED;
+    assert(frame(0x10026, active, 1));
+    route_state = OEM_AUDIO_CONNECTED;
+    assert(frame(0x30006, sample, 1));
+    route_state = OEM_AUDIO_DISCONNECTED;
+    fake_ms += 5000;
+    assert(!frame(0x30006, sample, 1));
+    assert(requests == base + 4);
+    stop_wireless_audio();
+}
+
 int main(void)
 {
     audio.get_command = command;
@@ -337,6 +379,7 @@ int main(void)
     verify_new_init_after_deferred_pause();
     verify_focus_across_music_restart();
     verify_resume_without_init();
+    verify_missed_initial_focus();
     puts("Factory audio dispatcher passed ownership, readiness, focus, PCM, pause, route recovery and teardown checks");
 }
 '''
@@ -344,7 +387,7 @@ int main(void)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--zig', type=Path, required=True)
+    parser.add_argument('--zig', type=Path)
     args = parser.parse_args()
 
     source = (HERE.parent / 'native/factory-bridge.c').read_text(encoding='utf-8')
@@ -356,7 +399,7 @@ def main():
         fixture = Path(directory) / 'verify.c'
         program = fixture.with_suffix('.exe')
         fixture.write_text(PREFIX + dispatcher + MOCK, encoding='utf-8')
-        subprocess.run([str(args.zig), 'cc', '-target', 'x86_64-windows-gnu', '-Wall', '-Wextra',
+        subprocess.run(([str(args.zig), 'cc'] if args.zig else ['cc']) + ['-Wall', '-Wextra',
                         str(fixture), '-o', str(program)], check=True)
         subprocess.run([str(program)], check=True)
 

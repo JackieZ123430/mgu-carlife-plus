@@ -111,6 +111,21 @@ assert.deepStrictEqual(transitions,[false,true,false]);
         await delay(130);
         assert.deepStrictEqual(audio.map(([kind])=>kind), [0x30004, 0x30001, 0x30001, 0x30006]);
 
+        assert.deepStrictEqual([session.audio.music.rate, session.audio.music.channels, session.audio.music.bits],
+            [48000, 2, 16]);
+        const stereo = Buffer.alloc(3840);
+        for (let i=0; i<stereo.length; i+=4) {
+            stereo.writeInt16LE(i-1920, i);
+            stereo.writeInt16LE(1920-i, i+2);
+        }
+        audio.length = 0;
+        for (let i=0; i<20; i++) send(2, 0x30006, stereo);
+        for (let i=0; i<50 && audio.length<20; i++) await delay(10);
+        assert.strictEqual(audio.length,20);
+        for (const [kind, body] of audio) {
+            assert.strictEqual(kind,0x30006);
+            assert.deepStrictEqual(body,stereo);
+        }
         audio.length = 0;
         send(2, 0x30003, Buffer.alloc(0));
         await delay(30);

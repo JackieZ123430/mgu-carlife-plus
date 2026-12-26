@@ -2,7 +2,7 @@
 
 [简体中文](README.md)
 
-> **[0.4.12 prerelease](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.12)** fixes Wi-Fi phone enrollment with Direct enabled and shows the failing installation stage. [Validation](docs/validation.md) covers offline tests. Vivo and 03/22 field verification is pending.
+> **0.4.13 audio maintenance candidate** · [Release notes](docs/releases/0.4.13.md). The vivo reporter confirmed reconnection on 0.4.12. The reported 03/22 build remains unsupported.
 
 ## Connect your phone
 

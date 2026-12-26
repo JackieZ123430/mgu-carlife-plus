@@ -54,6 +54,7 @@ with tempfile.TemporaryDirectory(prefix='carlife-install-') as tmp:
     result=run('activate',False)
     last=result.stderr.strip().splitlines()[-1]
     assert last.startswith('CL_FW carlife='+hashlib.sha256(b'UNSUPPORTED').hexdigest()[:12]), last
+    assert last.endswith(' unsupported executable') and not (root/'var/opt/jackiez-carlife-receiver/install-state.json').exists()
     assert 'libCarLife.so=' in last and 'libCarLifeMedia.so=' in last
     assert json.loads(result.stderr.splitlines()[0])['/usr/bin/carlife']==hashlib.sha256(b'UNSUPPORTED').hexdigest()
     (root/'usr/lib/libCarLife.so').unlink()

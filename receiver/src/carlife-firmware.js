@@ -27,7 +27,10 @@ function check(root, profiles) {
         /^[a-f0-9]{64}$/.test(actual[file]) && actual[file] === profile.files[file]));
     if (match) return match.firmware;
     const summary = files.map(file => path.basename(file) + '=' + actual[file].slice(0, 12));
-    const error = Error('CL_FW ' + summary.join(' '));
+    // Identify an executable-only mismatch without accepting truncated hashes.
+    const onlyExecutable = /^[a-f0-9]{64}$/.test(actual[files[0]]) && profiles.some(profile =>
+        files.slice(1).every(file => actual[file] === profile.files[file]));
+    const error = Error('CL_FW ' + summary.join(' ') + (onlyExecutable ? ' unsupported executable' : ''));
     error.fingerprints = actual;
     throw error;
 }

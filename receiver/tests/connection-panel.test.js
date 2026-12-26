@@ -33,12 +33,14 @@ function fixture(state) {
     assert.equal(busy.last().phase,'connecting');
     await busy.last().rows.find(x=>x.kind==='cancel').run();complete();await pending;
     assert.equal(busy.last().phase,'searching');assert.deepEqual(busy.calls,['disconnect']);busy.selector.leave();
-    for(const phase of ['searching','connected']) {
-        const updates=[];const panel=await attachWirelessPanel({async subscribe(){},async callMethod(name,args){
+    for(const buttonCell of ['Text','PrimaryText']) for(const phase of ['searching','connected']) {
+        const updates=[];const panel=await attachWirelessPanel({buttonCell,async subscribe(){},async callMethod(name,args){
             if(name==='update')updates.push(...args.updatePackage);return {RemoteError:'STATUS_OK'};
         }},{async status(){return {wireless:{state:phase,canDisconnect:phase==='connected'}};}},e=>{throw e;});
         await panel.open();
         const guide=updates.filter(x=>x.dataModelUpdate&&x.dataModelUpdate.componentId===22).pop().dataModelUpdate.dataModel[1].get(0).stringUtf8Value;
+        const first=updates.find(x=>x.dataModelUpdate&&x.dataModelUpdate.componentId===11);
+        assert.strictEqual(first.dataModelUpdate.dataModel[1].get(3).stringUtf8Value,buttonCell);
         assert.equal(guide,'请在手机上打开 CarLife+');
         assert(!guide.includes('ADB'));assert(!guide.includes('\\u'));
         const status=updates.filter(x=>x.propertyUpdate&&x.propertyUpdate.componentId===10).pop();

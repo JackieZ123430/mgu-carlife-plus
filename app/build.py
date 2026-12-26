@@ -56,19 +56,41 @@ def ui_metadata(layout):
             properties["Focusable"] = {"value": int(focus.attrib["value"]), "type": "UInt"}
         initial_text = {9: "百度 CarLife（无线）", 22: "请在手机上打开 CarLife+"}
         rows = [{"Text": {"value": initial_text.get(number, ""), "type": "Text"}}]
+        if component.get('widget') == 'LT_Button_MediaEntry_1Row':
+            row = rows[0]
+            row['PrimaryText'] = row.pop('Text')
+            row['FrequencyText'] = {'value': '', 'type': 'Text'}
+            for flag in ('FrequencyVisible', 'IconVisible', 'ProgressVisible', 'IsPlaying'):
+                row[flag] = {'value': False, 'type': 'Bool'}
         components[str(number)] = {"type": component.attrib["type"], "name": names[number],
                                    "properties": properties, "rows": rows}
     return {"schemaVersion": "1.3.0", "containers": {state.attrib["id"]: {
         "type": "state", "name": "CarLifeWireless", "components": components}}}
 
 
+def id8_layout(source):
+    tree = ET.fromstring(source)
+    state = tree.find('container')
+    state.set('widget', 'LT_State_Wide_List')
+    title = state.find("layoutGroup[@name='Titlebar']")
+    state.remove(title)
+    state.insert(0, title)
+    for item in state.iter('component'):
+        if item.get('type') == 'label':
+            item.set('widget', 'LT_ScrollLabel')
+        if item.get('type') == 'button':
+            item.set('widget', 'LT_Button_MediaEntry_1Row')
+            item.find("property[@id='3']").set('value', '3')
+    return ET.tostring(tree, encoding='utf-8', xml_declaration=True)
+
+
 def package(kit):
     layout = (SRC / "wireless.xml").read_bytes()
     manifest = {
         "name": ID, "version": VERSION, "productName": TITLE, "private": True,
-        "description": "BMW MGU P18 百度无线 CarLife",
+        "description": "BMW MGU 百度无线 CarLife",
         "author": "JackieZ123430", "license": "GPL-3.0-only", "main": "javascript/app.js",
-        "engines": {"node": ">=8.7.0"}, "mguLocalOnly": True, "mguHmi": ["ID7"],
+        "engines": {"node": ">=8.7.0"}, "mguLocalOnly": True, "mguHmi": PACKAGE["mguHmi"],
         "oapAppSettings": {
             "maxDiskUsage": 20971520, "cpuLimit": 20, "memoryThresholdKB": 65536,
             "priority": "PRIO_LOW", "visibility": "FOREGROUND", "latencyClass": "FOREGROUND",
@@ -87,10 +109,11 @@ def package(kit):
         "uuid": uid("app"), "type": "OnlineApp", "name": ID, "vendor": "JackieZ123430",
         "version": VERSION, "defaultLanguage": "en_GB", "stringBundleUuid": uid("strings"),
         "resourceBundleUuid": uid("resources"), "entryPoints": [entry],
-        "uiDescriptions": [{"applicationFilePath": "./uiDescriptions/ID7/application.xml",
-                            "uiDescriptionFilePath": "./uiDescriptions/ID7/uiDescription.json", "hmi": ["ID7"]}],
+        "uiDescriptions": [{"applicationFilePath": f"./uiDescriptions/{hmi}/application.xml",
+                            "uiDescriptionFilePath": f"./uiDescriptions/{hmi}/uiDescription.json", "hmi": [hmi]}
+                           for hmi in PACKAGE["mguHmi"]],
         "variantGroups": [{"stringsPath": "./variantGroups/Common/texts",
-                           "resourcesPath": "./variantGroups/Common/images", "hmi": ["ID7"], "brands": ["BMW"]}]}}
+                           "resourcesPath": "./variantGroups/Common/images", "hmi": PACKAGE["mguHmi"], "brands": ["BMW"]}]}}
     files = {
         "LICENSE": (SRC.parent.parent / "LICENSE").read_bytes(),
         "THIRD_PARTY_NOTICES.md": (SRC.parent.parent / "THIRD_PARTY_NOTICES.md").read_bytes(),
@@ -105,6 +128,9 @@ def package(kit):
         "rhmiData/uiDescriptions/ID7/uiDescription.json": encode(ui_metadata(layout)),
         "rhmiData/variantGroups/Common/images/carlife_review.png": (SRC / "carlife_review.png").read_bytes(),
     }
+    id8 = id8_layout(layout)
+    files["rhmiData/uiDescriptions/ID8/application.xml"] = id8
+    files["rhmiData/uiDescriptions/ID8/uiDescription.json"] = encode(ui_metadata(id8))
     for lang in ("en_GB", "zh_CN", "zh_TW"):
         files[f"rhmiData/variantGroups/Common/texts/{lang}.json"] = encode({entry["textId"]: TITLE})
     for name in ("app.js", "app-backend.js", "wireless-panel.js", "selector.js"):

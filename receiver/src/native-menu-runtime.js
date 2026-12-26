@@ -48,7 +48,7 @@ function prepareRuntime() {
     } catch (error) { if (error.code !== 'ENOENT') throw error; }
 }
 
-function statusProbe() {
+function statusProbe(requireMedia = false) {
     return new Promise(resolve => {
         const socket = net.createConnection(bridge);
         let data = '';
@@ -67,7 +67,8 @@ function statusProbe() {
             if (data.indexOf('\n') === -1) return;
             try {
                 const result = JSON.parse(data.split('\n')[0]);
-                finish(result.listenerCaptured === true && result.handlerCaptured === true && result.active === false);
+                finish(result.listenerCaptured === true && result.handlerCaptured === true && result.active === false &&
+                    (!requireMedia || (result.audioBridge === 1 && result.projectionInfoBridge === 1)));
             } catch (_) { finish(false); }
         });
     });
@@ -393,7 +394,16 @@ async function run() {
 }
 
 if (process.getuid() !== 0) throw Error('CarLife menu runner expects the factory unit bootstrap user');
-if (process.argv[2] === '--prepare') {
+if (process.argv[2] === '--verify') {
+    (async () => {
+        const deadline = Date.now() + 9000;
+        do {
+            if (await statusProbe(true)) return;
+            await wait(250);
+        } while (Date.now() < deadline);
+        process.exitCode = 1;
+    })().catch(error => { log(error); process.exitCode = 1; });
+} else if (process.argv[2] === '--prepare') {
     prepareRuntime();
 } else if (process.argv[2] === '--background') {
     const output = fs.openSync(path.join(runtime, 'menu.log'),

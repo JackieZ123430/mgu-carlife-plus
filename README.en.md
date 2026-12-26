@@ -2,7 +2,7 @@
 
 [简体中文](README.md)
 
-> **0.4.13 audio maintenance candidate** · [Release notes](docs/releases/0.4.13.md). The vivo reporter confirmed reconnection on 0.4.12. The reported 03/22 build remains unsupported.
+> **0.4.13 audio maintenance candidate** · [Release notes](docs/releases/0.4.13.md). The vivo reporter confirmed reconnection on 0.4.12. Separate ID7 and ID8 layouts are included. The reported 03/22 unit and ID8 still need field testing.
 
 ## Connect your phone
 
@@ -60,7 +60,7 @@ Pair the phone with the factory BMW Bluetooth interface for the first connection
 
 ### Prerequisites
 
-- A P18 head unit with the firmware listed above and factory Baidu CarLife enabled.
+- An ID7 or ID8 MGU with factory Baidu CarLife enabled, matching factory libraries and a compatible host interface. Only the listed P18 unit has been tested on hardware.
 - No pre-existing receiver is required. The Store catalog installs the receiver and MGU Python automatically. See [installation and rollback (Chinese)](docs/receiver.md).
 - MGU Store with its installation backend and access to its standard component source. The receiver automatically extracts the needed SDK from matching packages on that same head unit; no manual SDK preparation is required.
 

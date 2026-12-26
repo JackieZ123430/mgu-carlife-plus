@@ -22,11 +22,15 @@ def check(root, release_dir=None):
     assert app['version'] == expected, (
         f"Store reads {manifest_path.name} version {expected}, "
         f"but mgu-repo.json advertises {app['version']}")
+    hmis = ['ID7', 'ID8']
+    assert manifest['mguHmi'] == hmis
     for entry in source['components']:
+        assert entry['mguHmi'] == hmis
         assert entry['version'] == expected, entry['id'] + ' source version differs'
         if entry['kind'] == 'tool':
             component_root = root / entry['path']
             component = json.loads((component_root / 'component.json').read_text(encoding='utf-8'))
+            assert component['mguHmi'] == hmis
             assert component['version'] == expected, entry['id'] + ' payload version differs'
             for item in component['files']:
                 actual = hashlib.sha256((component_root / item['path']).read_bytes()).hexdigest()
@@ -34,6 +38,7 @@ def check(root, release_dir=None):
     receiver = next(entry['id'] for entry in source['components'] if entry['kind'] == 'tool')
     assert app['requires'][receiver] == expected
     catalog = json.loads((root / 'catalog.json').read_text(encoding='utf-8'))
+    assert all(entry['mguHmi'] == hmis for entry in catalog['components'])
     assert all(entry['version'] == expected for entry in catalog['components'])
     assert next(entry for entry in catalog['components'] if entry['id'] == app['id'])['requires'][receiver] == expected
 
@@ -54,6 +59,26 @@ def check(root, release_dir=None):
         with tarfile.open(out / filename) as archive:
             package = json.loads(archive.extractfile('package.json').read())
             assert package['name'] == app['id'] and package['version'] == expected
+            import xml.etree.ElementTree as ET
+            assert package['mguHmi'] == hmis
+            appdata = json.loads(archive.extractfile('rhmiData/application.json').read())['application']
+            assert appdata['variantGroups'][0]['hmi'] == hmis
+            assert [d['hmi'] for d in appdata['uiDescriptions']] == [[h] for h in hmis]
+            for desc in appdata['uiDescriptions']:
+                root_path = 'rhmiData/uiDescriptions/' + desc['hmi'][0] + '/'
+                assert 'rhmiData/' + desc['applicationFilePath'][2:] == root_path + 'application.xml'
+                assert 'rhmiData/' + desc['uiDescriptionFilePath'][2:] == root_path + 'uiDescription.json'
+                layout = archive.extractfile(root_path + 'application.xml').read()
+                info = json.loads(archive.extractfile(root_path + 'uiDescription.json').read())
+                buttons = ET.fromstring(layout).findall(".//component[@type='button']")
+                assert len(buttons) == 6
+                id8 = desc['hmi'] == ['ID8']
+                if not id8:
+                    assert layout == (folder / 'src/wireless.xml').read_bytes()
+                for button in buttons:
+                    assert button.get('widget') == ('LT_Button_MediaEntry_1Row' if id8 else 'LT_Button_1Row')
+                    item = info['containers']['8']['components'][button.get('id')]
+                    assert ('PrimaryText' if id8 else 'Text') in item['rows'][0]
         if release_dir is not None:
             assert (out / filename).read_bytes() == (release_dir / filename).read_bytes(), 'Branch/release artifact differs'
         # A stale caller must fail before writing an incorrectly named artifact.

@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-> **0.4.13 音频维护候选版** · [更新说明](docs/releases/0.4.13.md)。[vivo 车主](https://github.com/JackieZ123430/mgu-carlife-plus/issues/1)已反馈 0.4.12 自动回连成功。03/22 的已报告版本仍不兼容。
+> **0.4.13 音频维护候选版** · [更新说明](docs/releases/0.4.13.md)。[vivo 车主](https://github.com/JackieZ123430/mgu-carlife-plus/issues/1)已反馈 0.4.12 自动回连成功。新增 ID8 界面和跨版本检测，03/22 与 ID8 尚待实机验证。
 
 ## 连接方法
 
@@ -61,7 +61,7 @@
 
 ### 准备车机
 
-- 车机为上表的 P18 固件，且原厂百度 CarLife 已启用。
+- 车机已启用原厂百度 CarLife。ID7 / ID8 使用独立界面，接收器要求匹配的原厂库和接口，详见[安装范围](docs/receiver.md)。
 - 无需预装本项目接收器。MGU Store 按目录依赖自动安装无线接收器及所需的 MGU Python。安装、卸载和恢复见 [接收器安装](docs/receiver.md)。
 - MGU Store 及其安装后端、标准组件来源可用。接收器自动从匹配车机本地包提取应用所需的 SDK，不要求用户手工找 SDK。
 
@@ -92,7 +92,7 @@ python3 app/build.py --kit ../idrive7-apps/kit \
   --usb-zip dist/carlife-app-only.zip
 ```
 
-完整商店发行包由以下命令构建，包含应用、接收器和自动依赖目录。接收器仅支持已列出的 P18 原厂 CarLife 指纹，安装前自动校验；不会携带或替换原厂 SDK、固件或界面数据库。
+完整商店发行包由以下命令构建，包含应用、接收器和自动依赖目录。接收器安装前自动校验原厂库和主程序接口；不会携带或替换原厂 SDK、固件或界面数据库。
 
 ```sh
 python3 tools/build-release.py --kit ../idrive7-apps/kit --zig /path/to/zig

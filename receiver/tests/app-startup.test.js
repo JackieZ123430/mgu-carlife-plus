@@ -35,6 +35,7 @@ async function exercise(asynchronous) {
         process: {env: {}, getuid: () => 12246, exit() {}},
         console: {error(value) { errors.push(value); reject(Error(value)); }},
         require(name) {
+            if (name.endsWith('/sdk/platform.json')) return {hmi: asynchronous ? 'ID8' : 'ID7'};
             if (name === 'module') return {Module: {_initPaths() {nativePaths=true;}}};
             if (name === '/var/opt/jackiez-carlife-receiver/sdk') { assert(nativePaths); return {OnlineApp}; }
             if (name === './wireless-panel') return {async attachWirelessPanel() {
@@ -48,6 +49,7 @@ async function exercise(asynchronous) {
     vm.runInNewContext(source, sandbox, {filename:'app.js'});
     const timeout=setTimeout(() => reject(Error('App did not open')),1000);
     try { await done; } finally { clearTimeout(timeout); }
+    assert(sandbox.process.env.NODE_PATH.includes(asynchronous ? '/oap-mainapp21/' : '/oap-mainapp/'));
     assert(opened && mapped && initialized && !errors.length);
 }
 (async () => {

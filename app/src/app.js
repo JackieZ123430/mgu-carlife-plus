@@ -2,7 +2,10 @@
 
 // The locally extracted SDK lives outside the app's node_modules tree.
 // Resolve its native bindings from the firmware, as stock BMW apps do.
-process.env.NODE_PATH = ['/usr/lib', '/usr/lib/oap-mainapp/node_modules', process.env.NODE_PATH || ''].filter(Boolean).join(':');
+const platform = require('/var/opt/jackiez-carlife-receiver/sdk/platform.json');
+const id8 = platform.hmi === 'ID8';
+const modules = id8 ? '/usr/lib/oap-mainapp21/node_modules' : '/usr/lib/oap-mainapp/node_modules';
+process.env.NODE_PATH = ['/usr/lib', modules, process.env.NODE_PATH || ''].filter(Boolean).join(':');
 require('module').Module._initPaths();
 let OnlineApp;
 try { OnlineApp = require('/var/opt/jackiez-carlife-receiver/sdk').OnlineApp; }
@@ -57,12 +60,13 @@ function panelRemote(rhmi, open) {
                     'Visible', propertyMap.get(2).get(0).unsignedInteger32Value.value, 'UInt');
             } else {
                 const {componentId, dataModel} = update.dataModelUpdate;
-                await component(componentId).setValue(0, 'Text', dataModel[1].get(0).stringUtf8Value, 'Text');
+                await component(componentId).setValue(0, dataModel[1].get(3).stringUtf8Value, dataModel[1].get(0).stringUtf8Value, 'Text');
             }
         }));
     }
 
     return {
+        buttonCell: id8 ? 'PrimaryText' : 'Text',
         async subscribe(subscription) {
             rhmi.getByName(page).on('visible', event => {
                 if (isHidden(event)) {

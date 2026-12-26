@@ -40,6 +40,7 @@ jobs:
       - name: Check automatic reconnection and Store activation diagnostics
         run: |
           node receiver/tests/auto-reconnect.test.js
+          node receiver/tests/firmware.test.js
           python3 receiver/tests/store-install.py --stage receiver/prebuilt
 
       - name: Check connection deadlines and failure feedback

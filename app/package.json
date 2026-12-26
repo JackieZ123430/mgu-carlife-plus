@@ -4,7 +4,8 @@
   "productName": "百度 CarLife（无线）",
   "license": "GPL-3.0-only",
   "mguHmi": [
-    "ID7"
+    "ID7",
+    "ID8"
   ],
   "main": "javascript/app.js"
 }

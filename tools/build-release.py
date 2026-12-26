@@ -34,7 +34,9 @@ def main():
     ap.add_argument('--out', type=Path, default=ROOT/'dist')
     args = ap.parse_args(); args.out.mkdir(parents=True, exist_ok=True)
     source = json.loads((ROOT/'mgu-repo.json').read_text(encoding='utf-8'))
+    builder_hmis = json.loads((ROOT/'app/package.json').read_text(encoding='utf8'))['mguHmi']
     for entry in source['components']:
+        assert entry['mguHmi'] == builder_hmis
         if entry['version'] != VERSION:
             raise SystemExit('Version mismatch: mgu-repo.json ' + entry['id'] + ' is ' +
                              entry['version'] + ', app/package.json is ' + VERSION)
@@ -54,8 +56,8 @@ def main():
                   'LICENSE':(ROOT/'LICENSE').read_bytes(),
                   'THIRD_PARTY_NOTICES.md':text_bytes((ROOT/'THIRD_PARTY_NOTICES.md').read_bytes())})
     component = {'id':RECEIVER,'kind':'tool','version':VERSION,'title':'CarLife 无线接收器',
-                 'description':'P18 原厂 CarLife 无线接收、音频与仪表接口',
-                 'mguHmi':['ID7'],'files':[{'path':name,'mode':'0644','sha256':sha(data)} for name,data in sorted(files.items())],
+                 'description':'MGU 原厂 CarLife 无线接收、音频与仪表接口',
+                 'mguHmi':builder_hmis,'files':[{'path':name,'mode':'0644','sha256':sha(data)} for name,data in sorted(files.items())],
                  'units':[], 'restart':[], 'activate':['node','install.js','activate'],
                  'deactivate':['node','install.js','deactivate'],
                  'check':['install.js','check']}
@@ -79,8 +81,8 @@ def main():
     (args.out/'carlife.png').write_bytes(icon)
     for ident,kind,file in [(APP,'app',app_file),(RECEIVER,'tool',artifact)]:
         entries.append({'id':ident,'kind':kind,'version':VERSION,'title':'百度 CarLife（无线）' if kind=='app' else 'CarLife 无线接收器',
-                        'description':'添加来源后自动安装接收器与依赖；适用于 P18_23w44.2-1-3。',
-                        'author':'JackieZ123430','mguHmi':['ID7'],'uninstallable':True,
+                        'description':'添加来源后自动安装接收器与依赖；ID7 / ID8，安装前检测原厂 CarLife 接口。',
+                        'author':'JackieZ123430','mguHmi':builder_hmis,'uninstallable':True,
                         'icon':'carlife.png','iconSha256':sha(icon),
                         'requires':{RECEIVER:VERSION} if kind=='app' else {'mgu-python':'1.0.2','mgu-deploy':'0.8.2'},
                         'artifact':{'name':file.name,'size':file.stat().st_size,'sha256':sha(file.read_bytes()),

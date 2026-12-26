@@ -2,17 +2,23 @@
 
 ## 安装范围
 
-支持 BMW MGU ID7、P18_23w44.2-1-3，原厂 CarLife 已启用，MGU Store 可正常使用。添加 JackieZ123430/mgu-carlife-plus 的 Releases 来源后，安装「百度 CarLife（无线）」；商店按 catalog.json 的 requires 自动安装 jackiez-carlife-receiver、MGU Python 及符合版本要求的部署工具。
+安装包包含 ID7 和 ID8 两套界面。已实测的车机是 ID7 P18_23w44.2-1-3。其他固件按原厂接口检测，ID8 仍需实机验证。原厂 CarLife 须已启用，MGU Store 须可正常使用。
+
+添加 JackieZ123430/mgu-carlife-plus 的 Releases 来源后，安装「百度 CarLife（无线）」；商店按 catalog.json 的 requires 自动安装 jackiez-carlife-receiver、MGU Python 及符合版本要求的部署工具。
 
 接收器包含无线发现、连接、原生音视频及仪表桥、接口配置和激活/卸载脚本。它不依赖先前安装过小白增强或本项目旧接收器。首次蓝牙配对仍可能要求手机和中控确认系统提示。
 
 ## 安装失败定位
 
-[03/22 G20 实车反馈](https://github.com/JackieZ123430/mgu-carlife-plus/issues/2) 中两个库的指纹前缀与 P18 一致，主程序不同。0.4.13 开始，若两个库完整匹配且主程序指纹不同，商店会显示 `unsupported executable`。重复安装同一版本无法消除该差异。
+[03/22 G20 实车反馈](https://github.com/JackieZ123430/mgu-carlife-plus/issues/2) 中两个库的指纹前缀与 P18 一致，主程序不同。0.4.13 开始，当原厂两份库的完整 SHA-256 匹配同一配置、主程序版本不同时，安装器会核对 x86-64 ELF 格式、CarLife 依赖和 10 个原厂接口。截图中的短指纹不足以确认兼容。
+
+- 与 [MGU Store](https://github.com/robertnisipeanu/mgu-store/blob/23fb7c28fb5717b02326ab0ed5beb3bf633917ff/deploy/unit/mgu-deploy.js#L659-L702) 一样，ID7 使用 oap-mainapp，ID8 使用 oap-mainapp21。两者并存时按 HmiMain3D 或 Hmi8 进程选择。
+- `CL_HMI` 表示无法确定界面。 `CL_PLATFORM` 表示系统架构、原厂组件或 CarLife 服务账户不匹配。
+- 新主程序或 ID8 的启动检查还要求接收器、音频和仪表接口就绪。失败时显示 `CL_BRIDGE` 并尝试恢复安装前的接收器及服务配置。
 
 商店只显示接收器错误输出的最后一行。旧版的 `at startup (bootstrap_node.js:204:16)` 是通用调用栈，无法单独判定固件版本。
 
-- `CL_FW` 表示原厂三个文件的组合与已验证版本不符。每项显示 SHA-256 的前 12 位、`missing` 或 `unreadable`。安装日志保留完整指纹。此阶段未写入接收器或重启服务。
+- `CL_FW` 表示原厂库不匹配、主程序接口不兼容或原厂文件缺失。每项显示 SHA-256 的前 12 位、`missing` 或 `unreadable`。安装日志保留完整指纹。此阶段未写入接收器或重启服务。
 - `CL_PAYLOAD`、`CL_PYTHON`、`CL_SDK` 分别指向安装包、Python 依赖和本车 SDK 提取阶段。
 - `CL_STATE`、`CL_WRITE`、`CL_SERVICE`、`CL_RESTORE` 分别指向已有安装记录、写文件、服务重载或恢复阶段。
 

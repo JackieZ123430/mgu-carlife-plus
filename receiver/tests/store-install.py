@@ -15,6 +15,7 @@ args=ap.parse_args()
 with tempfile.TemporaryDirectory(prefix='carlife-install-') as tmp:
     base=Path(tmp); stage=base/'tool'; shutil.copytree(args.stage,stage)
     root=base/'target'; root.mkdir()
+    mainapp=root/'usr/lib/oap-mainapp'; mainapp.mkdir(parents=True)
     inputs=stage/'payload/p18-build-inputs.json'; data=json.loads(inputs.read_text())
     for name in ['/usr/bin/carlife','/usr/lib/libCarLife.so','/usr/lib/libCarLifeMedia.so']:
         content=('TEST FACTORY '+name).encode(); p=root/name.lstrip('/'); p.parent.mkdir(parents=True,exist_ok=True); p.write_bytes(content)
@@ -49,6 +50,31 @@ with tempfile.TemporaryDirectory(prefix='carlife-install-') as tmp:
     before=drop.read_bytes(); result=run('deactivate',False)
     assert 'File changed after installation' in result.stderr and drop.read_bytes()==before
     bridge.write_bytes(expected); run('deactivate')
+    platform=root/'var/opt/jackiez-carlife-receiver/sdk/platform.json'
+    (root/'usr/lib/oap-mainapp21').mkdir()
+    assert 'CL_HMI' in run('check',False).stderr
+    comm=root/'proc/10/comm'; comm.parent.mkdir(parents=True)
+    for process,hmi in [('Hmi8','ID8'),('HmiMain3D','ID7')]:
+        comm.write_text(process)
+        run('activate')
+        assert json.loads(platform.read_text())['hmi']==hmi
+        run('deactivate')
+    mainapp.rmdir()
+    run('activate')
+    assert json.loads(platform.read_text())['directory']=='/usr/lib/oap-mainapp21'
+    run('deactivate')
+    # Simulate a failed post-restart readiness probe in the isolated installer.
+    installer=stage/'install.js'
+    original=installer.read_bytes()
+    marker=b"if (!root && (profile === 'compatible-host' || platform.hmi === 'ID8')) {"
+    assert original.count(marker)==1
+    installer.write_bytes(original.replace(marker,b"if (platform.hmi === 'ID8') {").replace(
+        b"cp.execFileSync('/usr/bin/node', [runtime + '/native-menu-runtime.js', '--verify'],",
+        b"cp.execFileSync(process.execPath, ['-e', 'process.exit(1)'],"))
+    assert 'CL_BRIDGE' in run('activate',False).stderr
+    assert not platform.exists() and not (root/'var/opt/jackiez-carlife-receiver/install-state.json').exists()
+    assert bridge.read_bytes()==b'PREVIOUS BRIDGE' and drop.read_bytes()==b'PREVIOUS DROPIN'
+    installer.write_bytes(original)
     # Unsupported firmware is rejected before the first write.
     (root/'usr/bin/carlife').write_bytes(b'UNSUPPORTED')
     result=run('activate',False)
@@ -66,4 +92,4 @@ with tempfile.TemporaryDirectory(prefix='carlife-install-') as tmp:
     (stage/'payload/carlife-firmware.js').write_bytes(b'bad payload')
     assert run('activate',False).stderr.strip().startswith('CL_PAYLOAD Receiver payload checksum mismatch')
     assert not (root/'var/opt/jackiez-carlife-receiver/install-state.json').exists()
-print('PASS: fresh install, repeat install, user settings, baseline restore, drift rejection, firmware, Python and payload diagnostics')
+print('PASS: ID7/ID8, dual MainApp resolution, failed readiness rollback, fresh install, repeat install, user settings, baseline restore, drift rejection, firmware, Python and payload diagnostics')

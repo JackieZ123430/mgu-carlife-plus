@@ -49,22 +49,37 @@ function preflight() {
     });
     const inputs = require('./payload/p18-build-inputs.json');
     phase = 'firmware';
-    require('./payload/carlife-firmware').check(root, [
+    const profile = require('./payload/carlife-firmware').check(root, [
         {firmware: inputs.firmware, files: inputs.factoryBaselineFromOriginalPackage}
     ]);
+    if (!root) {
+        phase = 'platform';
+        if (process.arch !== 'x64' || process.platform !== 'linux') throw Error('Requires x86-64 MGU Linux');
+        for (const file of ['/usr/lib/someip.node', '/usr/lib/libschedconfig.so.1', '/usr/bin/node']) {
+            if (!fs.existsSync(file)) throw Error('Missing ' + file);
+        }
+        const user = cp.execFileSync('/bin/systemctl', ['show', 'carlife.service', '-p', 'User'],
+            {encoding:'utf8'}).trim().replace(/^User=/, '');
+        const account = fs.readFileSync('/etc/passwd', 'utf8').split('\n').find(line => line.split(':')[0] === user);
+        if (user !== '13005' && (!account || account.split(':')[2] !== '13005'))
+            throw Error('Unsupported CarLife service identity');
+    }
     phase = 'python';
     if (!fs.existsSync(target('/var/opt/mgu-python/current/bin/python3')))
         throw Error('mgu-python dependency is not installed');
+    phase = 'hmi';
+    const platform = require('./payload/carlife-firmware').mainApp(root);
+    return {profile, platform};
 }
-function localSdk() {
+function localSdk(directory) {
     // Reuse the Store's public SDK extractor. SDK bytes stay on their source car.
     // A previously privacy-marked BMW package is accepted only with a pinned
     // bundle fingerprint; arbitrary locally installed apps remain excluded.
     if (root) return {index: Buffer.from('module.exports = {};\n'), package: Buffer.from('{"name":"oap-sdk","version":"0.0.0-test"}')};
     const link = require('/var/opt/mgu-deploy/current/oap_link.js');
-    const candidates = link.unitDonors('/usr/lib/oap-mainapp', '/var/opt/public/oap');
+    const candidates = link.unitDonors(directory, '/var/opt/public/oap');
     for (const allowed of require('./payload/sdk-donors.json')) {
-        const file = '/usr/lib/oap-mainapp/preinstalled_apps/' + allowed.archive;
+        const file = directory + '/preinstalled_apps/' + allowed.archive;
         const data = read(file);
         if (!data) continue;
         const member = link.untar(data).find(x => x.name === allowed.member);
@@ -90,9 +105,9 @@ function undo(record) {
     }
 }
 function activate() {
-    preflight();
+    const {profile, platform} = preflight();
     phase = 'sdk';
-    const sdk = localSdk();
+    const sdk = localSdk(platform.directory);
     phase = 'state';
     const manifest = require('./payload-manifest.json');
     const previous = read(state);
@@ -100,6 +115,7 @@ function activate() {
     if (record.pending) throw Error('Previous installation requires recovery');
     const wanted = Object.keys(manifest).map(name => ({path: runtime + '/' + name,
         bytes: fs.readFileSync(path.join(__dirname, 'payload', name))}));
+    wanted.push({path: '/var/opt/jackiez-carlife-receiver/sdk/platform.json', bytes:Buffer.from(JSON.stringify(platform))});
     wanted.push({path: '/var/opt/jackiez-carlife-receiver/sdk/index.js', bytes:sdk.index});
     wanted.push({path: '/var/opt/jackiez-carlife-receiver/sdk/package.json', bytes:sdk.package});
     wanted.push({path: dropin, bytes: Buffer.from('[Service]\n' +
@@ -132,6 +148,11 @@ function activate() {
         phase = 'service';
         systemctl(['daemon-reload']);
         systemctl(['restart', 'carlife.service']);
+        if (!root && (profile === 'compatible-host' || platform.hmi === 'ID8')) {
+            phase = 'bridge';
+            cp.execFileSync('/usr/bin/node', [runtime + '/native-menu-runtime.js', '--verify'],
+                {timeout: 12000, stdio: 'pipe'});
+        }
         record.pending = false; write(state, Buffer.from(JSON.stringify(record)), 0o600);
     } catch (error) {
         rootWrite(() => beforeTransaction.slice().reverse().forEach(item => {
@@ -143,7 +164,7 @@ function activate() {
         systemctl(['daemon-reload']); systemctl(['restart', 'carlife.service']);
         throw error;
     }
-    console.log(JSON.stringify({status: 'CarLife receiver installed; waiting for its application'}));
+    console.log(JSON.stringify({status: 'CarLife receiver installed; waiting for its application', profile, hmi: platform.hmi}));
 }
 function deactivate() {
     phase = 'restore';

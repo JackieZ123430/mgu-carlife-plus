@@ -3,9 +3,10 @@
   "kind": "tool",
   "version": "0.4.13",
   "title": "CarLife 无线接收器",
-  "description": "P18 原厂 CarLife 无线接收、音频与仪表接口",
+  "description": "MGU 原厂 CarLife 无线接收、音频与仪表接口",
   "mguHmi": [
-    "ID7"
+    "ID7",
+    "ID8"
   ],
   "files": [
     {
@@ -21,12 +22,12 @@
     {
       "path": "install.js",
       "mode": "0644",
-      "sha256": "a71e0bcf82d3c5c0a6e864d0531c7f950b2f23da529d4968e8c6012b1290e7da"
+      "sha256": "e6722f089d63d22530936e0b6f01ea1ae6ae745bb655250bf1dfee6e58b18154"
     },
     {
       "path": "payload-manifest.json",
       "mode": "0644",
-      "sha256": "3a5f59547e3d59db48c2ad8ea4dc24263bb21e6488ab4c408248b850f6d01364"
+      "sha256": "cb243624871efcaa9a183b70ef4f7acf574e689d466b3649c7557009369738a8"
     },
     {
       "path": "payload/app-socket.js",
@@ -61,7 +62,7 @@
     {
       "path": "payload/carlife-firmware.js",
       "mode": "0644",
-      "sha256": "7826fb7d11c3ce4a6c2b111f5184fea821579636448131b42e520227256242ff"
+      "sha256": "83c6b76d5d8825a687057c6a2a8376250ed250b6c7bec9382edb94817bb20433"
     },
     {
       "path": "payload/carlife-hotspot-egress.py",
@@ -106,7 +107,7 @@
     {
       "path": "payload/native-menu-runtime.js",
       "mode": "0644",
-      "sha256": "b2713778d4e99a2c49e1eb515cace0aea525ae32667436643844e26bdf09aab1"
+      "sha256": "d578004f1e1f0e5d1e56b77f4a67302a26d488a82267d7ff94adecaaa029c66a"
     },
     {
       "path": "payload/p18-build-inputs.json",

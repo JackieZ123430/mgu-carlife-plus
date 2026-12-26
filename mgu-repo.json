@@ -9,7 +9,8 @@
       "title": "百度 CarLife（无线）",
       "description": "原生无线 CarLife；自动安装接收器与依赖。",
       "mguHmi": [
-        "ID7"
+        "ID7",
+        "ID8"
       ],
       "icon": "src/carlife_review.png",
       "requires": {
@@ -35,7 +36,8 @@
       "version": "0.4.13",
       "title": "CarLife 无线接收器",
       "mguHmi": [
-        "ID7"
+        "ID7",
+        "ID8"
       ],
       "requires": {
         "mgu-python": "1.0.2",

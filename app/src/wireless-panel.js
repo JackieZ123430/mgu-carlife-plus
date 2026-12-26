@@ -30,10 +30,10 @@ const layoutXml = '<?xml version="1.0" encoding="UTF-8"?>' +
 const unsigned = value => ({unsignedInteger32Value: {value}});
 const string = value => ({stringUtf8Value: value});
 
-function setText(componentId, value) {
+function setText(componentId, value, cell = 'Text') {
     return {dataModelUpdate: {componentId, dataModel: [
         new Map([[4, unsigned(1)]]),
-        new Map([[0, string(value)], [1, unsigned(0)], [2, unsigned(0)], [3, string('Text')]])
+        new Map([[0, string(value)], [1, unsigned(0)], [2, unsigned(0)], [3, string(cell)]])
     ]}};
 }
 
@@ -90,7 +90,7 @@ async function attachWirelessPanel(remote, backend, onError) {
                 ];
                 buttonIds.forEach((id, index) => {
                     updates.push(setVisible(id, index < buttons.length));
-                    if (buttons[index]) updates.push(setText(id, buttons[index].label));
+                    if (buttons[index]) updates.push(setText(id, buttons[index].label, remote.buttonCell));
                 });
                 await call('update', {updatePackage: updates});
                 if (candidate === generation) actionRows = buttons;

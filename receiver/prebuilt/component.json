@@ -1,7 +1,7 @@
 {
   "id": "jackiez-carlife-receiver",
   "kind": "tool",
-  "version": "0.4.15",
+  "version": "0.4.16",
   "title": "CarLife 无线接收器",
   "description": "MGU 原厂 CarLife 无线接收、音频与仪表接口",
   "mguHmi": [
@@ -27,7 +27,7 @@
     {
       "path": "payload-manifest.json",
       "mode": "0644",
-      "sha256": "c2f0f6701a1f5305bbd39f9b1bf3d456458889f9b47da011926f392ce6539cac"
+      "sha256": "7fce64720cdb3f5eeae21aa1097c66896f56a7b7f903ed222b70459169da9a9d"
     },
     {
       "path": "payload/app-socket.js",
@@ -72,7 +72,7 @@
     {
       "path": "payload/carlife-media-source.js",
       "mode": "0644",
-      "sha256": "f5b6a9e79036ab6922a4e8e56ee33159e4e3cd4f71715159f8ebd705a5918095"
+      "sha256": "76d498f98b4e21a837758484ae7008133b22f2b92153682c17595f424e004970"
     },
     {
       "path": "payload/carlife-mute-monitor.js",
@@ -87,7 +87,7 @@
     {
       "path": "payload/carlife-wireless-session.js",
       "mode": "0644",
-      "sha256": "d98889ed1e6017c6b0b89265eef4525e87e02f84d7e706befc2045beb2987f09"
+      "sha256": "9ebc9c918abe08e327025036e32a1c29f6df526573d962742215dac66f1cc5a5"
     },
     {
       "path": "payload/carlife-wireless.js",
@@ -132,7 +132,7 @@
     {
       "path": "payload/wireless-worker.js",
       "mode": "0644",
-      "sha256": "ca159b06670e0303eff9ed58780ecfc971441046775c455393d855988c082308"
+      "sha256": "71c0901b7481e767ae1295bae7056c202ba97328f70d7940cea7733fad555386"
     }
   ],
   "units": [],

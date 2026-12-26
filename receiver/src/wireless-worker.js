@@ -123,7 +123,7 @@ function runWorker(local, address, interfaceName, transport, pairedBluetoothAddr
     let rejectedSince;
     let playerRejected = false;
     let lastAudioReport;
-    let lastNativeAudioReport;
+    let lastNativeAudioReport, musicPackets = 0;
     function reportAudio(audio) {
         const totals = ['music', 'navigation', 'speech', 'encodedMusic'].map(name => {
             const {packets, bytes, rate, channels, bits} = audio[name];
@@ -167,7 +167,10 @@ function runWorker(local, address, interfaceName, transport, pairedBluetoothAddr
             }
             if (stats.accepted > 0) {
                 // Incoming PCM alone does not prove that the factory music route opened.
-                send({kind: 'mediaState', nativeMusic: audio.music.packets > 0 && stats.musicRouteState === 4,
+                const streaming = audio.music.packets > musicPackets;
+                musicPackets = audio.music.packets;
+                send({kind: 'mediaState', nativeMusic: streaming && stats.musicRouteState === 4,
+                    position: audio.music.position,
                     focus: stats.musicFocusRequested === true, paused: stats.musicPaused === true});
                 if (rejectedSince !== null) send({kind: 'video'});
                 rejectedSince = null;

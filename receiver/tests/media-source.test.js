@@ -51,6 +51,35 @@ function fixture() {
     ]) {
         const x=fixture(); change(x); await x.tick(); assert.equal(x.calls.length,0,String(change));
     }
+    function videoCase() {
+        const x = fixture();
+        x.phone.friendlyName = x.entry.name = '宝宝巴士';
+        x.menu.menuEntries[0].name = '百度CarLife音乐';
+        x.state = 'PLAYER_STATE_UNKNOWN';
+        return x;
+    }
+    const alias = videoCase();
+    await alias.tick({nativeMusic:true,position:1});
+    await alias.tick({nativeMusic:false,position:3});
+    assert(!alias.calls.length);
+    await alias.tick({nativeMusic:false,position:5});
+    assert.equal(alias.calls.length,1,'stale PCM and Bluetooth alias must not block fallback');
+    for (const change of [x=>x.devices.push(x.phone), x=>x.menu.menuEntries[0].name='收音机',
+        x=>x.session.bluetoothAddress='02:00:00:00:01:01', x=>x.phone.active.push('ANDROID_AUTO')]) {
+        const x=videoCase(); change(x);
+        await x.tick({position:1}); await x.tick({position:3}); await x.tick({position:5});
+        assert(!x.calls.length,String(change));
+    }
+    for (const data of [{paused:true},{nativeMusic:true},{}]) {
+        const x=videoCase();
+        for(const pos of [1,3,5]) await x.tick({...data,position:data.paused||data.nativeMusic?pos:1});
+        assert(!x.calls.length);
+    }
+    for (const name of ['百度CarLife音乐','收音机']) {
+        const x=videoCase(); x.now=62000; x.menu.menuEntries[0].name=name;
+        for (const position of [1000,3000,5000]) await x.tick({position});
+        assert.equal(x.calls.length,name==='收音机'?0:1);
+    }
     const pcm=fixture();await pcm.tick({nativeMusic:true});await pcm.tick();assert(!pcm.calls.length);
     const paused=fixture();await paused.tick({paused:true});assert(!paused.calls.length);
     const choice=fixture();choice.state='PLAYER_STATE_UNKNOWN';await choice.tick();
@@ -66,5 +95,5 @@ function fixture() {
     const ambiguous=fixture();ambiguous.devices.push(ambiguous.phone);
     await assert.rejects(ambiguous.manual(),/BT_SOURCE_UNAVAILABLE/);
     assert(!ambiguous.calls.length);
-    console.log('PASS: dynamic front BT source, single switch, manual fallback, active PCM, source changes and cancellation');
+    console.log('PASS: BT alias, stale PCM, delayed play, paused and stationary progress, dynamic front BT source, single switch, manual fallback, active PCM, source changes and cancellation');
 })().catch(e=>{console.error(e);process.exitCode=1;});

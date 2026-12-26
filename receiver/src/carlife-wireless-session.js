@@ -310,9 +310,10 @@ function start(localAddress, peerAddress, videoSink, prepareVideo, attachTouch, 
             }
             if (index !== 0) return;
             if (onCommand) onCommand(service);
-            if (onProjectionInfo) {
+            if (onProjectionInfo || service === 0x10036) {
                 const info = projectionInfo(service, payload);
-                if (info) onProjectionInfo(service, info);
+                if (info && service === 0x10036) audio.music.position = info.readUInt32BE(0);
+                if (info && onProjectionInfo) onProjectionInfo(service, info);
                 if (service === 0x10026) {
                     const navigation = moduleActive(payload, 2);
                     if (navigation) {

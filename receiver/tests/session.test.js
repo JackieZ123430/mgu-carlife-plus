@@ -96,6 +96,7 @@ assert.deepStrictEqual(transitions,[false,true,false]);
         assert.deepStrictEqual(packet.subarray(18),Buffer.from([8,0x1f]));
         assert.deepStrictEqual(decoded.map(x=>x[0]),[0x10035,0x10035,0x10036]);
         assert(decoded[1][1].includes(Buffer.from('Song two')));
+        assert.strictEqual(session.audio.music.position,44);
         const format = Buffer.from([8, 0x80, 0xf7, 2, 16, 2, 24, 16]);
         const focus = active => Buffer.from([8, 1, 18, 4, 8, 3, 16, active]);
         send(0, 0x10026, focus(1));

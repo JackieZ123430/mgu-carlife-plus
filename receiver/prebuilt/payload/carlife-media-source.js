@@ -37,9 +37,11 @@ function unavailable() {
 }
 
 function create({proxy, devices, current, peer, log, now = Date.now}) {
+    // A delayed first play may miss the initial AVRCP discovery window.
+    const late = session => now() - session.since >= 45000;
     async function select(session, manual) {
         const valid = () => current() === session && (manual || (!session.sourceDone &&
-            now() - session.since < 45000 && !session.nativeMusic && !session.paused));
+            (!late(session) || session.advances >= 2) && !session.nativeMusic && !session.paused));
         if (!session || !valid()) return manual ? unavailable() : undefined;
         if (manual) session.sourceDone = true;
         const hmi = await proxy(menuKey, 'HMI_CID');
@@ -73,7 +75,14 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
             // In that case require two music-focus reports and matching phone names.
             const name = normalize(session.name), bt = normalize(found.phone.friendlyName);
             const sameModel = linked || (name && name === bt);
-            if (!valid() || (!results.some(Boolean) && !(session.focusReports >= 2 && sameModel))) return;
+            // Some head units expose a user-assigned BT alias and no AVRCP
+            // until selected. Only fall back from CarLife itself, never radio/USB.
+            const source = menu.menuEntries.find(row => String(row.id) === selected);
+            const carlife = source && ['百度carlife音乐','carlifemusic','baiducarlifemusic']
+                .includes(normalize(source.name));
+            const advancing = carlife && session.advances >= 2;
+            if (!valid() || (late(session) && !advancing) || (!results.some(Boolean) && !advancing &&
+                !(session.focusReports >= 2 && sameModel))) return;
         }
         const [fresh, phones] = await read();
         const latest = target(fresh, phones, manual);
@@ -93,11 +102,18 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
         if (!confirmed && manual) unavailable();
     }
     function observe(session, data) {
-        session.nativeMusic = session.nativeMusic || data.nativeMusic;
+        // Require two consecutive idle polls before retiring a live PCM route.
+        session.idlePolls = data.nativeMusic ? 0 : (session.idlePolls || 0) + 1;
+        session.nativeMusic = !!data.nativeMusic || (!!session.nativeMusic && session.idlePolls < 2);
+        const delta = data.position - session.lastPosition;
+        const advancing = delta > 0 && (delta <= 6 || (delta >= 1000 && delta <= 6000));
+        session.advances = !data.paused && advancing
+            ? (session.advances || 0) + 1 : 0;
+        session.lastPosition = data.position;
         session.paused = data.paused;
         session.focusReports = data.focus && !data.paused ? (session.focusReports || 0) + 1 : 0;
         if (session.nativeMusic || session.paused || session.sourceDone || session.selecting ||
-            now() - session.since < 1800 || now() - session.since >= 45000) return;
+            now() - session.since < 1800 || (late(session) && session.advances !== 2)) return;
         session.selecting = true;
         select(session, false).catch(log).then(() => { session.selecting = false; });
     }

@@ -32,7 +32,7 @@ static uint64_t video_packets;
 static int wireless_active;
 static uint64_t video_accepted;
 static uint64_t video_dropped;
-static uint64_t audio_packets, audio_forwarded, audio_dropped, audio_rejected_controls;
+static uint64_t music_forwarded, audio_packets, audio_forwarded, audio_dropped, audio_rejected_controls;
 static bool music_initialized, music_announced, music_route_owned, music_paused;
 static unsigned music_last_control;
 static const char *music_last_drop = "none";
@@ -467,6 +467,7 @@ static bool submit_audio(const unsigned char *payload, unsigned size, unsigned t
                 return false;
             }
             audio.music_packet(channel, timestamp, body, size);
+            music_forwarded++;
             music_retry_at = 0;
             music_last_drop = "none";
             resume_music_requested = false;
@@ -592,7 +593,7 @@ static int begin_wireless(unsigned width, unsigned height)
     if (width < 640 || width > 4096 || height < 360 || height > 2160) return -3;
     if (wireless_active) return -4;
     video_packets = video_accepted = video_dropped = 0;
-    audio_packets = audio_forwarded = audio_dropped = audio_rejected_controls = 0;
+    music_forwarded = audio_packets = audio_forwarded = audio_dropped = audio_rejected_controls = 0;
     music_last_control = 0;
     music_last_drop = "none";
     video_width = width; video_height = height;
@@ -861,19 +862,19 @@ static void handle_client(int fd)
         if (command == 0) {
             pthread_once(&audio_symbols_once, load_audio_symbols);
             if (factory_handler) pthread_once(&projection_info_once, load_projection_info_symbols);
-            char response[768];
+            char response[864];
             int count = snprintf(response, sizeof(response),
                 "{\"listenerCaptured\":%s,\"handlerCaptured\":%s,\"nativeReady\":%s,\"active\":%s,"
                 "\"videoPackets\":%llu,\"accepted\":%llu,\"dropped\":%llu,\"audioBridge\":%d,"
                 "\"audioPackets\":%llu,\"audioForwarded\":%llu,\"audioDropped\":%llu,"
-                "\"audioRejectedControls\":%llu,\"musicRouteState\":%d,"
+                "\"audioRejectedControls\":%llu,\"musicForwarded\":%llu,\"musicRouteState\":%d,"
                 "\"projectionInfoBridge\":%d,\"musicConfigured\":%s,\"musicFocusRequested\":%s,"
                 "\"musicRetries\":%u,\"musicLastControl\":%u,\"musicLastDrop\":\"%s\",\"musicPaused\":%s,\"musicAnnounced\":%s}\n",
                 factory_listener ? "true" : "false",
                 factory_handler ? "true" : "false", native_ready ? "true" : "false", wireless_active ? "true" : "false",
                 (unsigned long long)video_packets, (unsigned long long)video_accepted, (unsigned long long)video_dropped,
                 audio_supported ? 1 : 0, (unsigned long long)audio_packets, (unsigned long long)audio_forwarded,
-                (unsigned long long)audio_dropped, (unsigned long long)audio_rejected_controls,
+                (unsigned long long)audio_dropped, (unsigned long long)audio_rejected_controls, (unsigned long long)music_forwarded,
                 music_route_owned ? audio_route_state(OEM_MUSIC_SOURCE) : -1,
                 projection_info_supported ? 1 : 0,
                 music_initialized ? "true" : "false", music_focus_requested ? "true" : "false",

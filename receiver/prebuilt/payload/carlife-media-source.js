@@ -20,14 +20,15 @@ function target(menu, devices, manual) {
     return {phone, entry};
 }
 
-async function playing(proxy, instance, phone) {
+async function playerState(proxy, instance, phone) {
     try {
         const player = await proxy(playerKey, instance);
         const [state, info] = await Promise.all([player.getValue('playerState', 900), player.getValue('deviceInfo', 900)]);
-        return ['PLAYER_STATE_PLAY', 1].includes(state) && info &&
-            ((info.deviceId && info.deviceId === phone.uniqueID) ||
-             (normalize(info.name) && normalize(info.name) === normalize(phone.friendlyName)));
-    } catch (_) { return false; }
+        if (!info || !((info.deviceId && info.deviceId === phone.uniqueID) ||
+            (normalize(info.name) && normalize(info.name) === normalize(phone.friendlyName)))) return;
+        if (['PLAYER_STATE_PLAY', 1].includes(state)) return 'play';
+        if (['PLAYER_STATE_PAUSE', 3].includes(state)) return 'pause';
+    } catch (_) { return; }
 }
 
 function unavailable() {
@@ -51,12 +52,17 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
         const found = target(menu, list, manual);
         if (!found) return manual ? unavailable() : undefined;
         const selected = String(menu.selectedEntryId);
-        if (!manual && session.originalSource !== undefined && session.originalSource !== selected) {
+        const source = menu.menuEntries.find(row => String(row.id) === selected);
+        const carlife = source && ['百度carlife音乐','carlifemusic','baiducarlifemusic']
+            .includes(normalize(source.name));
+        if (!manual && session.originalSource !== undefined && session.originalSource !== selected && !carlife) {
             session.sourceDone = true;
             return;
         }
         session.originalSource = selected;
         if (selected === String(found.entry.id)) { session.sourceDone = true; return; }
+        const players = ['ExternalDeviceBtA', 'ExternalDeviceBtB'];
+        let playingBefore;
         if (!manual) {
             let linked = false;
             if (session.bluetoothAddress && peer) {
@@ -68,8 +74,8 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
             }
             // CarLife model strings and user-assigned Bluetooth names often differ.
             // Require playback from the sole matching factory Bluetooth player.
-            const results = await Promise.all(['ExternalDeviceBtA', 'ExternalDeviceBtB'].map(i => Promise.race([
-                playing(proxy, i, found.phone), new Promise(resolve => setTimeout(() => resolve(false), 1100))
+            const results = await Promise.all(players.map(i => Promise.race([
+                playerState(proxy, i, found.phone), new Promise(resolve => setTimeout(() => resolve(false), 1100))
             ])));
             // Some phones expose AVRCP state only after the source is selected.
             // In that case require two music-focus reports and matching phone names.
@@ -77,11 +83,10 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
             const sameModel = linked || (name && name === bt);
             // Some head units expose a user-assigned BT alias and no AVRCP
             // until selected. Only fall back from CarLife itself, never radio/USB.
-            const source = menu.menuEntries.find(row => String(row.id) === selected);
-            const carlife = source && ['百度carlife音乐','carlifemusic','baiducarlifemusic']
-                .includes(normalize(source.name));
+            playingBefore = players[results.indexOf('play')];
+            if (!playingBefore && results.includes('pause')) return;
             const advancing = carlife && session.advances >= 2;
-            if (!valid() || (late(session) && !advancing) || (!results.some(Boolean) && !advancing &&
+            if (!valid() || (late(session) && !advancing) || (!playingBefore && !advancing &&
                 !(session.focusReports >= 2 && sameModel))) return;
         }
         const [fresh, phones] = await read();
@@ -92,6 +97,11 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
             return;
         }
         session.sourceDone = true;
+        const transport = session.transport;
+        const started = now();
+        const guard = !manual && carlife && playingBefore && session.advances >= 2 &&
+            transport && transport.playbackGuard && transport.playbackGuard();
+        if (!manual) session.switchingSource = true;
         await hmi.callMethod('selectMenuEntry', {id: latest.entry.id}, 1600);
         log('Requested factory Bluetooth media source ' + (manual ? 'manually' : 'automatically'));
         await new Promise(resolve => setTimeout(resolve, 550));
@@ -100,6 +110,16 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
         const confirmed = after && String(after.selectedEntryId) === String(latest.entry.id);
         log(confirmed ? 'Factory Bluetooth source selected' : 'Factory Bluetooth source selection unconfirmed');
         if (!confirmed && manual) unavailable();
+        if (!confirmed || !guard || current() !== session || session.paused || session.nativeMusic) return;
+        // Restore only a confirmed play -> pause transition on the same Bluetooth player.
+        if (await playerState(proxy, playingBefore, latest.phone) !== 'pause') return;
+        const [finalMenu, finalPhones] = await read();
+        const final = target(finalMenu, finalPhones, false);
+        if (!final || current() !== session || session.paused || session.nativeMusic ||
+            now() - started > 2200 || final.phone.uniqueID !== latest.phone.uniqueID ||
+            String(final.entry.id) !== String(latest.entry.id) ||
+            String(finalMenu.selectedEntryId) !== String(latest.entry.id)) return;
+        if (transport.resumeAfterSwitch(guard)) log('Requested play after confirmed Bluetooth source pause');
     }
     function observe(session, data) {
         // Require two consecutive idle polls before retiring a live PCM route.
@@ -113,13 +133,13 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
         session.paused = data.paused;
         session.focusReports = data.focus && !data.paused ? (session.focusReports || 0) + 1 : 0;
         if (session.nativeMusic || session.paused || session.sourceDone || session.selecting ||
-            now() - session.since < 1800 || (late(session) && session.advances !== 2)) return;
+            now() - session.since < 1800 || (late(session) && (session.advances < 2 || session.advances > 6))) return;
         session.selecting = true;
-        select(session, false).catch(log).then(() => { session.selecting = false; });
+        select(session, false).catch(log).then(() => { session.selecting = session.switchingSource = false; });
     }
     return {observe, manual: async () => {
         const session = current();
-        if (!session || session.manualPending) unavailable();
+        if (!session || session.manualPending || session.switchingSource) unavailable();
         session.manualPending = true;
         try { await select(session, true); }
         finally { session.manualPending = false; }

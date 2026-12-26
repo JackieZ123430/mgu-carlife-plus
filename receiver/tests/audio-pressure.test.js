@@ -5,7 +5,7 @@ const vm = require('vm');
 const {EventEmitter} = require('events');
 
 const bridge = new EventEmitter();
-const writes = [];
+const writes = [], keys = [];
 bridge.setTimeout = () => {};
 bridge.destroy = () => { bridge.destroyed = true; };
 bridge.write = data => { writes.push(Buffer.from(data)); return !bridge.writableLength; };
@@ -22,7 +22,7 @@ vm.runInNewContext(fs.readFileSync(require.resolve('../src/carlife-wireless'), '
         if (name === 'net') return {isIPv4:require('net').isIPv4, createConnection:()=>bridge};
         if (name === 'os') return {networkInterfaces:()=>({wlan0:[{family:'IPv4',address:'192.0.2.1',netmask:'255.255.255.0'}]})};
         if (name === './carlife-wireless-session') return {start(...args) {
-            video = args[2]; audio = args[9];
+            video = args[2]; audio = args[9]; args[8](code => keys.push(code));
             return {cancel(){}, done:new Promise(()=>{}), audio:{}};
         }};
         if (name === './carlife-auto-reconnect') return require('../src/carlife-auto-reconnect');
@@ -55,6 +55,8 @@ try {
     prompt(0x40002);
     assert.strictEqual(timers.size,0);
     console.log('PASS: navigation audio timeout, late PCM and normal End');
+    w.resumeAfterSwitch();
+    assert.deepStrictEqual(keys,[], 'no playback before first frame');
     bridge.writableLength = 300*1024;
     video(Buffer.alloc(256), 0, channel);
     video(Buffer.alloc(256), 1, channel);
@@ -77,7 +79,10 @@ try {
     bridge.emit('drain');
     assert.strictEqual(resumed,1);
     video(Buffer.alloc(256), 2, channel);
+    w.resumeAfterSwitch();
     w.close();
+    w.resumeAfterSwitch();
+    assert.deepStrictEqual(keys,[0x1f], 'play only in live session');
     bridge.emit('drain');
     assert.strictEqual(resumed,1);
     console.log('PASS: 20 stereo PCM packets intact under video pressure, drain and cancellation');

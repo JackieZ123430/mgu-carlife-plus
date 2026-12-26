@@ -484,6 +484,8 @@ function create(options = {}) {
                     if (value.error !== undefined) throw Error('BRIDGE_REJECTED_' + String(value.error).replace(/[^A-Za-z0-9_]/g, '_').slice(0,48) + '_' + session.lastPacket);
                     if (Array.isArray(value.touch)) {
                         session.waitingTouch = false;
+                        if (options.onInput && (value.touch.length || (Array.isArray(value.keys) && value.keys.length)))
+                            options.onInput();
                         if (session.sendTouch) for (const event of value.touch) session.sendTouch(...event);
                         if (session.sendKey && Array.isArray(value.keys) && value.keys.length <= 64) {
                             for (const code of value.keys) session.sendKey(code);
@@ -539,7 +541,10 @@ function create(options = {}) {
 
     function mediaSession() { return active && active.received ? active : null; }
     function pendingAutomatic() { return active && active.automatic && !active.received ? active : null; }
-    return {pendingAutomatic, mediaSession, status, connect, connectDirect, disconnect, identityFor, findRemembered, setMusicMuted, connectKnown(peer) {
+    function resumeAfterSwitch() {
+        if (active && active.received && active.sendKey) active.sendKey(0x1f);
+    }
+    return {resumeAfterSwitch, pendingAutomatic, mediaSession, status, connect, connectDirect, disconnect, identityFor, findRemembered, setMusicMuted, connectKnown(peer) {
         if (closed || active || !options.beforeTransport) throw Error('WIRELESS_NOT_READY');
         const validated = endpoint(peer.address, peer.interface);
         if (peer.local !== validated.local) throw Error('PHONE_ROUTE_CHANGED');

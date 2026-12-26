@@ -14,6 +14,9 @@ function startWorker(peer, hooks, logger) {
     let stopping = false;
     let watchdog;
     let stopMuteMonitor;
+    let unmutedAt = 0, generation = 1;
+    const playbackGuard = () => !stopping && child.connected && unmutedAt &&
+        Date.now() - unmutedAt < 1000 ? generation : 0;
     child.on('message', message => {
         if (!message) return;
         if (message.kind === 'audio') logger('Wireless audio received: ' + message.totals);
@@ -22,9 +25,13 @@ function startWorker(peer, hooks, logger) {
         if (message.kind === 'video') {
             if (!stopMuteMonitor) stopMuteMonitor = monitor(muted => {
                 if (!stopping && child.connected) child.send({kind: 'factoryMute', muted}, () => {});
-            }, logger);
+            }, logger, muted => {
+                if (muted !== false) ++generation;
+                unmutedAt = muted === false ? Date.now() : 0;
+            });
             hooks.video();
         }
+        if (message.kind === 'input') ++generation;
         if (message.kind === 'mutePause') logger('Wireless CarLife sent pause after factory mute');
         if (message.kind === 'muteResume') logger('Wireless CarLife sent play after factory unmute');
         if (message.kind === 'name') hooks.name(message.name);
@@ -55,7 +62,12 @@ function startWorker(peer, hooks, logger) {
         if (stopMuteMonitor) stopMuteMonitor();
         hooks.done(!stopping && (code === 2 ? 'PLAYER_REJECTED_VIDEO' : code !== 0 || !!signal));
     });
-    return {cancel() {
+    return {playbackGuard, resumeAfterSwitch(token) {
+        if (!token || token !== playbackGuard()) return false;
+        ++generation;
+        child.send({kind:'resumeAfterSwitch'}, () => {});
+        return true;
+    }, cancel() {
         if (stopping || !child.connected) return;
         stopping = true;
         child.send({kind: 'stop'}, () => {});
@@ -108,13 +120,17 @@ function startTransport(peer, hooks, logger) {
             worker = startWorker(peer, Object.assign({}, hooks, {done}), logger);
         } catch (_) { fail('HOTSPOT_ROUTE_UNAVAILABLE'); }
     });
-    return {cancel() {
-        if (stopping) return;
-        stopping = true;
-        if (worker) worker.cancel();
-        else helper.kill('SIGTERM');
-        done(false);
-    }};
+    return {
+        playbackGuard: () => !stopping && worker && worker.playbackGuard(),
+        resumeAfterSwitch: token => !stopping && worker && worker.resumeAfterSwitch(token),
+        cancel() {
+            if (stopping) return;
+            stopping = true;
+            if (worker) worker.cancel();
+            else helper.kill('SIGTERM');
+            done(false);
+        }
+    };
 }
 
 function runWorker(local, address, interfaceName, transport, pairedBluetoothAddress) {
@@ -146,6 +162,7 @@ function runWorker(local, address, interfaceName, transport, pairedBluetoothAddr
         onName: name => send({kind: 'name', name}),
         onBluetoothAddress: address => send({kind: 'bluetoothAddress', address}),
         onDesktop: () => send({kind: 'desktop'}),
+        onInput: () => send({kind:'input'}),
         onCommand: service => send({kind: 'command', service: '0x' + service.toString(16)}),
         onProgress: stage => send({kind: 'progress', stage}),
         onStats(stats, audio) {
@@ -167,8 +184,10 @@ function runWorker(local, address, interfaceName, transport, pairedBluetoothAddr
             }
             if (stats.accepted > 0) {
                 // Incoming PCM alone does not prove that the factory music route opened.
-                const streaming = audio.music.packets > musicPackets;
-                musicPackets = audio.music.packets;
+                // Older bridges only expose a combined counter including prompts.
+                const count = Number.isSafeInteger(stats.musicForwarded) ? stats.musicForwarded : audio.music.packets;
+                const streaming = count > musicPackets;
+                musicPackets = count;
                 send({kind: 'mediaState', nativeMusic: streaming && stats.musicRouteState === 4,
                     position: audio.music.position,
                     focus: stats.musicFocusRequested === true, paused: stats.musicPaused === true});
@@ -194,6 +213,7 @@ function runWorker(local, address, interfaceName, transport, pairedBluetoothAddr
     process.on('message', message => {
         if (!message) return;
         if (message.kind === 'stop') wireless.close();
+        if (message.kind === 'resumeAfterSwitch') wireless.resumeAfterSwitch();
         if (message.kind === 'factoryMute' && typeof message.muted === 'boolean' && wireless.setMusicMuted(message.muted))
             send({kind: message.muted ? 'mutePause' : 'muteResume'});
     });

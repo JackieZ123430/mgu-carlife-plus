@@ -2,14 +2,14 @@
 const assert = require('assert'), fs = require('fs'), vm = require('vm');
 const EventEmitter = require('events');
 function setup() {
-    let helper, worker, forks = 0, spawns = 0;
+    let helper, worker, sample, forks = 0, spawns = 0;
     const errors = [], done = [];
     function child() {
         const value = new EventEmitter();
         value.connected = true;
         value.stdin = new EventEmitter(); value.stdin.end = () => {value.released = true;};
         value.stdout = new EventEmitter(); value.stderr = new EventEmitter();
-        value.kill = () => {value.killed = true;}; value.send = (message, callback) => callback();
+        value.kill = () => {value.killed = true;}; value.send = (message, callback) => { value.sent = message.kind; callback(); };
         return value;
     }
     const module = {exports: {}};
@@ -22,16 +22,35 @@ function setup() {
                 spawn() {spawns++; return helper = child();}
             };
             if (name === './carlife-wireless') return {create() {}};
-            if (name === './carlife-mute-monitor') return {monitor() {}};
+            if (name === './carlife-mute-monitor') return {monitor(_change,_log,onSample) {sample=onSample;}};
             throw Error(name);
         }
     });
-    const hooks = {done: value => done.push(value), error: value => errors.push(value)};
-    return {start: peer => module.exports.startTransport(peer, hooks, () => {}),
+    const hooks = {video() {}, done: value => done.push(value), error: value => errors.push(value)};
+    return {sample:value=>sample(value),start: peer => module.exports.startTransport(peer, hooks, () => {}),
         get helper() {return helper;}, get worker() {return worker;},
         get forks() {return forks;}, get spawns() {return spawns;}, errors, done};
 }
 const peer = {interface: 'wlan_bridge', local: '172.16.222.97', address: '172.16.222.100'};
+for(const route of [peer, {...peer,interface:'wlan0'}, {...peer,transport:'factory-p2p-bridge'}]) {
+    const x=setup(), transport=x.start(route);
+    if(x.helper) x.helper.stdout.emit('data',Buffer.from('{"ready":true}\n'));
+    x.worker.emit('message',{kind:'video'});
+    assert(!transport.playbackGuard());
+    x.sample(false);
+    const token=transport.playbackGuard();
+    assert(token);
+    x.worker.emit('message',{kind:'input'});
+    assert(!transport.resumeAfterSwitch(token));
+    const beforeMute=transport.playbackGuard();
+    x.sample(true); x.sample(false);
+    assert(!transport.resumeAfterSwitch(beforeMute));
+    const fresh=transport.playbackGuard();
+    assert(transport.resumeAfterSwitch(fresh));
+    assert.equal(x.worker.sent,'resumeAfterSwitch');
+    assert(!transport.resumeAfterSwitch(fresh));
+    x.worker.emit('exit',0,null);
+}
 const active = setup(); active.start(peer); assert.equal(active.forks, 0);
 active.helper.stdout.emit('data', Buffer.from('{"ready":true}\n'));
 assert.equal(active.forks, 1);

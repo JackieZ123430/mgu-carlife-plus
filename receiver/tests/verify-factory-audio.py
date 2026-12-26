@@ -17,7 +17,7 @@ static uint64_t fake_ms = 100;
 static uint64_t route_clock_ms(void) { return fake_ms; }
 typedef void *(*video_instance_fn)(void);
 static int wireless_active, wireless_requested, native_ready;
-static uint64_t audio_packets, audio_forwarded;
+static uint64_t music_forwarded, audio_packets, audio_forwarded;
 static bool music_initialized, music_announced, music_route_owned, music_paused;
 static unsigned music_last_control;
 static const char *music_last_drop = "none";
@@ -374,7 +374,7 @@ int main(void)
     assert(voice_begun == 3 && voice_frames == 1 && voice_ended == 1 && voice_interrupted == 2);
     assert(nav_ended == 1 && disconnected == 1);
     assert(!frame(0x50002, format, 3));
-    assert(audio_packets == 9 && audio_forwarded == 4);
+    assert(audio_packets == 9 && audio_forwarded == 4 && music_forwarded == 2);
     verify_music_route_recovery();
     verify_new_init_after_deferred_pause();
     verify_focus_across_music_restart();

@@ -28,6 +28,7 @@ function fixture() {
             async callMethod(method,args) {
                 assert(config[key].methods[method]);
                 f.calls.push([instance,method,args.id]); menu.selectedEntryId = args.id;
+                if (f.onSwitch) f.onSwitch();
             }
         };
     };
@@ -80,6 +81,39 @@ function fixture() {
         for (const position of [1000,3000,5000]) await x.tick({position});
         assert.equal(x.calls.length,name==='收音机'?0:1);
     }
+    const late = videoCase();
+    late.now=65000; late.entry.enabled=false;
+    for(const position of [0,2,4]) await late.tick({position});
+    late.entry.enabled=true;
+    await late.tick({position:6});
+    assert.equal(late.calls.length,1,'BT menu appeared one poll late');
+    const initial = videoCase();
+    initial.menu.selectedEntryId='75';
+    await initial.tick({position:0});
+    initial.menu.selectedEntryId='71';
+    await initial.tick({position:2}); await initial.tick({position:4});
+    assert.equal(initial.calls.length,1,'CarLife becomes the initial source after first play');
+    const cases = ['pause','stillPlaying','muted','disconnect','changed','manualPause','newDevice'];
+    const switches = cases.map(mode => {
+        const x=videoCase();
+        x.session.advances=2;
+        x.session.lastPosition=1;
+        x.state='PLAYER_STATE_PLAY';
+        x.resumes=0;
+        x.session.transport={playbackGuard:()=>mode==='muted'?0:1,resumeAfterSwitch:()=>++x.resumes};
+        x.onSwitch=()=>{
+            if(mode!=='stillPlaying') x.state='PLAYER_STATE_PAUSE';
+            if(mode==='disconnect') x.current=null;
+            if(mode==='changed') x.menu.selectedEntryId='75';
+            if(mode==='manualPause') x.session.paused=true;
+            if(mode==='newDevice') x.devices=[];
+        };
+        return x;
+    });
+    await Promise.all(switches.map(x=>x.tick({position:3})));
+    await assert.rejects(switches[0].manual(),/BT_SOURCE_UNAVAILABLE/);
+    await new Promise(resolve=>setTimeout(resolve,650));
+    assert.deepStrictEqual(switches.map(x=>x.resumes),[1,0,0,0,0,0,0]);
     const pcm=fixture();await pcm.tick({nativeMusic:true});await pcm.tick();assert(!pcm.calls.length);
     const paused=fixture();await paused.tick({paused:true});assert(!paused.calls.length);
     const choice=fixture();choice.state='PLAYER_STATE_UNKNOWN';await choice.tick();
@@ -95,5 +129,5 @@ function fixture() {
     const ambiguous=fixture();ambiguous.devices.push(ambiguous.phone);
     await assert.rejects(ambiguous.manual(),/BT_SOURCE_UNAVAILABLE/);
     assert(!ambiguous.calls.length);
-    console.log('PASS: BT alias, stale PCM, delayed play, paused and stationary progress, dynamic front BT source, single switch, manual fallback, active PCM, source changes and cancellation');
+    console.log('PASS: guarded resume, delayed BT menu, source handoff, BT alias, stale PCM, delayed play, paused and stationary progress, dynamic front BT source, single switch, manual fallback, active PCM, source changes and cancellation');
 })().catch(e=>{console.error(e);process.exitCode=1;});

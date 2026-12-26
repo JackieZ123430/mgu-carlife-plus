@@ -20,7 +20,7 @@ function createTransition(onChange) {
     };
 }
 
-function monitor(onChange, log) {
+function monitor(onChange, log, sample = () => {}) {
     const update = createTransition(onChange);
     let proxy;
     let closed = false;
@@ -31,9 +31,9 @@ function monitor(onChange, log) {
         pending = true;
         try {
             const answer = await proxy.callMethod('getListMainSinks', {}, 1200);
-            if (!closed) update(answer);
+            if (!closed) { sample(mainMute(answer)); update(answer); }
         } catch (_) {
-            if (!closed) update(null);
+            if (!closed) { sample(null); update(null); }
         } finally { pending = false; }
     }
     let attempt = 0;

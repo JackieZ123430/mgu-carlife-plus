@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-> **0.4.13 预发布 · 音频修复与多版本适配** · [更新说明](docs/releases/0.4.13.md)。[vivo 车主](https://github.com/JackieZ123430/mgu-carlife-plus/issues/1)已反馈 0.4.12 自动回连成功。新增 ID8 界面和跨版本检测，03/22 与 ID8 尚待实机验证。
+> **0.4.14 · 蓝牙音频** · [更新说明](docs/releases/0.4.14.md)。03/22 G20 车主已反馈 0.4.13 能自动连接。连接后仍无声时，在已连接页面点「切换到手机蓝牙音频」。
 
 ## 连接方法
 
@@ -77,7 +77,7 @@
 
 ### USB 安装与卸载
 
-解压 Release 的 `mgu-carlife-plus-0.4.13-usb.zip` 到 U 盘根目录，保留 `mgu-repo/mgu-carlife-plus/`。目录同时包含应用、接收器和依赖关系；离线使用时，MGU Store 的标准依赖需已安装。
+解压 Release 的 `mgu-carlife-plus-0.4.14-usb.zip` 到 U 盘根目录，保留 `mgu-repo/mgu-carlife-plus/`。目录同时包含应用、接收器和依赖关系；离线使用时，MGU Store 的标准依赖需已安装。
 
 在商店卸载应用；不再使用时再卸载「CarLife 无线接收器」，自动恢复安装前的服务配置，见 [卸载与恢复](docs/receiver.md#卸载与恢复)。
 

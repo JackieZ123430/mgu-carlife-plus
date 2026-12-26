@@ -277,6 +277,7 @@ async function run() {
                 return client;
             })();
             proxies.set(name, pending);
+            pending.catch(() => { if (proxies.get(name) === pending) proxies.delete(name); });
         }
         return proxies.get(name);
     }
@@ -309,7 +310,21 @@ async function run() {
         // Allow the factory HMI to settle after a cold boot.
         await wait(12000);
         let automatic;
+        const media = require('./carlife-media-source').create({
+            proxy, log, current: () => wireless.mediaSession(),
+            peer: address => new Promise(resolve => {
+                execFile('/var/opt/mgu-python/current/bin/python3',
+                    [path.join(packageFiles, 'p18_bluetooth.py'), '--media-peer', address],
+                    {timeout: 4000, maxBuffer: 2048}, (error, stdout) => {
+                        try { resolve(error ? null : JSON.parse(stdout)); }
+                        catch (_) { resolve(null); }
+                    });
+            }),
+            devices: async () => (await proxy('de.bmw.infotainment.devicemanager.devicepresentation.DevicePresentation', '1'))
+                .getValue('deviceList', 1400)
+        });
         const wireless = makeWireless({
+            onMediaState: media.observe,
             startTransport: (peer, hooks) => startTransport(peer, hooks, log),
             onError: log,
             onDesktop: async () => {
@@ -360,6 +375,7 @@ async function run() {
         });
         cleanup.push(() => automatic.close());
         const panelBackend = Object.assign({}, backend, {
+            bluetoothAudio: media.manual,
             automatic,
             connect: (mode, id) => mode === 'wireless' ? automatic.connectManually(id) : backend.connect(mode, id),
             disconnect(mode) {

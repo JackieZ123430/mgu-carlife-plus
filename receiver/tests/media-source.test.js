@@ -1,0 +1,70 @@
+'use strict';
+const assert = require('assert');
+const {create} = require('../src/carlife-media-source');
+const config = require('../platform/native-menu-config.json').configs;
+const idle = () => new Promise(resolve => setImmediate(resolve));
+
+function fixture() {
+    const phone = {uniqueID:9, friendlyName:'vivo X500 Pro Max', connectedTechnologies:['BT'],active:['BT_AUDIO']};
+    const entry = {iconKind:'BLUETOOTH', id:'89912345678912123',name:phone.friendlyName,enabled:true};
+    const menu = {sink:'FRONT', selectedEntryId:'71', menuEntries:[
+        {id:'71', iconKind:'USB', enabled:true}, {id:'75',iconKind:'MIRACAST',enabled:true}, entry
+    ]};
+    const session = {since:0, name:'vivo V2602A'};
+    const f = {session, menu, entry, phone, devices:[phone], calls:[], now:2200, state:'PLAYER_STATE_PLAY',
+        current:session, count:0};
+    const proxy = async (key,instance) => {
+        assert(config[key].instances[instance]);
+        return {
+            async getValue(field) {
+                assert(config[key].fields[field]);
+                if (field==='menu') {
+                    if (++f.count===2 && f.onRead) f.onRead();
+                    return menu;
+                }
+                if (field==='playerState') return instance==='ExternalDeviceBtB' ? f.state : 'PLAYER_STATE_UNKNOWN';
+                return {deviceId:9, name:'vivo X500 Pro Max'};
+            },
+            async callMethod(method,args) {
+                assert(config[key].methods[method]);
+                f.calls.push([instance,method,args.id]); menu.selectedEntryId = args.id;
+            }
+        };
+    };
+    const media = create({proxy,peer:async()=>f.peer,devices:async()=>f.devices,current:()=>f.current,now:()=>f.now,log:()=>{}});
+    f.tick=async(data={})=>{media.observe(session,data);await idle();};
+    f.manual=media.manual;
+    return f;
+}
+
+(async()=>{
+    const f=fixture();
+    await f.tick(); await f.tick();
+    assert.deepStrictEqual(f.calls,[['HMI_CID','selectMenuEntry',f.entry.id]]);
+    for(const change of [
+        x=>x.menu.sink='FOND_LEFT', x=>x.menu.selectedEntryId=x.entry.id,
+        x=>x.entry.enabled=false, x=>x.entry.name='another phone',
+        x=>x.devices.push(x.phone), x=>x.menu.menuEntries.push(x.entry),
+        x=>x.phone.active.push('CARPLAY'), x=>x.now=45000, x=>x.now=100,
+        x=>x.onRead=()=>{x.current=null;}, x=>x.onRead=()=>{x.menu.selectedEntryId='88';},
+        x=>x.onRead=()=>{x.entry.enabled=false;}, x=>x.state='PLAYER_STATE_PAUSE'
+    ]) {
+        const x=fixture(); change(x); await x.tick(); assert.equal(x.calls.length,0,String(change));
+    }
+    const pcm=fixture();await pcm.tick({nativeMusic:true});await pcm.tick();assert(!pcm.calls.length);
+    const paused=fixture();await paused.tick({paused:true});assert(!paused.calls.length);
+    const choice=fixture();choice.state='PLAYER_STATE_UNKNOWN';await choice.tick();
+    choice.menu.selectedEntryId='70';choice.state='PLAYER_STATE_PLAY';await choice.tick();assert(!choice.calls.length);
+    const focus=fixture();focus.session.name=focus.phone.friendlyName;focus.state='PLAYER_STATE_UNKNOWN';await focus.tick({focus:true});
+    assert(!focus.calls.length);await focus.tick({focus:true});assert.equal(focus.calls.length,1);
+    const other=fixture();other.session.name='Samsung';other.state='PLAYER_STATE_UNKNOWN';
+    await other.tick({focus:true});await other.tick({focus:true});assert(!other.calls.length);
+    const linked=fixture();linked.session.bluetoothAddress='02:00:00:00:01:01';
+    linked.peer={connected:true,names:['other phone']};await linked.tick();assert(!linked.calls.length);
+    const manual=fixture();manual.state='PLAYER_STATE_UNKNOWN';await manual.tick();await manual.manual();
+    assert.equal(manual.calls.length,1);
+    const ambiguous=fixture();ambiguous.devices.push(ambiguous.phone);
+    await assert.rejects(ambiguous.manual(),/BT_SOURCE_UNAVAILABLE/);
+    assert(!ambiguous.calls.length);
+    console.log('PASS: dynamic front BT source, single switch, manual fallback, active PCM, source changes and cancellation');
+})().catch(e=>{console.error(e);process.exitCode=1;});

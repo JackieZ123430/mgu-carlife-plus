@@ -8,6 +8,7 @@ function fixture(state) {
     const backend = {async status() {return {wireless: state};}, async connect() {},
         async disconnect() {calls.push('disconnect'); Object.assign(state,
             {state: 'searching', canDisconnect: false, canConnect: false, phones: []});},
+        async bluetoothAudio(){calls.push('bluetoothAudio');},
         async openFactory() {calls.push('projection');}};
     const selector = createSelector({render: value => frames.push(value), async dismiss() {
         calls.push('dismiss'); selector.leave();
@@ -23,6 +24,9 @@ function fixture(state) {
     }
     for (const phase of ['connected','connecting']) {
         const test = fixture({state:phase,canDisconnect:true});await test.selector.openWireless();
+        const audio=test.last().rows.find(x=>x.label==='切换到手机蓝牙音频');
+        assert.equal(!!audio,phase==='connected');
+        if(audio){await audio.run();assert.equal(test.calls.pop(),'bluetoothAudio');}
         assert(test.last().rows.some(x=>x.label===(phase==='connected'?'断开连接':cancelText)));
         await test.last().rows.find(x=>x.kind==='cancel').run();
         assert.deepEqual(test.calls,['disconnect']);assert.equal(test.last().phase,'searching');test.selector.leave();

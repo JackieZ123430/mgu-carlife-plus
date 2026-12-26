@@ -1265,6 +1265,294 @@
           }
         }
       }
+    },
+    "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
+      "name": "HmiMediaState",
+      "serviceId": 45181,
+      "version": {
+        "major": 1,
+        "minor": 0
+      },
+      "instances": {
+        "HMI_CID": 1
+      },
+      "methods": {
+        "selectMenuEntry": {
+          "id": 9,
+          "schema": {
+            "t": "Struct",
+            "e": [
+              {
+                "n": "id",
+                "t": "Int64"
+              }
+            ]
+          },
+          "retSchema": {},
+          "reliable": true
+        }
+      },
+      "fields": {
+        "menu": {
+          "schema": {
+            "t": "Struct",
+            "e": [
+              {
+                "n": "sink",
+                "t": "Enum",
+                "w": 1,
+                "e": {
+                  "FOND_LEFT": 1,
+                  "FOND_RIGHT": 2,
+                  "FRONT": 0
+                }
+              },
+              {
+                "n": "menuEntries",
+                "t": "ArrayD",
+                "nl": 0,
+                "xl": 32,
+                "e": {
+                  "t": "Struct",
+                  "e": [
+                    {
+                      "n": "id",
+                      "t": "Int64"
+                    },
+                    {
+                      "n": "name",
+                      "t": "Utf16D",
+                      "bo": true
+                    },
+                    {
+                      "n": "sid",
+                      "t": "Utf16D",
+                      "bo": true
+                    },
+                    {
+                      "n": "iconKind",
+                      "t": "Enum",
+                      "w": 1,
+                      "e": {
+                        "AM": 6,
+                        "BLUETOOTH": 14,
+                        "CARPLAY": 16,
+                        "DISC": 17,
+                        "FM": 5,
+                        "HDMI_MHL": 18,
+                        "MEDIA_OVERVIEW": 2,
+                        "MIRACAST": 15,
+                        "MUSIC_COLLECTION": 11,
+                        "NO_ICON": 1,
+                        "ONLINE_ENTERTAINMENT": 10,
+                        "PRESETS": 3,
+                        "RADIO": 8,
+                        "SDARS": 4,
+                        "SMARTPHONE": 13,
+                        "TRF": 7,
+                        "TV": 9,
+                        "UNDEFINED": 0,
+                        "USB": 12
+                      }
+                    },
+                    {
+                      "n": "enabled",
+                      "t": "Bool"
+                    },
+                    {
+                      "n": "subentries",
+                      "t": "ArrayD",
+                      "nl": 0,
+                      "xl": 8,
+                      "e": {
+                        "t": "Struct",
+                        "e": [
+                          {
+                            "n": "id",
+                            "t": "Int64"
+                          },
+                          {
+                            "n": "name",
+                            "t": "Utf16D",
+                            "bo": true
+                          },
+                          {
+                            "n": "sid",
+                            "t": "Utf16D",
+                            "bo": true
+                          },
+                          {
+                            "n": "iconKind",
+                            "t": "Enum",
+                            "w": 1,
+                            "e": {
+                              "ALBUM": 4,
+                              "ARTIST": 3,
+                              "DIRECTORY": 6,
+                              "MEDIA_BROWSER": 7,
+                              "NO_ICON": 1,
+                              "SEARCH": 2,
+                              "TITLES": 5,
+                              "UNDEFINED": 0
+                            }
+                          },
+                          {
+                            "n": "enabled",
+                            "t": "Bool"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "n": "selectedEntryId",
+                "t": "Int64"
+              }
+            ]
+          },
+          "getter": {
+            "id": 6,
+            "reliable": true
+          },
+          "event": {
+            "id": 32774,
+            "groups": [
+              1
+            ],
+            "reliable": true
+          }
+        }
+      },
+      "events": {},
+      "eventGroups": {
+        "fields": {
+          "32774": [
+            1
+          ]
+        },
+        "events": {}
+      }
+    },
+    "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
+      "name": "MediaPlayer",
+      "serviceId": 45122,
+      "version": {
+        "major": 2,
+        "minor": 0
+      },
+      "instances": {
+        "ExternalDeviceBtA": 4,
+        "ExternalDeviceBtB": 5
+      },
+      "methods": {},
+      "fields": {
+        "playerState": {
+          "schema": {
+            "t": "Enum",
+            "w": 1,
+            "e": {
+              "PLAYER_STATE_FAST_BACKWARD": 5,
+              "PLAYER_STATE_FAST_FORWARD": 4,
+              "PLAYER_STATE_PAUSE": 3,
+              "PLAYER_STATE_PLAY": 1,
+              "PLAYER_STATE_STOP": 2,
+              "PLAYER_STATE_UNKNOWN": 0
+            }
+          },
+          "getter": {
+            "id": 1,
+            "reliable": true
+          },
+          "event": {
+            "id": 32769,
+            "groups": [
+              1
+            ],
+            "reliable": true
+          }
+        },
+        "deviceInfo": {
+          "schema": {
+            "t": "Struct",
+            "e": [
+              {
+                "n": "id",
+                "t": "ByteBuffer"
+              },
+              {
+                "n": "deviceId",
+                "t": "UInt16"
+              },
+              {
+                "n": "sourceId",
+                "t": "UInt16"
+              },
+              {
+                "n": "name",
+                "t": "Utf16D",
+                "bo": true
+              },
+              {
+                "n": "type",
+                "t": "Enum",
+                "w": 1,
+                "e": {
+                  "AAP": 19,
+                  "BD_AUDIO": 12,
+                  "BD_VIDEO": 11,
+                  "BT_AVRCP": 6,
+                  "BT_IAP": 5,
+                  "CARLIFE": 18,
+                  "CARPLAY": 17,
+                  "CD_DA": 7,
+                  "CD_ROM": 8,
+                  "DVD_ROM": 10,
+                  "DVD_VIDEO": 9,
+                  "HDMI": 13,
+                  "IBA": 16,
+                  "INT_MASS_STORAGE": 1,
+                  "MIRACAST": 14,
+                  "OAP": 20,
+                  "OE": 15,
+                  "UNKNOWN": 0,
+                  "USB_IAP": 4,
+                  "USB_MASS_STORAGE": 2,
+                  "USB_MTP": 3
+                }
+              },
+              {
+                "n": "status",
+                "t": "UInt16"
+              }
+            ]
+          },
+          "getter": {
+            "id": 19,
+            "reliable": true
+          },
+          "event": {
+            "id": 32787,
+            "groups": [
+              1
+            ],
+            "reliable": true
+          }
+        }
+      },
+      "events": {},
+      "eventGroups": {
+        "fields": {
+          "32769": [
+            1
+          ],
+          "32787": [
+            1
+          ]
+        },
+        "events": {}
+      }
     }
   }
 }

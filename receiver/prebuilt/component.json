@@ -1,7 +1,7 @@
 {
   "id": "jackiez-carlife-receiver",
   "kind": "tool",
-  "version": "0.4.13",
+  "version": "0.4.14",
   "title": "CarLife 无线接收器",
   "description": "MGU 原厂 CarLife 无线接收、音频与仪表接口",
   "mguHmi": [
@@ -27,12 +27,12 @@
     {
       "path": "payload-manifest.json",
       "mode": "0644",
-      "sha256": "cb243624871efcaa9a183b70ef4f7acf574e689d466b3649c7557009369738a8"
+      "sha256": "5ac371f8b5acffd401908d95d3450bedf4cf017384566a96908412d7e9f21250"
     },
     {
       "path": "payload/app-socket.js",
       "mode": "0644",
-      "sha256": "aeff20cad74f699a84b5b1ed0d57e02719840f7a5072636fac9de5b4c41c6143"
+      "sha256": "957171e29e9545149d012f427d3bb2eb9d85566f6d51f843096793a6d7f348e0"
     },
     {
       "path": "payload/carlife-audio-command.json",
@@ -70,6 +70,11 @@
       "sha256": "86dd5c3cb3031e9aca5369327d1b15a3f2377007bc86ff3b60d7a9deee483da0"
     },
     {
+      "path": "payload/carlife-media-source.js",
+      "mode": "0644",
+      "sha256": "f5b6a9e79036ab6922a4e8e56ee33159e4e3cd4f71715159f8ebd705a5918095"
+    },
+    {
       "path": "payload/carlife-mute-monitor.js",
       "mode": "0644",
       "sha256": "83fc3a3eea5b7d1091477618064c3b15d2c2d7e8403e6889f2b9eb2f59a5b6a7"
@@ -87,7 +92,7 @@
     {
       "path": "payload/carlife-wireless.js",
       "mode": "0644",
-      "sha256": "ee128f86a14e77f79833d259c118b95046da18116aa8ffdedecf46c7e2ae61bc"
+      "sha256": "2c44a4f30485a31c1890ae85a0a69e443619171f161f7be65e0f009f39ff8fd2"
     },
     {
       "path": "payload/carlife_wpa_dbus.py",
@@ -102,12 +107,12 @@
     {
       "path": "payload/native-menu-config.json",
       "mode": "0644",
-      "sha256": "f4a9bff9b8f1361a438189023f4534ade08360d895211bde777dabe04af4c200"
+      "sha256": "c1a0b32cd90807a5469e1a67b37d379ec158223ff904587fc5103394fa481e3f"
     },
     {
       "path": "payload/native-menu-runtime.js",
       "mode": "0644",
-      "sha256": "d578004f1e1f0e5d1e56b77f4a67302a26d488a82267d7ff94adecaaa029c66a"
+      "sha256": "352a6879ddb327b6842d33467042c2036ba427b8d47a5f4d8513e1ba02d2722e"
     },
     {
       "path": "payload/p18-build-inputs.json",
@@ -117,7 +122,7 @@
     {
       "path": "payload/p18_bluetooth.py",
       "mode": "0644",
-      "sha256": "19f8e253af03e74525567ddec26c4a6683688e51a1b334fb843883d3357c90ad"
+      "sha256": "55fd0ad540afa6a78cf8f9236c7b4170c8ca9168cfec1a3a8b88ae077c5a2bda"
     },
     {
       "path": "payload/sdk-donors.json",
@@ -127,7 +132,7 @@
     {
       "path": "payload/wireless-worker.js",
       "mode": "0644",
-      "sha256": "1d97b2142e2cb4bde319f5db6142308b8983ff40e7e5386befc0567cf95922f3"
+      "sha256": "ca159b06670e0303eff9ed58780ecfc971441046775c455393d855988c082308"
     }
   ],
   "units": [],

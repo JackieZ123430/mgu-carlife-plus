@@ -54,6 +54,7 @@ async function startAppSocket(backend, wakeWifi, log) {
             case 'disconnect': return backend.disconnect('wireless');
             case 'automatic': return backend.automatic.toggle();
             case 'pair': return backend.pairBMW();
+            case 'bluetoothAudio': return backend.bluetoothAudio();
             case 'show': return backend.openFactory();
             default: throw Error('Unknown CarLife application command');
         }

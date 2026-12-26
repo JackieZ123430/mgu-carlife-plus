@@ -242,6 +242,9 @@ function create(options = {}) {
                     if (stage === 'video encoder initialized') session.message = '手机视频已准备，正在启动投屏';
                     if (stage === 'video start requested') session.message = '已请求手机画面，正在等待首帧';
                 },
+                mediaState: data => {
+                    if (active === session && session.received && options.onMediaState) options.onMediaState(session, data);
+                },
                 error: code => { if (active === session) session.lastError = code; },
                 video: () => {
                     if (active !== session || session.received) return;
@@ -254,6 +257,7 @@ function create(options = {}) {
                         Promise.resolve().then(() => request.onFirstFrame(() => active === session, session.bluetoothAddress, confirmed))
                             .catch(error => { if (options.onError) options.onError(error); });
                     }
+                    session.since = Date.now();
                     session.received = true;
                     clearTimeout(session.launchTimer);
                 },
@@ -493,7 +497,8 @@ function create(options = {}) {
         if (active) finish(active, false);
     }
 
-    return {status, connect, connectDirect, disconnect, identityFor, findRemembered, setMusicMuted, connectKnown(peer) {
+    function mediaSession() { return active && active.received ? active : null; }
+    return {mediaSession, status, connect, connectDirect, disconnect, identityFor, findRemembered, setMusicMuted, connectKnown(peer) {
         if (closed || active || !options.beforeTransport) throw Error('WIRELESS_NOT_READY');
         const validated = endpoint(peer.address, peer.interface);
         if (peer.local !== validated.local) throw Error('PHONE_ROUTE_CHANGED');

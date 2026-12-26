@@ -45,6 +45,7 @@ function createAppBackend() {
         connect: (_, id) => request('connect', id),
         disconnect: () => request('disconnect'),
         pairBMW: () => request('pair'),
+        bluetoothAudio: () => request('bluetoothAudio'),
         openFactory: () => request('show')
     };
 }

@@ -33,6 +33,7 @@ jobs:
           node receiver/tests/session.test.js
           node receiver/tests/mute-monitor.test.js
           node receiver/tests/audio-pressure.test.js
+          node receiver/tests/media-source.test.js
 
       - name: Check Store manifest and branch-build output versions
         run: python3 tools/check-store-build.py

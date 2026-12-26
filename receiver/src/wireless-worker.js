@@ -39,6 +39,7 @@ function startWorker(peer, hooks, logger) {
             logger('Wireless transport error: ' + message.code);
             if (hooks.error) hooks.error(message.code);
         }
+        if (message.kind === 'mediaState' && hooks.mediaState) hooks.mediaState(message);
         if (message.kind === 'statistics') {
             logger('Wireless native frames: ' + message.accepted + ' accepted, ' +
                 message.dropped + ' dropped, ' + message.packets + ' submitted');
@@ -165,6 +166,9 @@ function runWorker(local, address, interfaceName, transport, pairedBluetoothAddr
                 reportAudio(audio);
             }
             if (stats.accepted > 0) {
+                // Incoming PCM alone does not prove that the factory music route opened.
+                send({kind: 'mediaState', nativeMusic: audio.music.packets > 0 && stats.musicRouteState === 4,
+                    focus: stats.musicFocusRequested === true, paused: stats.musicPaused === true});
                 if (rejectedSince !== null) send({kind: 'video'});
                 rejectedSince = null;
             } else if (stats.dropped > 0 && rejectedSince !== null) {

@@ -260,6 +260,8 @@ function createSelector(view, backend, refreshMs = 1500) {
 
             if (wireless.state === 'connected') {
 
+                if (backend.bluetoothAudio) rows.unshift({label: '切换到手机蓝牙音频',
+                    run: () => runWireless(session, () => backend.bluetoothAudio())});
                 rows.unshift({label: '返回 CarLife 画面', run: async () => {
 
                     await session.back();

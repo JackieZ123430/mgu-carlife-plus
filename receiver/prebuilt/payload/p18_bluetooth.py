@@ -164,6 +164,7 @@ def main():
     mode.add_argument('--connect-carlife', action='store_true',
                       help='request the exact CarLife+ service for this paired phone on an idle test bench')
     mode.add_argument('--select', action='store_true', help='select an eligible phone from the factory pairing list')
+    mode.add_argument('--media-peer', action='store_true', help='read the paired media peer for this session')
     mode.add_argument('--is-paired', action='store_true', help='check one classic address in the factory pairing list')
     parser.add_argument('--wake-adapter', action='store_true', help='wake the factory adapter before the initial selection')
     args = parser.parse_args()
@@ -177,6 +178,17 @@ def main():
             print(json.dumps({'phone': select_paired_phone(args.phone), 'adapterWoke': woke}))
         except RuntimeError as error:
             parser.exit(1, str(error) + '\n')
+        return
+    if args.media_peer:
+        node = 'dev_' + args.phone.upper().replace(':', '_')
+        connected = all(device_attribute(busctl, node, key) == ['b', 'true'] for key in ('Paired', 'Connected'))
+        names = []
+        if connected:
+            for attr in ('Name', 'Alias'):
+                reply = device_attribute(busctl, node, attr)
+                if len(reply) == 2 and reply[0] == 's':
+                    names.append(reply[1])
+        print(json.dumps({'connected': connected, 'names': names}))
         return
     if args.is_paired:
         node = 'dev_' + args.phone.upper().replace(':', '_')

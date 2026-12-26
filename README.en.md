@@ -2,7 +2,7 @@
 
 [简体中文](README.md)
 
-> **0.4.13 prerelease · Audio and MGU compatibility** · [Release notes](docs/releases/0.4.13.md). The vivo reporter confirmed reconnection on 0.4.12. Separate ID7 and ID8 layouts are included. The reported 03/22 unit and ID8 still need field testing.
+> **0.4.14 · Bluetooth audio** · [Release notes](docs/releases/0.4.14.md). The 03/22 G20 owner confirmed automatic connection on 0.4.13. A manual Bluetooth audio action is now available on the connected screen.
 
 ## Connect your phone
 
@@ -74,7 +74,7 @@ The catalog and application are on the [Releases page](https://github.com/Jackie
 
 ### Install or remove using USB
 
-Extract `mgu-carlife-plus-0.4.13-usb.zip` at the USB root, preserving `mgu-repo/mgu-carlife-plus/`. The catalog includes both receiver and app packages. Standard Store dependencies must already be installed for offline use. Remove the app through the Store; remove the receiver tool when no longer needed to restore its prior service configuration.
+Extract `mgu-carlife-plus-0.4.14-usb.zip` at the USB root, preserving `mgu-repo/mgu-carlife-plus/`. The catalog includes both receiver and app packages. Standard Store dependencies must already be installed for offline use. Remove the app through the Store; remove the receiver tool when no longer needed to restore its prior service configuration.
 
 ## Build from source
 

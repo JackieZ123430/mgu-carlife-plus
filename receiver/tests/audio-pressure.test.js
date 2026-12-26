@@ -12,9 +12,12 @@ bridge.write = data => { writes.push(Buffer.from(data)); return !bridge.writable
 let video, audio, paused = 0, resumed = 0;
 const channel = {pause() { paused++; }, resume() { resumed++; }};
 const target = {exports:{}};
+const timers = new Map();
+let seq = 0;
 vm.runInNewContext(fs.readFileSync(require.resolve('../src/carlife-wireless'), 'utf8'), {
     module:target, Buffer, process:{hrtime:process.hrtime, stderr:{write(){}}},
-    setInterval, clearInterval, clearTimeout, setTimeout,
+    setInterval, clearInterval, clearTimeout(id){timers.delete(id);},
+    setTimeout(fn,ms){timers.set(++seq,{fn,ms});return seq;},
     require(name) {
         if (name === 'net') return {isIPv4:require('net').isIPv4, createConnection:()=>bridge};
         if (name === 'os') return {networkInterfaces:()=>({wlan0:[{family:'IPv4',address:'192.0.2.1',netmask:'255.255.255.0'}]})};
@@ -32,6 +35,26 @@ try {
     w.connectKnown({local:'192.0.2.1',address:'192.0.2.2',interface:'wlan0'});
     reply({listenerCaptured:true,handlerCaptured:true,audioBridge:1});
     reply({audioBridge:1,nativeReady:true,active:true});
+    const init = Buffer.from('0000bb800000000200000010','hex');
+    const prompt = service => audio(service, service === 0x40001 ? init :
+        service === 0x40003 ? Buffer.alloc(3840) : Buffer.alloc(0), 1, service === 0x40003);
+    const tags = () => writes.filter((_,i)=>i%2).map(data=>data.readUInt32BE(0));
+    prompt(0x40001);
+    assert.deepStrictEqual(tags(),[],'TTS Init alone must not take volume focus');
+    prompt(0x40003);
+    assert.strictEqual(timers.size,1);
+    const timeout = Array.from(timers.values())[0];
+    assert(timeout.ms>=1500);
+    timeout.fn();
+    assert.deepStrictEqual(tags(),[0x40001,0x40003,0x40002]);
+    prompt(0x40003);
+    prompt(0x40002);
+    assert.deepStrictEqual(tags().slice(-3),[0x40001,0x40003,0x40002]);
+    assert.strictEqual(timers.size,0);
+    prompt(0x40001);
+    prompt(0x40002);
+    assert.strictEqual(timers.size,0);
+    console.log('PASS: navigation audio timeout, late PCM and normal End');
     bridge.writableLength = 300*1024;
     video(Buffer.alloc(256), 0, channel);
     video(Buffer.alloc(256), 1, channel);

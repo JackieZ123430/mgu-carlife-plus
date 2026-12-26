@@ -5,9 +5,15 @@ const managerInterface = 'de.bmw.infotainment.a4a.baiducarlife.carlifehmi.BaiduC
 const includes = (value, item) => Array.isArray(value) && value.indexOf(item) >= 0;
 const otherProjections = ['CARPLAY', 'ANDROID_AUTO', 'MIRACAST'];
 
+function hasUsbCarLife(list) {
+    return Array.isArray(list) && list.some(row =>
+        row.present !== false && includes(row.connectedTechnologies, 'USB') &&
+        [row.active, row.configured, row.capabilities].some(roles => includes(roles, 'CARLIFE')));
+}
+
 function anotherProjectionUsesDisplay(deviceList, allowIdleUsb = false) {
     const usbRoles = otherProjections.concat('CARLIFE');
-    return !Array.isArray(deviceList) || deviceList.some(row =>
+    return !Array.isArray(deviceList) || hasUsbCarLife(deviceList) || deviceList.some(row =>
         otherProjections.some(role => includes(row.active, role)) ||
         (row.present && includes(row.connectedTechnologies, 'USB') && usbRoles.some(role =>
             includes(row.active, role) ||
@@ -138,6 +144,11 @@ function create(signals, wireless) {
             if (proxy && proxy.shutdown) Promise.resolve(proxy.shutdown()).catch(() => {});
         }
     }
+    async function usbPending() {
+        await ready();
+        return hasUsbCarLife(await device.getValue('deviceList', 1500));
+    }
+
     async function canStartDirect() {
         await ready();
         const [list, active, view] = await Promise.all([
@@ -147,7 +158,7 @@ function create(signals, wireless) {
             !anotherProjectionUsesDisplay(list, true);
     }
 
-    return {status, connect, disconnect, openFactory, pairBMW, showAutomatically, canStartDirect, close};
+    return {usbPending, status, connect, disconnect, openFactory, pairBMW, showAutomatically, canStartDirect, close};
 }
 
 module.exports = {create};

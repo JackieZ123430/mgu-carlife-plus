@@ -62,7 +62,24 @@ async function fixture(useDirect = true, options = {}) {
 }
 
 (async () => {
-    let t = await fixture();
+    let t = await fixture(true,{usbPending:async()=>true});
+    t.direct.wait = new Promise(resolve => {t.direct.release=resolve;});
+    const usbNegotiation = t.auto.tick();
+    await flush();
+    assert.strictEqual(t.attempts.length,1);
+    await t.auto.tick();
+    assert(!t.attempts[0].allowed());
+    await usbNegotiation;
+    t.announce('192.0.2.2');
+    t.wireless.connect('1',{automatic:true});
+    await t.auto.tick();
+    assert.strictEqual((await t.wireless.status()).state,'available');
+    t.wireless.connect('1',{automatic:true});
+    t.sessions[1].hooks.video();
+    await t.auto.tick();
+    assert.strictEqual((await t.wireless.status()).state,'connected');
+    t.close();
+    t = await fixture();
     t.announce('192.0.2.2');
     await t.auto.connectManually('1');
     assert(!fs.existsSync(file));
@@ -173,6 +190,15 @@ async function fixture(useDirect = true, options = {}) {
         callMethod: async key => { assert.strictEqual(key, 'requestProjectedUi'); ++visible; }
     }}, {status: async () => ({state:'available'}), connect: () => { ++connects; }});
     const request = {automatic:true, allowed:() => true};
+    const usb = {present:true,connectedTechnologies:['USB'],capabilities:['CARLIFE'],active:[]};
+    records.push(usb);
+    assert.strictEqual(await api.canStartDirect(), false, 'USB CarLife must win before its session starts');
+    await api.connect('wireless','1',request);
+    assert.strictEqual(connects,0);
+    usb.present = false;
+    assert.strictEqual(await api.canStartDirect(),true);
+    records.pop();
+    assert.strictEqual(await api.canStartDirect(),true);
     records.push({active:['CARPLAY']});
     await api.connect('wireless', '1', request);
     assert.strictEqual(connects, 0);

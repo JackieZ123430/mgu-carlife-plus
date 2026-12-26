@@ -193,6 +193,7 @@ function create(options = {}) {
         clearInterval(session.touchPoll);
         if (session.beginReject) session.beginReject(Error('WIRELESS_SESSION_CLOSED'));
         clearInterval(session.statsPoll);
+        clearTimeout(session.promptTimer);
         clearInterval(session.audioReadyPoll);
         if (session.bridge) session.bridge.destroy();
         if (session.onEnd) session.onEnd();
@@ -225,7 +226,7 @@ function create(options = {}) {
 
     function connectWorker(peer, chosen, request) {
         errorMessage = '';
-        const session = {name: chosen.name || '', received: false, onEnd: request.onEnd};
+        const session = {name: chosen.name || '', received: false, automatic: !!request.automatic, onEnd: request.onEnd};
         active = session;
         const firstFrameTimeout = Number.isInteger(options.firstFrameTimeout) && options.firstFrameTimeout > 0 ?
             options.firstFrameTimeout : 30000;
@@ -315,6 +316,13 @@ function create(options = {}) {
             if (data) return bridge.write(data);
         }
 
+        let promptFormat, promptOpen = false, promptUntil = 0;
+        function writeAudio(service, data, timestamp) {
+            const tag = Buffer.alloc(4);
+            tag.writeUInt32BE(service, 0);
+            packet(5, Buffer.concat([tag, data]), timestamp);
+        }
+
         function sendAudio(service, data, timestamp, isSample) {
             if (bridge.destroyed || active !== session) return;
             if (!audioReady) {
@@ -331,9 +339,41 @@ function create(options = {}) {
             // Video and PCM share this socket. Throttle the video producer instead
             // of discarding individual samples behind a large keyframe. The global
             // packet limit still bounds a permanently stalled bridge.
-            const tag = Buffer.alloc(4);
-            tag.writeUInt32BE(service, 0);
-            packet(5, Buffer.concat([tag, data]), timestamp);
+            // A missing TTS End leaves the volume knob on navigation. Allow
+            // buffered PCM to finish and reopen only if late speech arrives.
+            if (service === 0x40001) {
+                clearTimeout(session.promptTimer);
+                if (promptOpen) writeAudio(0x40002, Buffer.alloc(0), timestamp);
+                promptOpen = false;
+                promptFormat = Buffer.from(data);
+                promptUntil = Date.now();
+                return;
+            } else if (service === 0x40002) {
+                clearTimeout(session.promptTimer);
+                promptFormat = null;
+                if (!promptOpen) return;
+                promptOpen = false;
+            } else if (service === 0x40003 && promptFormat) {
+                if (!data.length) return;
+                if (!promptOpen) {
+                    writeAudio(0x40001, promptFormat, timestamp);
+                    promptOpen = true;
+                }
+                const bytesPerSecond = promptFormat.readUInt32BE(0) * promptFormat.readUInt32BE(4) * 2;
+                promptUntil = Math.max(Date.now(), promptUntil) + 1000 * data.length / bytesPerSecond;
+            }
+            writeAudio(service, data, timestamp);
+            if (promptOpen && service === 0x40003) {
+                clearTimeout(session.promptTimer);
+                session.promptTimer = setTimeout(() => {
+                    if (session !== active || bridge.destroyed) return;
+                    try {
+                        writeAudio(0x40002, Buffer.alloc(0), 0);
+                        promptOpen = false;
+                        if (options.onProgress) options.onProgress('Closed idle navigation audio');
+                    } catch (error) { finish(session, true, error.code || error.message); }
+                }, Math.ceil(Math.max(0, promptUntil - Date.now())) + 1800);
+            }
         }
 
         let projectionInfoReady = false;
@@ -498,7 +538,8 @@ function create(options = {}) {
     }
 
     function mediaSession() { return active && active.received ? active : null; }
-    return {mediaSession, status, connect, connectDirect, disconnect, identityFor, findRemembered, setMusicMuted, connectKnown(peer) {
+    function pendingAutomatic() { return active && active.automatic && !active.received ? active : null; }
+    return {pendingAutomatic, mediaSession, status, connect, connectDirect, disconnect, identityFor, findRemembered, setMusicMuted, connectKnown(peer) {
         if (closed || active || !options.beforeTransport) throw Error('WIRELESS_NOT_READY');
         const validated = endpoint(peer.address, peer.interface);
         if (peer.local !== validated.local) throw Error('PHONE_ROUTE_CHANGED');

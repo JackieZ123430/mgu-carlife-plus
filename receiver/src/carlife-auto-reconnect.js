@@ -59,7 +59,7 @@ function savePreference(file, identity) {
     }
 }
 
-function create({file, wireless, connect, connectDirect, pairBMW, show, log, isWifiReady, wakeWifi,
+function create({file, wireless, connect, connectDirect, pairBMW, show, log, usbPending, isWifiReady, wakeWifi,
     now = monotonicMs, wallNow = Date.now}) {
     const direct = typeof connectDirect === 'function';
     const directDisabledFile = file + '.direct-disabled';
@@ -75,6 +75,7 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, isW
     let retryAt = 0;
     let directRetryAt = 0;
     let negotiating = false;
+    let checkingUsb = false;
     let wifiWakeAt = 0;
     let wifiWakeCount = 0;
     let lastPoll;
@@ -172,6 +173,24 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, isW
 
     async function tick() {
         if (stopped || !(direct ? directEnabled : saved)) return;
+        const pending = wireless.pendingAutomatic && wireless.pendingAutomatic();
+        if (usbPending && (pending || negotiating)) {
+            if (checkingUsb) return;
+            const generation = enrollment;
+            checkingUsb = true;
+            try {
+                const usb = await usbPending();
+                if (stopped || generation !== enrollment) return;
+                if (usb) {
+                    if (pending && wireless.pendingAutomatic() === pending) wireless.disconnect();
+                    else if (negotiating && !pending && !wireless.mediaSession()) {
+                        ++enrollment;
+                        cancelNegotiation();
+                    }
+                    return;
+                }
+            } finally { checkingUsb = false; }
+        }
         if (inProgress) {
             // A Direct helper can wait up to 85 s. Yield only while idle, never
             // tear down a transport that has already started connecting.

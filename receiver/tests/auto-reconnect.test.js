@@ -61,6 +61,67 @@ async function fixture(useDirect = true, options = {}) {
         close() { auto.close(); wireless.close(); }};
 }
 
+// Use the real Bluetooth -> LAN fallback with a controlled factory pairing probe.
+// No OEM node modules, network, Bluetooth adapter or real preference file needed.
+async function testDiscoveryFallback() {
+    const runtime = fs.readFileSync(path.join(__dirname, '../src/native-menu-runtime.js'), 'utf8');
+    const prepare = runtime.slice(runtime.indexOf('function prepareDirectConnection('),
+        runtime.indexOf('async function run()'));
+    for (const mode of ['new','mismatch','pinned','ambiguous','saved','disabled','usb','paused']) {
+        const t = await fixture();
+        const phones = [];
+        const api = backend.create({proxy:async()=>({getValue:async key =>
+            key === 'sessionActive' ? false : key === 'deviceList' ? phones : ['CARLIFE']})}, t.wireless);
+        let probes=0;
+        const config = {enabled:true, control:'wlan0', frequency:0};
+        if (mode === 'pinned') config.phone = other;
+        const makeDirect = vm.runInNewContext(prepare + ';prepareDirectConnection', {
+            path, packageFiles:dir, log:()=>{}, fs:{
+                lstatSync:()=>({isFile:()=>true,uid:0,mode:0o600,size:100}),
+                readFileSync:()=>JSON.stringify(config)
+            },
+            execFile(_path, args, options, reply) {
+                ++probes;
+                setImmediate(()=>{
+                    // Discovery completes while the Bluetooth query is outstanding.
+                    t.announce('192.0.2.2',mode === 'mismatch' ? other : original);
+                    if (mode === 'ambiguous') t.announce('192.0.2.3',original);
+                    if (mode === 'paused') auto.pause();
+                    if (mode === 'usb') phones.push({present:true,connectedTechnologies:['USB'],capabilities:['CARLIFE']});
+                    reply(null,'{"phone":null}','');
+                });
+                return {kill(){}};
+            }
+        });
+        const errors=[];
+        const auto = automatic.create({file:mode==='new'?file+'.new':file,wireless:t.wireless,
+            connect:(id,request)=>api.connect('wireless',id,request),
+            connectDirect:makeDirect(api,[]),now:()=>t.clock.ms,wallNow:()=>t.clock.ms,
+            show:()=>{},log:x=>{if (x instanceof Error) errors.push(x.message);}});
+        if (mode==='disabled') auto.toggle();
+        await auto.tick();
+        assert.strictEqual(t.sessions.length, mode==='saved'?1:0, mode);
+        assert.strictEqual(probes,mode==='disabled'?0:1,mode);
+        if (mode==='disabled') auto.toggle();
+        if (mode==='new') {
+            for (const delay of [3999,1,4000,4000,4000]) {
+                t.clock.ms+=delay;
+                await auto.tick();
+            }
+            assert.strictEqual(probes,4,'slow down after three quick pairing retries');
+            assert.strictEqual(t.sessions.length,0,'unregistered LAN phone');
+        }
+        if (mode==='saved') {
+            t.arp.set('192.0.2.2',other);
+            t.sessions[0].hooks.video();
+            assert.deepStrictEqual(t.errors,['PHONE_WIFI_IDENTITY_CHANGED']);
+        }
+        assert.deepStrictEqual(errors,[],mode);
+        auto.close(); api.close(); t.close();
+    }
+    console.log('PASS: SPP missing, saved LAN fallback, unknown/pinned/ambiguous phones, USB, cancel, disable, backoff');
+}
+
 (async () => {
     let t = await fixture(true,{usbPending:async()=>true});
     t.direct.wait = new Promise(resolve => {t.direct.release=resolve;});
@@ -89,6 +150,7 @@ async function fixture(useDirect = true, options = {}) {
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(file)), {version:1, interface:'wlan_bridge', mac:original});
     assert.deepStrictEqual(t.errors, []);
     t.close();
+    await testDiscoveryFallback();
 
     t = await fixture();
     t.announce('192.0.2.2', other);

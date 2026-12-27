@@ -190,6 +190,7 @@ function runWorker(local, address, interfaceName, transport, pairedBluetoothAddr
                 musicPackets = count;
                 send({kind: 'mediaState', nativeMusic: streaming && stats.musicRouteState === 4,
                     position: audio.music.position,
+                    routePending: stats.musicStopPending === true || stats.musicFocusLossPending === true,
                     focus: stats.musicFocusRequested === true, paused: stats.musicPaused === true});
                 if (rejectedSince !== null) send({kind: 'video'});
                 rejectedSince = null;

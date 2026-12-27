@@ -134,7 +134,11 @@ assert.deepStrictEqual(transitions,[false,true,false]);
         send(2, 0x30002, Buffer.alloc(0));
         send(0, 0x10026, focus(0));
         send(2, 0x30006, Buffer.from([1, 2]));
-        await delay(150);
+        // Repeated inactive updates must not keep postponing a real focus loss.
+        for (let i=0; i<5; i++) {
+            await delay(30);
+            send(0, 0x10026, focus(0));
+        }
         assert.deepStrictEqual(audio.slice(1).map(([kind])=>kind).sort((a,b)=>a-b), [0x10026, 0x30002]);
         assert.strictEqual(audio.find(([kind])=>kind===0x10026)[1].readUInt32BE(), 0);
         const navStatus = active => Buffer.from([8, 1, 18, 4, 8, 2, 16, active]);

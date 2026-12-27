@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const interfaces = ['wlan0', 'wlan_bridge'];
 const retryMs = 15000;
 const directRetryMs = 30000;
+const discoveryRetryMs = 4000;
 const returnMs = 30000;
 const wifiWakeLimit = 3;
 const maxFileBytes = 512;
@@ -74,6 +75,7 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, usb
     let absentSince;
     let retryAt = 0;
     let directRetryAt = 0;
+    let pairingMisses = 0;
     let negotiating = false;
     let checkingUsb = false;
     let wifiWakeAt = 0;
@@ -104,7 +106,7 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, usb
             directEnabled = !directEnabled;
             cancelNegotiation();
             pauseUntilGone = false;
-            retryAt = directRetryAt = 0;
+            retryAt = directRetryAt = pairingMisses = 0;
             return;
         }
         if (saved) {
@@ -213,7 +215,7 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, usb
             const wallTime = wallNow();
             if (lastPoll !== undefined && wallTime - lastPoll >= returnMs) {
                 pauseUntilGone = false;
-                retryAt = directRetryAt = 0;
+                retryAt = directRetryAt = pairingMisses = 0;
                 wifiWakeCount = 0;
                 wifiWakeAt = 0;
             }
@@ -238,18 +240,22 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, usb
                 absentSince = undefined;
                 if (pauseUntilGone) return;
             }
-            const onFirstFrame = isCurrent => {
+            const firstFrame = isDirect => isCurrent => {
                 if (!allowed() || !isCurrent()) return;
                 log('Wireless CarLife automatic connection received video');
-                return show(() => allowed() && isCurrent(), !device);
+                return show(() => allowed() && isCurrent(), isDirect);
+            };
+            const connectSaved = async (id, snapshot) => {
+                if (!id || !allowed() || now() < retryAt || !snapshot.canConnect ||
+                    (direct && connectDirect.pinned)) return;
+                wifiWakeCount = wifiWakeAt = pairingMisses = 0;
+                absentSince = undefined;
+                retryAt = now() + retryMs;
+                log('Wireless CarLife remembered phone found; starting automatic connection');
+                await connect(id, {automatic: true, identity: preference, allowed, onFirstFrame: firstFrame(false)});
             };
             if (device) {
-                wifiWakeCount = wifiWakeAt = 0;
-                absentSince = undefined;
-                if (!allowed() || time < retryAt || !view.canConnect) return;
-                retryAt = time + retryMs;
-                log('Wireless CarLife remembered phone found; starting automatic connection');
-                await connect(device, {automatic: true, identity: preference, allowed, onFirstFrame});
+                await connectSaved(device, view);
                 return;
             }
             if (useSaved && allowed()) {
@@ -265,10 +271,23 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, usb
             if (direct) {
                 if (!allowed() || time < directRetryAt || !['searching', 'available'].includes(view.state)) return;
                 negotiating = true;
-                try { await connectDirect({automatic: true, allowed, onFirstFrame}); }
-                finally {
+                let delay = directRetryMs;
+                try {
+                    const result = await connectDirect({automatic: true, allowed, onFirstFrame: firstFrame(true),
+                        // A saved phone may have appeared while the Bluetooth helper ran.
+                        tryRemembered: useSaved ? async () => {
+                            if (!allowed() || connectDirect.pinned) return;
+                            const fresh = await wireless.status();
+                            if (!allowed() || fresh.state !== 'available') return;
+                            await connectSaved(wireless.findRemembered(preference), fresh);
+                        } : undefined});
+                    if (allowed() && result && result.waitingForPairing && !connectDirect.pinned) {
+                        // Fast discovery during startup only. LAN discovery keeps polling independently.
+                        if (++pairingMisses <= 3) delay = discoveryRetryMs;
+                    } else if (allowed()) pairingMisses = 0;
+                } finally {
                     negotiating = false;
-                    if (enrollment === attemptGeneration) directRetryAt = now() + directRetryMs;
+                    if (enrollment === attemptGeneration) directRetryAt = now() + delay;
                 }
                 return;
             }

@@ -200,8 +200,9 @@ static void verify_focus_across_music_restart(void)
     assert(frame(0x30002, NULL, 0));
     assert(!frame(0x30006, sample, 1));
     assert(frame(0x30001, format, 3));
-    assert(requests == initial_requests + 2);
+    assert(requests == initial_requests + 1);
     assert(!frame(0x30006, sample, 1));
+    assert(requests == initial_requests + 2); /* no Manager::connect symbol on this mock */
     route_state = OEM_AUDIO_CONNECTED;
     assert(frame(0x30006, sample, 1));
     assert(music_frames == initial_frames + 1);
@@ -216,7 +217,7 @@ static void verify_focus_across_music_restart(void)
     stop_wireless_audio();
     assert(frame(0x30001, format, 3));
     assert(!frame(0x30006, sample, 1));
-    assert(requests == initial_requests + 3);
+    assert(requests == initial_requests + 2); /* transient inactive was never announced */
     stop_wireless_audio();
 }
 
@@ -241,21 +242,21 @@ static void verify_resume_without_init(void)
     assert(!frame(0x30006, sample, 1));
     assert(requests == calls);
     assert(frame(0x10026, active, 1));
-    assert(!frame(0x30006, sample, 1));
-    route_state = OEM_AUDIO_CONNECTED;
-    assert(frame(0x30006, sample, 1));
-    assert(requests == calls + 1 && music_frames == samples + 1);
+    assert(frame(0x30006, sample, 1)); /* short stop: route stayed connected */
+    assert(requests == calls && music_frames == samples + 1);
     assert(frame(0x30002, NULL, 0));
+    fake_ms += MUSIC_STOP_GRACE_MS;
+    expire_music_deadlines();
     assert(frame(0x30004, NULL, 0));
     assert(!frame(0x30006, sample, 1));
     route_state = OEM_AUDIO_CONNECTED;
     assert(frame(0x30006, sample, 1));
-    assert(requests == calls + 2 && music_frames == samples + 2);
+    assert(requests == calls + 1 && music_frames == samples + 2);
     stop_wireless_audio();
     route_state = OEM_AUDIO_DISCONNECTED;
     assert(frame(BRIDGE_MUSIC_RESUME_REQUEST, NULL, 0));
     assert(!frame(0x30006, sample, 1));
-    assert(requests == calls + 2);
+    assert(requests == calls + 1);
 }
 static void verify_missed_initial_focus(void)
 {
@@ -293,8 +294,99 @@ static void verify_missed_initial_focus(void)
     route_state = OEM_AUDIO_DISCONNECTED;
     fake_ms += 5000;
     assert(!frame(0x30006, sample, 1));
-    assert(requests == base + 4);
+    assert(requests == base + 3); /* no retry after successful playback */
     stop_wireless_audio();
+}
+
+static int connections;
+static void reconnect(void *self, int source)
+{
+    assert(self == service() && source == OEM_MUSIC_SOURCE && route_state == OEM_AUDIO_DISCONNECTED);
+    connections++;
+}
+
+static void verify_track_change_grace(void)
+{
+    const unsigned format[] = {48000, 2, 16}, active[] = {1}, idle[] = {0}, sample[] = {0x12345678};
+    stop_wireless_audio();
+    route_state = navigation_state = voice_state = OEM_AUDIO_DISCONNECTED;
+    audio.connect = reconnect;
+    const int releases = inactive, stops = disconnected;
+    assert(frame(0x30001, format, 3));
+    assert(frame(0x10026, active, 1));
+    route_state = OEM_AUDIO_CONNECTED;
+    assert(frame(0x30006, sample, 1));
+    assert(frame(0x30002, NULL, 0));
+    assert(frame(0x10026, idle, 1));
+    fake_ms += 150;
+    assert(frame(0x30001, format, 3));
+    assert(!frame(0x30006, sample, 1)); /* focus not yet restored */
+    assert(frame(0x10026, active, 1));
+    assert(frame(0x30006, sample, 1));
+    fake_ms += 7000;
+    expire_music_deadlines();
+    assert(disconnected == stops && inactive == releases && !music_stop_due && !music_focus_due);
+
+    /* A user-selected source change during normal playback must be respected. */
+    route_state = OEM_AUDIO_DISCONNECTED;
+    assert(!frame(0x30006, sample, 1));
+    assert(!connections);
+    route_state = OEM_AUDIO_CONNECTED;
+    assert(frame(0x30006, sample, 1));
+    for (int track=0; track<2; track++) {
+        assert(frame(0x30002, NULL, 0));
+        fake_ms += 150;
+        assert(frame(0x30001, format, 3));
+        route_state = 3;
+        assert(!frame(0x30006, sample, 1));
+        assert(connections == track);
+        route_state = OEM_AUDIO_DISCONNECTED;
+        if (track) {
+            fake_ms += 4849;
+            assert(!frame(0x30006, sample, 1));
+            assert(connections == 1);
+            fake_ms++;
+        }
+        for (int i=0; i<100; i++) assert(!frame(0x30006, sample, 1));
+        assert(connections == track + 1);
+        route_state = OEM_AUDIO_CONNECTED;
+        assert(frame(0x30006, sample, 1));
+    }
+    assert(frame(0x30002, NULL, 0));
+    fake_ms += 100;
+    assert(frame(0x40001, format, 3) && frame(0x40003, sample, 1));
+    assert(frame(0x50002, format, 3) && frame(0x50003, sample, 1));
+    assert(!frame(0x30006, sample, 1)); /* late PCM after Stop */
+    assert(frame(0x30001, format, 3)); /* Init without a stream must not retain the route */
+    assert(music_stop_due);
+    fake_ms += 2399;
+    assert(frame(0x30002, NULL, 0)); /* duplicate must not extend the deadline */
+    assert(disconnected == stops);
+    fake_ms++;
+    expire_music_deadlines();
+    assert(disconnected == stops + 1 && inactive == releases + 1);
+    assert(!music_announced && navigation_audio.initialized && voice_audio.initialized);
+
+    assert(frame(0x30001, format, 3));
+    route_state = OEM_AUDIO_CONNECTED;
+    assert(frame(0x30006, sample, 1));
+    assert(frame(0x10026, idle, 1));
+    fake_ms += 5999;
+    assert(frame(0x10026, idle, 1));
+    assert(music_announced && !frame(0x30006, sample, 1));
+    fake_ms++;
+    expire_music_deadlines();
+    assert(!music_announced && !music_route_owned && disconnected == stops + 2);
+    assert(frame(0x10026, active, 1));
+    route_state = OEM_AUDIO_CONNECTED;
+    assert(frame(0x30006, sample, 1)); /* no Init after focus returns */
+    assert(frame(0x30002, NULL, 0));
+    stop_wireless_audio();
+    assert(!music_stop_due && !music_focus_due && disconnected == stops + 3);
+    fake_ms += 7000;
+    expire_music_deadlines();
+    assert(disconnected == stops + 3);
+    puts("PASS: 150ms track gap, guarded reconnect, prompt isolation, stop/focus deadlines and teardown");
 }
 
 int main(void)
@@ -342,7 +434,10 @@ int main(void)
     assert(frame(0x30006, sample, 1));
     assert(frame(0x30002, NULL, 0));
     assert(frame(0x30002, NULL, 0));
-    assert(music_begun == 1 && music_frames == 2 && inactive == 1 && disconnected == 1);
+    assert(music_begun == 1 && music_frames == 2 && inactive == 0 && disconnected == 0);
+    fake_ms += MUSIC_STOP_GRACE_MS;
+    expire_music_deadlines();
+    assert(inactive == 1 && disconnected == 1);
     assert(paused == 2 && resumed == 1);
 
     route_state = 4;
@@ -380,6 +475,7 @@ int main(void)
     verify_focus_across_music_restart();
     verify_resume_without_init();
     verify_missed_initial_focus();
+    verify_track_change_grace();
     puts("Factory audio dispatcher passed ownership, readiness, focus, PCM, pause, route recovery and teardown checks");
 }
 '''

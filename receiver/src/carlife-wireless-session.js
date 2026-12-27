@@ -300,8 +300,8 @@ function start(localAddress, peerAddress, videoSink, prepareVideo, attachTouch, 
                 } else if (audioSink && !payload.length && channel.state.includes(service)) {
                     if (index === 2 && onProgress) onProgress("music stream control 0x" + service.toString(16));
                     if (index === 2 && service === 0x30002) {
-                        clearTimeout(pendingMusicStop);
-                        pendingMusicStop = setTimeout(() => forwardMusicStop(timestamp), streamRestartWindow);
+                        if (!pendingMusicStop)
+                            pendingMusicStop = setTimeout(() => forwardMusicStop(timestamp), streamRestartWindow);
                     } else {
                         if (index === 2 && pendingMusicStop) forwardMusicStop(timestamp);
                         audioSink(service, payload, timestamp);
@@ -329,15 +329,16 @@ function start(localAddress, peerAddress, videoSink, prepareVideo, attachTouch, 
                 const status = moduleActive(payload, 3);
                 if (onProgress && status) onProgress('music module ' + (status.readUInt32BE(0) ? 'active' : 'inactive'));
                 if (status) {
-                    clearTimeout(pendingMusicInactive);
-                    pendingMusicInactive = undefined;
-                    if (status.readUInt32BE(0) === 0 && musicModuleActive) {
-                        pendingMusicInactive = setTimeout(() => {
+                    const active = status.readUInt32BE(0);
+                    if (active === 0 && musicModuleActive) {
+                        if (!pendingMusicInactive) pendingMusicInactive = setTimeout(() => {
                             pendingMusicInactive = undefined;
                             forwardMusicModule(status);
                         }, streamRestartWindow);
-                    } else if (status.readUInt32BE(0) !== Number(musicModuleActive)) {
-                        forwardMusicModule(status);
+                    } else {
+                        clearTimeout(pendingMusicInactive);
+                        pendingMusicInactive = undefined;
+                        if (active !== Number(musicModuleActive)) forwardMusicModule(status);
                     }
                 }
             }

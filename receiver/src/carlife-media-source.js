@@ -42,7 +42,7 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
     const late = session => now() - session.since >= 45000;
     async function select(session, manual) {
         const valid = () => current() === session && (manual || (!session.sourceDone &&
-            (!late(session) || session.advances >= 2) && !session.nativeMusic && !session.paused));
+            (!late(session) || session.advances >= 2) && !session.nativeMusic && !session.paused && !session.routePending));
         if (!session || !valid()) return manual ? unavailable() : undefined;
         if (manual) session.sourceDone = true;
         const hmi = await proxy(menuKey, 'HMI_CID');
@@ -110,12 +110,12 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
         const confirmed = after && String(after.selectedEntryId) === String(latest.entry.id);
         log(confirmed ? 'Factory Bluetooth source selected' : 'Factory Bluetooth source selection unconfirmed');
         if (!confirmed && manual) unavailable();
-        if (!confirmed || !guard || current() !== session || session.paused || session.nativeMusic) return;
+        if (!confirmed || !guard || current() !== session || session.paused || session.nativeMusic || session.routePending) return;
         // Restore only a confirmed play -> pause transition on the same Bluetooth player.
         if (await playerState(proxy, playingBefore, latest.phone) !== 'pause') return;
         const [finalMenu, finalPhones] = await read();
         const final = target(finalMenu, finalPhones, false);
-        if (!final || current() !== session || session.paused || session.nativeMusic ||
+        if (!final || current() !== session || session.paused || session.nativeMusic || session.routePending ||
             now() - started > 2200 || final.phone.uniqueID !== latest.phone.uniqueID ||
             String(final.entry.id) !== String(latest.entry.id) ||
             String(finalMenu.selectedEntryId) !== String(latest.entry.id)) return;
@@ -131,8 +131,9 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
             ? (session.advances || 0) + 1 : 0;
         session.lastPosition = data.position;
         session.paused = data.paused;
+        session.routePending = data.routePending;
         session.focusReports = data.focus && !data.paused ? (session.focusReports || 0) + 1 : 0;
-        if (session.nativeMusic || session.paused || session.sourceDone || session.selecting ||
+        if (session.nativeMusic || session.paused || session.routePending || session.sourceDone || session.selecting ||
             now() - session.since < 1800 || (late(session) && (session.advances < 2 || session.advances > 6))) return;
         session.selecting = true;
         select(session, false).catch(log).then(() => { session.selecting = session.switchingSource = false; });

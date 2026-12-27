@@ -203,7 +203,11 @@ function prepareDirectConnection(backend, cleanup) {
         if (phone === null) {
             if (!waitingForPairing) log('Wireless CarLife waiting for an eligible BMW Bluetooth pairing');
             waitingForPairing = true;
-            return;
+            // PR #3 (KayipCheung): some phones omit SPP in the background.
+            // A missing Bluetooth result is never permission to pick an arbitrary LAN phone.
+            if (!connect.pinned && request.allowed() && request.tryRemembered)
+                await request.tryRemembered();
+            return {waitingForPairing: true};
         }
         waitingForPairing = false;
         if (!/^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(phone) ||

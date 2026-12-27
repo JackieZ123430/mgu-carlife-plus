@@ -81,6 +81,12 @@ function fixture() {
         for (const position of [1000,3000,5000]) await x.tick({position});
         assert.equal(x.calls.length,name==='收音机'?0:1);
     }
+    const gap = videoCase();
+    gap.state='PLAYER_STATE_PLAY';
+    for (const position of [1,3,5]) await gap.tick({position,routePending:true});
+    assert.strictEqual(gap.calls.length,0,'do not select Bluetooth during track/voice grace');
+    await gap.tick({position:7,nativeMusic:true});
+    assert.strictEqual(gap.calls.length,0);
     const late = videoCase();
     late.now=65000; late.entry.enabled=false;
     for(const position of [0,2,4]) await late.tick({position});

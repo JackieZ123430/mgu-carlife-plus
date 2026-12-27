@@ -2,7 +2,7 @@
 
 [简体中文](README.md)
 
-> **0.4.14 · Bluetooth audio** · [Release notes](docs/releases/0.4.14.md). The 03/22 G20 owner confirmed automatic connection on 0.4.13. A manual Bluetooth audio action is now available on the connected screen.
+> **0.4.17 · Track changes and reconnection** · [Release notes](docs/releases/0.4.17.md). CarLife briefly retains the audio route between tracks and can reconnect to a remembered Wi-Fi phone when Bluetooth discovery finds no CarLife service.
 
 ## Connect your phone
 
@@ -74,7 +74,7 @@ The catalog and application are on the [Releases page](https://github.com/Jackie
 
 ### Install or remove using USB
 
-Extract `mgu-carlife-plus-0.4.14-usb.zip` at the USB root, preserving `mgu-repo/mgu-carlife-plus/`. The catalog includes both receiver and app packages. Standard Store dependencies must already be installed for offline use. Remove the app through the Store; remove the receiver tool when no longer needed to restore its prior service configuration.
+Extract `mgu-carlife-plus-0.4.17-usb.zip` at the USB root, preserving `mgu-repo/mgu-carlife-plus/`. The catalog includes both receiver and app packages. Standard Store dependencies must already be installed for offline use. Remove the app through the Store; remove the receiver tool when no longer needed to restore its prior service configuration.
 
 ## Build from source
 
@@ -132,6 +132,10 @@ python3 receiver/tests/verify-factory-audio.py --zig /path/to/zig
 ## Feedback and contributions
 
 [Report a bug or request a feature](https://github.com/JackieZ123430/mgu-carlife-plus/issues/new/choose) · [Contribution guide (Chinese)](CONTRIBUTING.md) · [Changelog (Chinese)](CHANGELOG.md) · [Security reporting (Chinese)](SECURITY.md)
+
+## [Contributors](https://github.com/JackieZ123430/mgu-carlife-plus/graphs/contributors)
+
+Thanks to [@KayipCheung](https://github.com/KayipCheung) for contributing audio route retention across track changes, throttled route recovery and Wi-Fi fallback in [PR #3](https://github.com/JackieZ123430/mgu-carlife-plus/pull/3). These changes were adapted for 0.4.17.
 
 ## License and acknowledgments
 

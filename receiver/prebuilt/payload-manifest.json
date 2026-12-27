@@ -1,6 +1,6 @@
 {
   "app-socket.js": "aeff20cad74f699a84b5b1ed0d57e02719840f7a5072636fac9de5b4c41c6143",
-  "carlife-auto-reconnect.js": "a4447b9396236f67effa1117e6e38269577f083f33ec11542b49a12ac2c74204",
+  "carlife-auto-reconnect.js": "f26fda6ac5610f809b1c69722e42b4db1c90396d26c6865e9429a71bc8f17afa",
   "carlife-backend.js": "bc370eb470bb8056c6716dae46cfd5cc2ea61abac46a90a5fb7a390a9692676c",
   "carlife-direct-handoff.js": "67435779fa3a4bbcb9d42c323f328e44921921283a3c2a3e3013af17417a397f",
   "carlife-discovery-capture.py": "14c260aa016eba4a2188aa2d5bb4b8279e76c5ebe7287862ce8418933e6195eb",
@@ -10,12 +10,12 @@
   "carlife-wireless-session.js": "48defb717c6c01805042dc740ffb8195151e05d4b4160fa6a3545a5fa7bad251",
   "carlife-wireless.js": "2b1c61650e8d60a479c402f057d6324ab45e673c82223cbad56bd508baf0db49",
   "carlife_wpa_dbus.py": "146e1a439b1ef7729bf88c387e292215d8c7af6d3146d66a09fa7b053482cc3a",
-  "native-menu-runtime.js": "33407538d3c741f8d83a2ba1d66d3c746fabda4c8bad3f74d526dc7eeabd4832",
+  "native-menu-runtime.js": "07b9db814d456522d9720da449b045f24d4d2df3ac89eb424e6c86fdbe5c1688",
   "p18_bluetooth.py": "19f8e253af03e74525567ddec26c4a6683688e51a1b334fb843883d3357c90ad",
   "wireless-worker.js": "81f9a5fc8fbd6bf46f3e0e60eed03a1348d9990280649cd166b43a6cd73eb4ca",
   "native-menu-config.json": "f4a9bff9b8f1361a438189023f4534ade08360d895211bde777dabe04af4c200",
   "carlife-audio-command.json": "a2d87a644696566db96399de706bb931207af72fb02b5fb2bb14bfa8d6967d85",
   "p18-build-inputs.json": "d3ea007ed8751ed3964692d553cf6018cdf22efdb43f1dbc6874779b0b277473",
   "sdk-donors.json": "de6e74fbeff95676b97e37b9f9741bbee072fdb0b8fb8e802c7411edd4f448ca",
-  "factory-bridge.so": "6eeb10f8bdf50bb2123ce42916c2a1a05f70d819d78c89a5caab6793cbbea01d"
+  "factory-bridge.so": "fc468dd6ad06b246be6993d558d0718f8b6968e4879e2294478391991bcc0400"
 }

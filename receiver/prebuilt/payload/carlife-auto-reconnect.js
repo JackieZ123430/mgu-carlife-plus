@@ -5,7 +5,8 @@ const crypto = require('crypto');
 
 const interfaces = ['wlan0', 'wlan_bridge'];
 const retryMs = 15000;
-const directRetryMs = 30000;
+// Short enough that Wi-Fi discovery fallback connects within ~4s of opening CarLife+ on the phone.
+const directRetryMs = 4000;
 const returnMs = 30000;
 const wifiWakeLimit = 3;
 const maxFileBytes = 512;

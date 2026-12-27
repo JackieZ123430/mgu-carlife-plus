@@ -26,7 +26,7 @@
     {
       "path": "payload-manifest.json",
       "mode": "0644",
-      "sha256": "ebe6ea022cd57eaa76d71b776251908c944f2bba953ff7f26b34c05e3fb720d2"
+      "sha256": "2b4b2a1b57c8ce639d87d143e3f3c6cface6829a9bfd7a97283728e752e5529b"
     },
     {
       "path": "payload/app-socket.js",
@@ -41,7 +41,7 @@
     {
       "path": "payload/carlife-auto-reconnect.js",
       "mode": "0644",
-      "sha256": "a4447b9396236f67effa1117e6e38269577f083f33ec11542b49a12ac2c74204"
+      "sha256": "f26fda6ac5610f809b1c69722e42b4db1c90396d26c6865e9429a71bc8f17afa"
     },
     {
       "path": "payload/carlife-backend.js",
@@ -91,7 +91,7 @@
     {
       "path": "payload/factory-bridge.so",
       "mode": "0644",
-      "sha256": "6eeb10f8bdf50bb2123ce42916c2a1a05f70d819d78c89a5caab6793cbbea01d"
+      "sha256": "fc468dd6ad06b246be6993d558d0718f8b6968e4879e2294478391991bcc0400"
     },
     {
       "path": "payload/native-menu-config.json",
@@ -101,7 +101,7 @@
     {
       "path": "payload/native-menu-runtime.js",
       "mode": "0644",
-      "sha256": "33407538d3c741f8d83a2ba1d66d3c746fabda4c8bad3f74d526dc7eeabd4832"
+      "sha256": "07b9db814d456522d9720da449b045f24d4d2df3ac89eb424e6c86fdbe5c1688"
     },
     {
       "path": "payload/p18-build-inputs.json",

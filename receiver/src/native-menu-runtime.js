@@ -202,7 +202,13 @@ function prepareDirectConnection(backend, cleanup) {
         if (phone === null) {
             if (!waitingForPairing) log('Wireless CarLife waiting for an eligible BMW Bluetooth pairing');
             waitingForPairing = true;
-            return;
+            // OPPO/ColorOS does not advertise the CarLife+ SPP UUID in the background.
+            // Fall back to the Wi-Fi CarlifeHost discovery used by the manual "CarLife phone" entry.
+            if (!await backend.canStartDirect() || !request.allowed()) return false;
+            const view = await backend.status();
+            if (!view.wireless.canConnect) return false;
+            log('Wireless CarLife Wi-Fi phone discovered; starting automatic connection');
+            return await backend.connect('wireless', undefined, request);
         }
         waitingForPairing = false;
         if (!/^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(phone) ||

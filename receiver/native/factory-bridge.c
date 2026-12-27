@@ -14,6 +14,7 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/un.h>
+#include <time.h>
 #include <unistd.h>
 
 #define CONTROL_PATH "/run/owner-carlife-wireless/bridge.sock"
@@ -33,7 +34,17 @@ static uint64_t video_accepted;
 static uint64_t video_dropped;
 static uint64_t audio_packets, audio_forwarded, audio_dropped, audio_rejected_controls;
 static bool music_initialized, music_announced, music_route_owned, music_paused;
+static int64_t music_stop_ms; /* 0 = running; nonzero = 0x30002 stream-stop timestamp */
+static int64_t music_focus_loss_ms; /* 0 = focus held; nonzero = deferred 0x10026 inactive */
+#define MUSIC_FOCUS_GRACE_MS 6000
 static unsigned music_last_control;
+
+static int64_t monotonic_ms(void)
+{
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return (int64_t)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+}
 static const char *music_last_drop = "none";
 static unsigned video_width, video_height;
 static pthread_mutex_t touch_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -221,7 +232,7 @@ static struct prompt_audio voice_audio = {.source = OEM_VOICE_SOURCE};
 static struct {
     video_instance_fn get_command, get_music, get_service;
     audio_manager_fn get_manager;
-    audio_status_fn music_status, disconnect;
+    audio_status_fn music_status, disconnect, connect, start;
     audio_state_fn get_state;
     audio_init_fn music_init;
     audio_packet_fn music_packet;
@@ -240,6 +251,10 @@ static void load_audio_symbols(void)
         "_ZN18CommandChannelStub20OnMediaStatusChangedEN15CarLifeProtocol11MediaStatusE");
     audio.disconnect = (audio_status_fn)dlsym(RTLD_DEFAULT,
         "_ZN7carlife7control5audio7Manager10disconnectE14CLIPCAudioType");
+    audio.connect = (audio_status_fn)dlsym(RTLD_DEFAULT,
+        "_ZN7carlife7control5audio7Manager7connectE14CLIPCAudioType");
+    audio.start = (audio_status_fn)dlsym(RTLD_DEFAULT,
+        "_ZN7carlife7control5audio7Manager5startE14CLIPCAudioType");
     audio.get_state = (audio_state_fn)dlsym(RTLD_DEFAULT,
         "_ZN7carlife7control5audio7Manager8getStateE14CLIPCAudioType");
     audio.music_init = (audio_init_fn)dlsym(RTLD_DEFAULT, "_ZN16MediaChannelStub6OnInitEjjj");
@@ -279,7 +294,19 @@ static int audio_route_state(int source)
 
 static bool music_source_available(void)
 {
-    return music_route_owned || audio_route_state(OEM_MUSIC_SOURCE) == OEM_AUDIO_DISCONNECTED;
+    /* v7: OEM_MUSIC_SOURCE is owned by the stock SOME/IP AudioManager state
+       machine. Never block PCM setup on our own ownership guess. */
+    return true;
+}
+
+/* v7: Do not call Manager::disconnect(OEM_MUSIC_SOURCE) ourselves.
+   The stock carlife process already connects source 1 when the phone announces
+   music focus; an extra disconnect races with iDrive media keys during track
+   changes and leaves the SOME/IP transition helper stuck at DISCONNECTED(1),
+   which no later connect/start can revive without a carlife restart. */
+static bool claim_music_source(void)
+{
+    return true;
 }
 
 static bool apply_music_format(struct music_format format)
@@ -292,13 +319,32 @@ static bool apply_music_format(struct music_format format)
     return true;
 }
 
+/* v7: A clean, throttled reconnect. Never call disconnect(), never announce
+   inactive, never call start() here: those raced with the OEM SOME/IP state
+   machine and left OEM_MUSIC_SOURCE permanently at DISCONNECTED(1). */
+static int64_t last_music_connect_ms = -10000;
+static void restore_music_route(const char *reason)
+{
+    if (!audio.connect || audio_route_state(OEM_MUSIC_SOURCE) == OEM_AUDIO_CONNECTED)
+        return;
+    int64_t now = monotonic_ms();
+    if (now - last_music_connect_ms < 5000) return;
+    last_music_connect_ms = now;
+    void *manager = factory_audio_manager();
+    if (!manager) return;
+    int before = audio_route_state(OEM_MUSIC_SOURCE);
+    audio.connect(manager, OEM_MUSIC_SOURCE);
+    int after = audio_route_state(OEM_MUSIC_SOURCE);
+    fprintf(stderr, "[factory-bridge] music route reconnect (%s): %d -> %d\n",
+            reason, before, after);
+}
+
 static bool set_music_active(bool active)
 {
     /* Focus changes do not end the current PCM stream. */
     if (!active) pending_music_active = false;
-    if (active == music_announced) return true;
-    if (active && !music_source_available()) {
-        pending_music_active = true;
+    if (active == music_announced) {
+        if (active) restore_music_route("active");
         return true;
     }
     void *channel = audio.get_command();
@@ -307,20 +353,27 @@ static bool set_music_active(bool active)
     audio.music_status(channel, active);
     music_announced = active;
     pending_music_active = false;
+    if (active) restore_music_route("announce");
     return true;
 }
 
-static void stop_wireless_music(void)
+/* A 0x30002 stream stop during a track change is followed by 0x30001/0x30002
+   within ~100 ms. Disconnecting OEM_MUSIC_SOURCE on that short stop leaves the
+   route stuck at DISCONNECTED(1) because Manager::connect(1) cannot revive it
+   in the same carlife process. Only release the route when the session ends or
+   when music stays stopped for >2.5 s (checked in the periodic status probe). */
+static void stop_wireless_music(bool release_route)
 {
     pending_music_format.rate = 0;
     pending_music_active = false;
     if (music_initialized) audio.music_pause(audio.get_music());
-    if (music_announced) audio.music_status(audio.get_command(), 0);
-    if (music_route_owned) {
-        void *manager = factory_audio_manager();
-        if (manager) audio.disconnect(manager, OEM_MUSIC_SOURCE);
+    if (release_route) {
+        if (music_announced) audio.music_status(audio.get_command(), 0);
+        music_announced = music_route_owned = false;
+        music_stop_ms = 0;
+        music_focus_loss_ms = 0;
     }
-    music_initialized = music_announced = music_route_owned = music_paused = false;
+    music_initialized = music_paused = false;
 }
 
 static void finish_prompt(struct prompt_audio *prompt, bool interrupt)
@@ -336,7 +389,7 @@ static void stop_wireless_audio(void)
     music_focus_requested = false;
     last_music_format.rate = 0;
     resume_music_requested = false;
-    stop_wireless_music();
+    stop_wireless_music(true);
     finish_prompt(&navigation_audio, false);
     finish_prompt(&voice_audio, true);
     navigation_audio.owned = voice_audio.owned = false;
@@ -388,7 +441,10 @@ static bool submit_audio(const unsigned char *payload, unsigned size, unsigned t
     /* The worker has already selected module 3 from the status list. The
        factory command stub owns the AudioManager focus request for music. */
     if (service == BRIDGE_MUSIC_RESUME_REQUEST || service == 0x10026 ||
-        (service >= 0x30001 && service <= 0x30004)) music_last_control = service;
+        (service >= 0x30001 && service <= 0x30004) || is_audio_sample(service)) {
+        music_last_control = service;
+        music_stop_ms = 0;
+    }
     if (service == BRIDGE_MUSIC_RESUME_REQUEST) {
         if (size != 0) return false;
         resume_music_requested = true;
@@ -399,7 +455,19 @@ static bool submit_audio(const unsigned char *payload, unsigned size, unsigned t
         unsigned status = load_u32(body);
         if (status > 1) return false;
         music_focus_requested = status != 0;
-        return set_music_active(status != 0);
+        if (status == 0) {
+            /* v7: An iDrive media key during a track change sends inactive
+               (~100 ms) immediately followed by active. Announcing inactive
+               makes the OEM AudioManager disconnect OEM_MUSIC_SOURCE(1), and
+               the resulting SOME/IP transition cannot be reversed in-process.
+               Defer the inactive announcement; only a real long pause releases
+               focus (checked in the periodic status probe). */
+            if (!music_announced) return true;
+            if (!music_focus_loss_ms) music_focus_loss_ms = monotonic_ms();
+            return true;
+        }
+        music_focus_loss_ms = 0;
+        return set_music_active(true);
     }
     if (service == 0x30001 || service == 0x40001 || service == 0x50002) return initialize_audio(service, body, size);
     if (is_audio_sample(service)) {
@@ -419,11 +487,23 @@ static bool submit_audio(const unsigned char *payload, unsigned size, unsigned t
                 music_last_drop = "paused";
                 return false;
             }
+            /* Take over a busy OEM music source once the phone is genuinely playing. */
+            if (!music_route_owned && (music_focus_requested || pending_music_active || resume_music_requested))
+                claim_music_source();
+            if (pending_music_active && music_focus_requested && !music_announced)
+                set_music_active(true);
             /* Restore only an explicitly active stream when the prior source releases its route. */
             if ((pending_music_active || (music_announced && pending_music_format.rate)) && music_source_available()) {
                 if (pending_music_format.rate && !apply_music_format(pending_music_format)) return false;
                 if (pending_music_active && music_initialized && !set_music_active(true)) return false;
             }
+            /* v7: If the OEM AudioManager dropped OEM_MUSIC_SOURCE while the
+               phone is still streaming PCM, issue a clean, throttled connect
+               only. Never de-announce or disconnect here: those calls were
+               what locked the SOME/IP transition helper at DISCONNECTED(1). */
+            if (music_initialized && music_announced && music_route_owned &&
+                audio_route_state(OEM_MUSIC_SOURCE) != OEM_AUDIO_CONNECTED)
+                restore_music_route("pcm");
             if (!music_initialized || !music_announced || !music_route_owned ||
                 audio_route_state(OEM_MUSIC_SOURCE) != OEM_AUDIO_CONNECTED) {
                 music_last_drop = !music_initialized ? "unconfigured" :
@@ -450,7 +530,8 @@ static bool submit_audio(const unsigned char *payload, unsigned size, unsigned t
     if (size != 0) return false;
     switch (service) {
     case 0x30002:
-        stop_wireless_music();
+        stop_wireless_music(false);
+        music_stop_ms = monotonic_ms();
         return true;
     case 0x30003:
         resume_music_requested = false;
@@ -825,17 +906,27 @@ static void handle_client(int fd)
         if (size && (!payload || read_exact(fd, payload, size))) { free(payload); break; }
         pthread_mutex_lock(&listener_lock);
         int result = 0;
-        if (command == 0) {
-            pthread_once(&audio_symbols_once, load_audio_symbols);
-            if (factory_handler) pthread_once(&projection_info_once, load_projection_info_symbols);
-            char response[768];
+            if (command == 0) {
+                pthread_once(&audio_symbols_once, load_audio_symbols);
+                if (factory_handler) pthread_once(&projection_info_once, load_projection_info_symbols);
+                if (music_stop_ms && monotonic_ms() - music_stop_ms >= 2500)
+                    stop_wireless_music(true);
+                if (music_focus_loss_ms && monotonic_ms() - music_focus_loss_ms >= MUSIC_FOCUS_GRACE_MS) {
+                    music_focus_loss_ms = 0;
+                    if (music_announced) {
+                        fprintf(stderr, "[factory-bridge] music focus released after long pause\n");
+                        set_music_active(false);
+                    }
+                }
+                char response[896];
             int count = snprintf(response, sizeof(response),
                 "{\"listenerCaptured\":%s,\"handlerCaptured\":%s,\"nativeReady\":%s,\"active\":%s,"
                 "\"videoPackets\":%llu,\"accepted\":%llu,\"dropped\":%llu,\"audioBridge\":%d,"
                 "\"audioPackets\":%llu,\"audioForwarded\":%llu,\"audioDropped\":%llu,"
                 "\"audioRejectedControls\":%llu,\"musicRouteState\":%d,"
                 "\"projectionInfoBridge\":%d,\"musicConfigured\":%s,\"musicFocusRequested\":%s,"
-                "\"musicLastControl\":%u,\"musicLastDrop\":\"%s\",\"musicPaused\":%s,\"musicAnnounced\":%s}\n",
+                "\"musicLastControl\":%u,\"musicLastDrop\":\"%s\",\"musicPaused\":%s,\"musicAnnounced\":%s,"
+                "\"musicFocusLossPending\":%s}\n",
                 factory_listener ? "true" : "false",
                 factory_handler ? "true" : "false", native_ready ? "true" : "false", wireless_active ? "true" : "false",
                 (unsigned long long)video_packets, (unsigned long long)video_accepted, (unsigned long long)video_dropped,
@@ -845,7 +936,8 @@ static void handle_client(int fd)
                 projection_info_supported ? 1 : 0,
                 music_initialized ? "true" : "false", music_focus_requested ? "true" : "false",
                 music_last_control, music_last_drop, music_paused ? "true" : "false",
-                music_announced ? "true" : "false");
+                music_announced ? "true" : "false",
+                music_focus_loss_ms ? "true" : "false");
             if (count > 0 && (size_t)count < sizeof(response)) {
                 send(fd, response, (size_t)count, MSG_NOSIGNAL);
                 trace("status sent");

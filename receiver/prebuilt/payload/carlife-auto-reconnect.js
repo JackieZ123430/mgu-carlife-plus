@@ -60,7 +60,7 @@ function savePreference(file, identity) {
     }
 }
 
-function create({file, wireless, connect, connectDirect, pairBMW, show, log, usbPending, isWifiReady, wakeWifi,
+function create({file, wireless, connect, connectDirect, pairBMW, show, log, usbState, isWifiReady, wakeWifi,
     now = monotonicMs, wallNow = Date.now}) {
     const direct = typeof connectDirect === 'function';
     const directDisabledFile = file + '.direct-disabled';
@@ -78,6 +78,7 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, usb
     let pairingMisses = 0;
     let negotiating = false;
     let checkingUsb = false;
+    let usbUntil = 0;
     let wifiWakeAt = 0;
     let wifiWakeCount = 0;
     let lastPoll;
@@ -174,25 +175,41 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, usb
     }
 
     async function tick() {
-        if (stopped || !(direct ? directEnabled : saved)) return;
+        if (stopped) return;
+        const live = wireless.mediaSession && wireless.mediaSession();
         const pending = wireless.pendingAutomatic && wireless.pendingAutomatic();
-        if (usbPending && (pending || negotiating)) {
+        const enabled = direct ? directEnabled : !!saved;
+        if (!enabled && !live && !pending) return;
+        if (usbState) {
             if (checkingUsb) return;
             const generation = enrollment;
             checkingUsb = true;
             try {
-                const usb = await usbPending();
-                if (stopped || generation !== enrollment) return;
-                if (usb) {
-                    if (pending && wireless.pendingAutomatic() === pending) wireless.disconnect();
-                    else if (negotiating && !pending && !wireless.mediaSession()) {
+                const usb = await usbState();
+                if (stopped || generation !== enrollment || usb === 'unknown') return;
+                if (usb === 'active' || usb === 'pending') {
+                    // Android may disappear briefly when switching to USB accessory mode.
+                    usbUntil = now() + 6000;
+                    const current = wireless.mediaSession();
+                    const opening = wireless.pendingAutomatic();
+                    // A USB cable alone never tears down established wireless video.
+                    // Only release a session that is still the one observed before the read.
+                    if (usb === 'active' && current && (current === live || current === pending)) {
+                        log('Factory USB CarLife active, releasing wireless projection');
+                        wireless.disconnect();
+                    } else if (opening && (opening === pending || (!pending && !live && negotiating))) {
+                        wireless.disconnect();
+                    }
+                    if (negotiating && !current) {
                         ++enrollment;
                         cancelNegotiation();
                     }
                     return;
                 }
+                if (now() < usbUntil) return;
             } finally { checkingUsb = false; }
         }
+        if (!enabled || live || pending) return;
         if (inProgress) {
             // A Direct helper can wait up to 85 s. Yield only while idle, never
             // tear down a transport that has already started connecting.
@@ -224,7 +241,7 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, usb
             if (stopped || enrollment !== attemptGeneration || saved !== preference ||
                 ['connecting', 'connected'].includes(view.state)) return;
             const time = now();
-            const allowed = () => !stopped && !pauseUntilGone &&
+            const allowed = () => !stopped && !pauseUntilGone && now() >= usbUntil &&
                 enrollment === attemptGeneration && saved === preference && (!direct || directEnabled);
             const useSaved = preference && (!direct || !connectDirect.pinned);
             const device = useSaved && wireless.findRemembered(preference);

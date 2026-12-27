@@ -29,10 +29,18 @@ vm.runInNewContext(fs.readFileSync(require.resolve('../src/carlife-wireless'), '
         return require(name);
     }
 });
-const w = target.exports.create({beforeTransport(){}});
+const errors = [];
+const w = target.exports.create({beforeTransport(){}, onError:error=>errors.push(error.message)});
 const reply = obj => bridge.emit('data', Buffer.from(JSON.stringify(obj)+'\n'));
 try {
-    w.connectKnown({local:'192.0.2.1',address:'192.0.2.2',interface:'wlan0'});
+    const peer = {local:'192.0.2.1',address:'192.0.2.2',interface:'wlan0'};
+    w.connectKnown(peer);
+    reply({listenerCaptured:true,handlerCaptured:true,factoryActive:true});
+    assert.deepStrictEqual(errors,['FACTORY_CARLIFE_IN_USE']);
+    assert(bridge.destroyed && !video,'no wireless handshake while the OEM session owns the player');
+    bridge.removeAllListeners();
+    bridge.destroyed=false;
+    w.connectKnown(peer);
     reply({listenerCaptured:true,handlerCaptured:true,audioBridge:1});
     reply({audioBridge:1,nativeReady:true,active:true});
     const init = Buffer.from('0000bb800000000200000010','hex');

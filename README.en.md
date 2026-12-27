@@ -2,7 +2,7 @@
 
 [简体中文](README.md)
 
-> **0.4.18 · Audio on first play** · [Release notes](docs/releases/0.4.18.md). The receiver gives the native CarLife route priority and can retry an unconfirmed Bluetooth source switch once while playback is advancing.
+> **0.4.18 · USB handoff and first-play audio** · [Release notes](docs/releases/0.4.18.md). Wireless projection yields to factory USB CarLife. Music playback gives the native audio route priority.
 
 ## Connect your phone
 

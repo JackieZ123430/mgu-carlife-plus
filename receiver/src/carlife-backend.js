@@ -2,18 +2,30 @@
 
 const deviceInterface = 'de.bmw.infotainment.devicemanager.devicepresentation.DevicePresentation';
 const managerInterface = 'de.bmw.infotainment.a4a.baiducarlife.carlifehmi.BaiduCarLifeManager';
-const includes = (value, item) => Array.isArray(value) && value.indexOf(item) >= 0;
+// DevicePresentation can expose enum names or the numeric values in native-menu-config.json.
+const deviceEnum = {USB:4, CARLIFE:50, CARPLAY:2, ANDROID_AUTO:3, MIRACAST:40};
+const includes = (value, item) => Array.isArray(value) &&
+    (value.includes(item) || (deviceEnum[item] !== undefined && value.includes(deviceEnum[item])));
 const otherProjections = ['CARPLAY', 'ANDROID_AUTO', 'MIRACAST'];
 
-function hasUsbCarLife(list) {
-    return Array.isArray(list) && list.some(row =>
-        row.present !== false && includes(row.connectedTechnologies, 'USB') &&
-        [row.active, row.configured, row.capabilities].some(roles => includes(roles, 'CARLIFE')));
+function wiredRole(row) {
+    if (!row || row.present === false) return 'none';
+    const connected = includes(row.connectedTechnologies, 'USB');
+    if (!connected && !(row.present && includes(row.visibleTechnologies, 'USB'))) return 'none';
+    if (connected && includes(row.active, 'CARLIFE')) return 'active';
+    return [row.active, row.configured, row.capabilities].some(roles => includes(roles, 'CARLIFE'))
+        ? 'pending' : 'none';
+}
+
+function wiredState(list) {
+    if (!Array.isArray(list)) return 'unknown';
+    const roles = list.map(wiredRole);
+    return roles.includes('active') ? 'active' : roles.includes('pending') ? 'pending' : 'none';
 }
 
 function anotherProjectionUsesDisplay(deviceList, allowIdleUsb = false) {
     const usbRoles = otherProjections.concat('CARLIFE');
-    return !Array.isArray(deviceList) || hasUsbCarLife(deviceList) || deviceList.some(row =>
+    return wiredState(deviceList) !== 'none' || deviceList.some(row =>
         otherProjections.some(role => includes(row.active, role)) ||
         (row.present && includes(row.connectedTechnologies, 'USB') && usbRoles.some(role =>
             includes(row.active, role) ||
@@ -45,7 +57,7 @@ function create(signals, wireless) {
         records = Array.isArray(values[0]) ? values[0] : [];
         const wired = records.filter(row => row.present && includes(row.connectedTechnologies, 'USB') &&
             includes(row.capabilities, 'CARLIFE'));
-        const active = wired.find(row => includes(row.active, 'CARLIFE'));
+        const active = records.find(row => wiredRole(row) === 'active');
         const enabled = includes(values[1], 'CARLIFE');
         return {
             wired: {state: active ? 'connected' : wired.length ? 'available' : 'disconnected',
@@ -144,9 +156,9 @@ function create(signals, wireless) {
             if (proxy && proxy.shutdown) Promise.resolve(proxy.shutdown()).catch(() => {});
         }
     }
-    async function usbPending() {
+    async function usbState() {
         await ready();
-        return hasUsbCarLife(await device.getValue('deviceList', 1500));
+        return wiredState(await device.getValue('deviceList', 1500));
     }
 
     async function canStartDirect() {
@@ -158,7 +170,7 @@ function create(signals, wireless) {
             !anotherProjectionUsesDisplay(list, true);
     }
 
-    return {usbPending, status, connect, disconnect, openFactory, pairBMW, showAutomatically, canStartDirect, close};
+    return {usbState, status, connect, disconnect, openFactory, pairBMW, showAutomatically, canStartDirect, close};
 }
 
 module.exports = {create};

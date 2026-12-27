@@ -28,6 +28,9 @@ jobs:
       - name: Exercise native audio route lifecycle
         run: python3 receiver/tests/verify-factory-audio.py
 
+      - name: Exercise factory USB handoff
+        run: python3 receiver/tests/verify-usb-handoff.py
+
       - name: Run wireless session regression
         run: |
           node receiver/tests/session.test.js

@@ -198,7 +198,8 @@ function create(options = {}) {
         if (session.bridge) session.bridge.destroy();
         if (session.onEnd) session.onEnd();
         if (options.onDone) options.onDone(failed);
-        errorMessage = reason === 'FIRST_FRAME_TIMEOUT' ? '手机未开始投屏，已结束等待；请确认手机无线连接和 Wi-Fi 后重试' :
+        errorMessage = reason === 'FACTORY_CARLIFE_IN_USE' ? '原车 CarLife 正在使用，已停止无线连接' :
+            reason === 'FIRST_FRAME_TIMEOUT' ? '手机未开始投屏，已结束等待；请确认手机无线连接和 Wi-Fi 后重试' :
             reason === 'PHONE_AUTH_REJECTED' ? '手机拒绝了本次连接认证，请检查手机提示后重试' :
             reason === 'Protocol version rejected' ? '手机 CarLife 协议版本不匹配，连接已结束' :
             reason === 'HOTSPOT_ROUTE_UNAVAILABLE' || reason === 'HOTSPOT_ROUTE_TIMEOUT' ?
@@ -482,6 +483,7 @@ function create(options = {}) {
                     const value = JSON.parse(session.pending.slice(0, index));
                     session.pending = session.pending.slice(index + 1);
                     if (value.error !== undefined) throw Error('BRIDGE_REJECTED_' + String(value.error).replace(/[^A-Za-z0-9_]/g, '_').slice(0,48) + '_' + session.lastPacket);
+                    if (value.factoryActive === true) throw Error('FACTORY_CARLIFE_IN_USE');
                     if (Array.isArray(value.touch)) {
                         session.waitingTouch = false;
                         if (options.onInput && (value.touch.length || (Array.isArray(value.keys) && value.keys.length)))

@@ -356,7 +356,7 @@ async function run() {
             file: path.join(packageFiles, 'auto-connect.json'),
             wireless,
             connect: (id, request) => backend.connect('wireless', id, request),
-            connectDirect, usbPending: backend.usbPending,
+            connectDirect, usbState: backend.usbState,
             async pairBMW(address, isCurrent) {
                 if (address) {
                     const paired = await new Promise((resolve, reject) => {

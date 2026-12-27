@@ -27,7 +27,7 @@
     {
       "path": "payload-manifest.json",
       "mode": "0644",
-      "sha256": "f933ab6be17a1ccedf90b8dcfa6d9f165aaebc0833ccaba135bb2495be8dd825"
+      "sha256": "a8b97317faad83eeb797d8f40be775d05b27245aef46fcc7064e6e2b3eeca94b"
     },
     {
       "path": "payload/app-socket.js",
@@ -42,12 +42,12 @@
     {
       "path": "payload/carlife-auto-reconnect.js",
       "mode": "0644",
-      "sha256": "d9ac50120b6bd00a8370b84d80882414ddbb0cd784820db2e0965178ffd65e98"
+      "sha256": "a337eceb5a3585bc6593d0d576987dc814acff55dbfc9f7f09c7ef41f7ca446f"
     },
     {
       "path": "payload/carlife-backend.js",
       "mode": "0644",
-      "sha256": "01f544358c19690f19b60e5d838669ceb59fe5732280781c0cccda7b0f4cd718"
+      "sha256": "7b693c0fbc22355bdc1727ec41ec45a95cb21d0425a333dcfb3d47c8375dfc70"
     },
     {
       "path": "payload/carlife-direct-handoff.js",
@@ -92,7 +92,7 @@
     {
       "path": "payload/carlife-wireless.js",
       "mode": "0644",
-      "sha256": "0a31aa39e47942b44c7021295bc695a73b43c9fccbefacadaebc5ce2f3cebaef"
+      "sha256": "811b0eaa719b36144ff567f386e5653ea23a75446c6c71bdae015f10568ead21"
     },
     {
       "path": "payload/carlife_wpa_dbus.py",
@@ -102,7 +102,7 @@
     {
       "path": "payload/factory-bridge.so",
       "mode": "0644",
-      "sha256": "43d4bd10ee959009aefafc5749dda50ce26d801f3482a03027b1c3b1a3a8f855"
+      "sha256": "bfd037c914609410589345d9bec5c8c062b57dee2104b61104b135550cf7cfa5"
     },
     {
       "path": "payload/native-menu-config.json",
@@ -112,7 +112,7 @@
     {
       "path": "payload/native-menu-runtime.js",
       "mode": "0644",
-      "sha256": "17c6bf300584c36c8289fe18eb5dfcb267a8edbf2be290886fcdae078cb69d56"
+      "sha256": "3bfe0deaf1d97bd5b2d859c5d177f1846a96279f3b923cf4e61715261fbde46c"
     },
     {
       "path": "payload/p18-build-inputs.json",

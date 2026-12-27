@@ -1,0 +1,115 @@
+"""Run real bridge entry points against simulated OEM session callbacks."""
+import argparse
+from pathlib import Path
+import subprocess
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+HEADER = r'''
+#undef NDEBUG
+#include <assert.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#define RTLD_DEFAULT 0
+#define RTLD_NEXT 1
+#define pthread_mutex_lock(x) ((void)0)
+#define pthread_mutex_unlock(x) ((void)0)
+static int factory, wireless_requested, wireless_active, native_ready;
+static void *factory_car_object = &factory, *factory_handler=&factory, *factory_listener=&factory;
+static void *factory_video_delegate=&factory, *initialized_projection=&factory;
+static unsigned video_width, video_height, touch_count, key_count, music_last_control;
+static unsigned video_packets, video_accepted, video_dropped, audio_packets, audio_forwarded;
+static unsigned music_forwarded, audio_dropped, audio_rejected_controls;
+static const char *music_last_drop;
+static struct pending_video { struct pending_video *next; unsigned timestamp; const char *data; unsigned size; } *pending_head;
+static int notifications, queued, starts, stops, rejected;
+static int stop_wireless(void);
+static int close_during_stop;
+static void session_status(int value)
+{
+    (void)value; ++notifications;
+    if (close_during_stop) {
+        close_during_stop = 0;
+        assert(!stop_wireless());
+    }
+}
+static void channel_status(int value) { (void)value; }
+static int rearm_factory_video(void *v) { (void)v; return 0; }
+static int invoke_factory_slot(const char *slot, const char *uri) { (void)slot; (void)uri; ++queued; return 0; }
+static void trace(const char *s) { (void)s; }
+static void stop_wireless_audio(void) {}
+static void clear_pending(void) {}
+static void clear_wireless_guidance(void) {}
+static int usb_start(void *object, int type, const void *id) {
+    assert(object==factory_car_object && type==0 && id); ++starts; return rejected ? -1 : 0;
+}
+static int usb_stop(void *object) { assert(object==factory_car_object); ++stops; return 0; }
+static void *dlsym(int where,const char *symbol) {
+    if (where==RTLD_NEXT) return strstr(symbol,"startSession") ? (void*)usb_start : (void*)usb_stop;
+    return NULL;
+}
+'''
+CASES = r'''
+int main(void)
+{
+    struct { const char *data; size_t length; } usb={"1,9",3}, fake={"0,0",3};
+    /* The HMI stops Wi-Fi, then starts USB while the old TCP peer is still closing. */
+    wireless_requested=wireless_active=native_ready=1;
+    close_during_stop = 1;
+    assert(!wireless_stop_session(&factory));
+    assert(!queued && notifications==1);
+    assert(!wireless_start_session(&factory,0,&usb));
+    int before=notifications;
+    assert(!stop_wireless());
+    assert(notifications==before && !queued && !stops && starts==1);
+    assert(!wireless_active && !native_ready && !wireless_requested);
+    assert(begin_wireless(1920,720)==-4);
+    assert(!wireless_stop_session(&factory) && stops==1);
+    assert(begin_wireless(1920,720)!=-4);
+    /* A real start supersedes an unacknowledged synthetic Qt start. */
+    wireless_active=wireless_requested=1;
+    assert(!wireless_start_session(&factory,0,&usb));
+    assert(!wireless_active && !wireless_requested);
+    assert(wireless_start_session(&factory,0,&fake)!=0);
+    assert(starts==2);
+    assert(!stop_wireless() && notifications==before);
+    assert(!wireless_stop_session(&factory) && stops==2);
+    /* Socket closes first. A queued wireless stop must not stop the new USB session. */
+    wireless_active=wireless_requested=native_ready=1;
+    assert(!stop_wireless() && queued==1);
+    assert(!wireless_start_session(&factory,0,&usb));
+    assert(!wireless_stop_session(&factory) && stops==2);
+    assert(begin_wireless(1920,720)==-4);
+    assert(!wireless_stop_session(&factory) && stops==3);
+    assert(begin_wireless(1920,720)!=-4);
+    /* A failed USB open must not leave a permanent lock. */
+    rejected=1;
+    assert(wireless_start_session(&factory,0,&usb)==-1);
+    assert(begin_wireless(1920,720)!=-4);
+    puts("PASS: USB owns playback, late wireless cleanup is silent, stale start rejected, failed USB open releases ownership");
+}
+'''
+
+def harness():
+    src=(HERE.parent/'native/factory-bridge.c').read_text(encoding='utf-8')
+    def part(begin, end):
+        return src[src.index(begin):src.index(end,src.index(begin))]
+    return (HEADER + part('typedef void (*constructor_fn)', 'static void *factory_video_delegate') +
+            part('static void clear_wireless_guidance(void);', '/* Preserve the factory SPS') +
+            part('int wireless_start_session(void *object, int type, const void *id)\n{',
+                 '/* Runs on the original Cinemo playback worker') + CASES)
+
+if __name__ == '__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--zig')
+    args=parser.parse_args()
+    with tempfile.TemporaryDirectory(dir=HERE) as folder:
+        src=Path(folder)/'usb.c'
+        src.write_text(harness(),encoding='utf-8')
+        exe=src.with_suffix('.exe')
+        subprocess.run(([args.zig,'cc'] if args.zig else ['cc'])+
+                       ['-Wall','-Wextra','-Werror',str(src),'-o',str(exe)],check=True)
+        subprocess.run([str(exe)],check=True)

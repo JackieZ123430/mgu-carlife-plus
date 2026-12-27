@@ -661,15 +661,32 @@ static int invoke_factory_slot(const char *slot, const char *uri)
 
 static void clear_wireless_guidance(void);
 
+/* The factory Qt callbacks and the wireless socket can finish in either order.
+   Keep ownership under listener_lock. A late socket close must never stop USB. */
+static bool factory_session_active;
+static bool queued_wireless_stop;
+
+static void release_wireless_owner(void)
+{
+    native_ready = wireless_active = 0;
+    __atomic_store_n(&wireless_requested, 0, __ATOMIC_RELEASE);
+    clear_pending();
+    clear_wireless_guidance();
+    stop_wireless_audio();
+}
+
 static int stop_wireless(void)
 {
-    if (!wireless_active) return 0;
+    if (!wireless_active || !wireless_requested || factory_session_active) return 0;
     clear_wireless_guidance();
     stop_wireless_audio();
     if (factory_handler && wireless_requested) {
         native_ready = 0;
         wireless_active = 0;
-        return invoke_factory_slot("onStopSession", NULL);
+        int result = invoke_factory_slot("onStopSession", NULL);
+        queued_wireless_stop = result == 0;
+        if (result) release_wireless_owner();
+        return result;
     }
     video_instance_fn get_video = (video_instance_fn)dlsym(RTLD_DEFAULT, "_Z16GetVideoInstancev");
     video_action_fn stop_video = (video_action_fn)dlsym(RTLD_DEFAULT, "_ZN15VideoPlayerStub4StopEv");
@@ -683,12 +700,13 @@ static int stop_wireless(void)
     session_status(4); /* APP_BACKGROUND */
     session_status(3); /* APP_INACTIVE */
     session_status(1); /* DEVICE_DISCONNECTED */
-    wireless_active = 0;
+    release_wireless_owner();
     return 0;
 }
 
 static int begin_wireless(unsigned width, unsigned height)
 {
+    if (factory_session_active || wireless_active || wireless_requested || queued_wireless_stop) return -4;
     video_instance_fn get_video = (video_instance_fn)dlsym(RTLD_DEFAULT, "_Z16GetVideoInstancev");
     video_size_fn size_video = (video_size_fn)dlsym(RTLD_DEFAULT, "_ZN15VideoPlayerStub18setVideoStreamInfoEii");
     video_action_fn play_video = (video_action_fn)dlsym(RTLD_DEFAULT, "_ZN15VideoPlayerStub4PlayEv");
@@ -700,7 +718,6 @@ static int begin_wireless(unsigned width, unsigned height)
     if (!__atomic_load_n(&factory_video_delegate, __ATOMIC_ACQUIRE) ||
         !__atomic_load_n(&initialized_projection, __ATOMIC_ACQUIRE)) return -10;
     if (width < 640 || width > 4096 || height < 360 || height > 2160) return -3;
-    if (wireless_active) return -4;
     video_packets = video_accepted = video_dropped = 0;
     music_forwarded = audio_packets = audio_forwarded = audio_dropped = audio_rejected_controls = 0;
     music_last_control = 0;
@@ -980,7 +997,7 @@ static void handle_client(int fd)
                 "\"audioRejectedControls\":%llu,\"musicForwarded\":%llu,\"musicRouteState\":%d,"
                 "\"projectionInfoBridge\":%d,\"musicConfigured\":%s,\"musicFocusRequested\":%s,"
                 "\"musicRetries\":%u,\"musicLastControl\":%u,\"musicLastDrop\":\"%s\",\"musicPaused\":%s,\"musicAnnounced\":%s,"
-                "\"musicFocusLossPending\":%s,\"musicStopPending\":%s}\n",
+                "\"musicFocusLossPending\":%s,\"musicStopPending\":%s,\"factoryActive\":%s}\n",
                 factory_listener ? "true" : "false",
                 factory_handler ? "true" : "false", native_ready ? "true" : "false", wireless_active ? "true" : "false",
                 (unsigned long long)video_packets, (unsigned long long)video_accepted, (unsigned long long)video_dropped,
@@ -991,7 +1008,8 @@ static void handle_client(int fd)
                 music_initialized ? "true" : "false", music_focus_requested ? "true" : "false",
                 music_retries, music_last_control, music_last_drop, music_paused ? "true" : "false",
                 music_announced ? "true" : "false",
-                music_focus_due ? "true" : "false", music_stop_due ? "true" : "false");
+                music_focus_due ? "true" : "false", music_stop_due ? "true" : "false",
+                factory_session_active ? "true" : "false");
             if (count > 0 && (size_t)count < sizeof(response)) {
                 send(fd, response, (size_t)count, MSG_NOSIGNAL);
                 trace("status sent");
@@ -1133,8 +1151,15 @@ int wireless_start_session(void *object, int type, const void *id)
 {
     const char *data = *(const char * const *)id;
     size_t length = *((const size_t *)id + 1);
-    if (wireless_requested && object == factory_car_object && type == 0 &&
-            length == 3 && memcmp(data, "0,0", 3) == 0) {
+    const bool owner = object == factory_car_object;
+    const bool synthetic = owner && type == 0 && length == 3 && data && !memcmp(data, "0,0", 3);
+    if (synthetic) {
+        /* The artificial 000/000 URI is ours. Never forward a cancelled queued
+           start to the real USB implementation, even if the socket went away. */
+        pthread_mutex_lock(&listener_lock);
+        bool allowed = wireless_requested && wireless_active && !factory_session_active;
+        pthread_mutex_unlock(&listener_lock);
+        if (!allowed) return -1;
         video_instance_fn get_video = (video_instance_fn)dlsym(RTLD_DEFAULT, "_Z16GetVideoInstancev");
         video_size_fn size_video = (video_size_fn)dlsym(RTLD_DEFAULT, "_ZN15VideoPlayerStub18setVideoStreamInfoEii");
         video_action_fn play_video = (video_action_fn)dlsym(RTLD_DEFAULT, "_ZN15VideoPlayerStub4PlayEv");
@@ -1187,14 +1212,40 @@ int wireless_start_session(void *object, int type, const void *id)
     typedef int (*original_fn)(void *, int, const void *);
     original_fn original = (original_fn)dlsym(RTLD_NEXT,
         "_ZN7carlife7CarLife12startSessionENS_10DeviceTypeENSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE");
-    return original ? original(object, type, id) : -1;
+    if (!original) return -1;
+    if (!owner) return original(object, type, id);
+    pthread_mutex_lock(&listener_lock);
+    bool already_active = factory_session_active;
+    factory_session_active = true;
+    if (wireless_requested || wireless_active) {
+        release_wireless_owner();
+        trace("wireless yielded to factory session");
+    }
+    pthread_mutex_unlock(&listener_lock);
+    int result = original(object, type, id);
+    if (result && !already_active) {
+        pthread_mutex_lock(&listener_lock);
+        factory_session_active = false;
+        pthread_mutex_unlock(&listener_lock);
+    }
+    return result;
 }
 
 int wireless_stop_session(void *object)
     __asm__("_ZN7carlife7CarLife11stopSessionEv");
 int wireless_stop_session(void *object)
 {
-    if (wireless_requested && object == factory_car_object) {
+    const bool owner = object == factory_car_object;
+    pthread_mutex_lock(&listener_lock);
+    const bool queued = owner && queued_wireless_stop;
+    if (queued) queued_wireless_stop = false;
+    const bool wireless = owner && wireless_requested && !factory_session_active;
+    /* The socket can close while the factory is processing the stop callback.
+       Retire its ownership before notifying the HMI, so it cannot queue a second stop. */
+    if (wireless) wireless_active = native_ready = 0;
+    pthread_mutex_unlock(&listener_lock);
+    if (queued && !wireless) return 0;
+    if (wireless) {
         video_instance_fn get_video = (video_instance_fn)dlsym(RTLD_DEFAULT, "_Z16GetVideoInstancev");
         video_action_fn stop_video = (video_action_fn)dlsym(RTLD_DEFAULT, "_ZN15VideoPlayerStub4StopEv");
         if (get_video && stop_video) stop_video(get_video());
@@ -1205,10 +1256,7 @@ int wireless_stop_session(void *object)
         channel_status(1);
         session_status(1);
         pthread_mutex_lock(&listener_lock);
-        stop_wireless_audio();
-        native_ready = 0;
-        __atomic_store_n(&wireless_requested, 0, __ATOMIC_RELEASE);
-        clear_pending();
+        release_wireless_owner();
         pthread_mutex_unlock(&listener_lock);
         trace("wireless session stopped");
         return 0;
@@ -1216,7 +1264,13 @@ int wireless_stop_session(void *object)
     typedef int (*original_fn)(void *);
     original_fn original = (original_fn)dlsym(RTLD_NEXT,
         "_ZN7carlife7CarLife11stopSessionEv");
-    return original ? original(object) : -1;
+    int result = original ? original(object) : -1;
+    if (owner && !result) {
+        pthread_mutex_lock(&listener_lock);
+        factory_session_active = false;
+        pthread_mutex_unlock(&listener_lock);
+    }
+    return result;
 }
 
 /* Runs on the original Cinemo playback worker after it has a player.

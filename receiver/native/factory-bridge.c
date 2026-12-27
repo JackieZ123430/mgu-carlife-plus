@@ -123,6 +123,7 @@ static void clear_pending(void)
 typedef void (*constructor_fn)(void *, void *);
 typedef void (*session_fn)(void *, const int *, const int *);
 typedef void (*screen_fn)(void *);
+typedef void (*hide_fn)(void *, int);
 typedef void *(*video_instance_fn)(void);
 typedef int (*video_size_fn)(void *, int, int);
 typedef int (*video_action_fn)(void *);
@@ -690,13 +691,10 @@ static int stop_wireless(void)
     }
     video_instance_fn get_video = (video_instance_fn)dlsym(RTLD_DEFAULT, "_Z16GetVideoInstancev");
     video_action_fn stop_video = (video_action_fn)dlsym(RTLD_DEFAULT, "_ZN15VideoPlayerStub4StopEv");
-    screen_fn hide = (screen_fn)dlsym(RTLD_DEFAULT,
+    hide_fn hide = (hide_fn)dlsym(RTLD_DEFAULT,
         "_ZThn24_N7carlife15corelib_handler12CorelibProxy22onRemoteScreenInactiveENS_25eRemoteScreenInactiveTypeE");
-    /* onRemoteScreenInactive has an enum argument and is called below with
-       its exact prototype, rather than through screen_fn. */
-    typedef void (*hide_fn)(void *, int);
     if (get_video && stop_video) stop_video(get_video());
-    if (hide && factory_listener) ((hide_fn)hide)(factory_listener, 0);
+    if (hide && factory_listener) hide(factory_listener, 0);
     session_status(4); /* APP_BACKGROUND */
     session_status(3); /* APP_INACTIVE */
     session_status(1); /* DEVICE_DISCONNECTED */
@@ -1249,7 +1247,6 @@ int wireless_stop_session(void *object)
         video_instance_fn get_video = (video_instance_fn)dlsym(RTLD_DEFAULT, "_Z16GetVideoInstancev");
         video_action_fn stop_video = (video_action_fn)dlsym(RTLD_DEFAULT, "_ZN15VideoPlayerStub4StopEv");
         if (get_video && stop_video) stop_video(get_video());
-        typedef void (*hide_fn)(void *, int);
         hide_fn hide = (hide_fn)dlsym(RTLD_DEFAULT,
             "_ZThn24_N7carlife15corelib_handler12CorelibProxy22onRemoteScreenInactiveENS_25eRemoteScreenInactiveTypeE");
         if (hide) hide(factory_listener, 0);

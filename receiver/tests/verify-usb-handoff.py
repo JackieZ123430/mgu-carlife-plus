@@ -47,8 +47,14 @@ static int usb_start(void *object, int type, const void *id) {
     assert(object==factory_car_object && type==0 && id); ++starts; return rejected ? -1 : 0;
 }
 static int usb_stop(void *object) { assert(object==factory_car_object); ++stops; return 0; }
+static int hidden;
+static void hide_screen(void *object, int reason) {
+    assert(object == factory_listener && reason == 0);
+    ++hidden;
+}
 static void *dlsym(int where,const char *symbol) {
     if (where==RTLD_NEXT) return strstr(symbol,"startSession") ? (void*)usb_start : (void*)usb_stop;
+    if (strstr(symbol,"onRemoteScreenInactive")) return (void*)hide_screen;
     return NULL;
 }
 '''
@@ -60,7 +66,7 @@ int main(void)
     wireless_requested=wireless_active=native_ready=1;
     close_during_stop = 1;
     assert(!wireless_stop_session(&factory));
-    assert(!queued && notifications==1);
+    assert(!queued && notifications==1 && hidden==1);
     assert(!wireless_start_session(&factory,0,&usb));
     int before=notifications;
     assert(!stop_wireless());
@@ -89,6 +95,13 @@ int main(void)
     rejected=1;
     assert(wireless_start_session(&factory,0,&usb)==-1);
     assert(begin_wireless(1920,720)!=-4);
+    /* Only the initial HMI stop hid the screen. Late closes left USB alone. */
+    assert(hidden==1);
+    /* Without the HMI handler, the fallback must hide the screen exactly once. */
+    factory_handler=NULL;
+    wireless_active=wireless_requested=native_ready=1;
+    assert(!stop_wireless() && hidden==2);
+    assert(!stop_wireless() && hidden==2);
     puts("PASS: USB owns playback, late wireless cleanup is silent, stale start rejected, failed USB open releases ownership");
 }
 '''

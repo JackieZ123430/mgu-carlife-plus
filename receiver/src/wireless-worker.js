@@ -133,13 +133,36 @@ function startTransport(peer, hooks, logger) {
     };
 }
 
+// Keep these counters local to one phone connection. Navigation and speech do not
+// tell us whether the OEM music source is working.
+function createMediaState() {
+    let forwarded = 0, incoming = 0, retries = 0;
+    return (stats, music) => {
+        // Legacy bridges do not have a separate musicForwarded counter.
+        const count = Number.isSafeInteger(stats.musicForwarded) ? stats.musicForwarded : music.packets;
+        const nativeMusic = count > forwarded && stats.musicRouteState === 4;
+        // Allow a poll for the final asynchronous connect to settle. Without fresh
+        // music packets, an old route error must not delay Bluetooth playback.
+        const nativeStarting = music.packets > incoming && stats.musicConfigured === true &&
+            stats.musicFocusRequested === true && stats.musicAnnounced === true &&
+            stats.musicLastDrop === 'route' && (stats.musicRetries < 2 || stats.musicRetries > retries);
+        forwarded = count;
+        incoming = music.packets;
+        retries = stats.musicRetries;
+        return {kind: 'mediaState', nativeStarting, nativeMusic, position: music.position,
+            routePending: stats.musicStopPending === true || stats.musicFocusLossPending === true,
+            focus: stats.musicFocusRequested === true, paused: stats.musicPaused === true};
+    };
+}
+
 function runWorker(local, address, interfaceName, transport, pairedBluetoothAddress) {
     if (process.getuid() !== 0 || !process.send) throw Error('Invalid transport worker launch');
     const send = message => { if (process.connected) process.send(message); };
     let rejectedSince;
     let playerRejected = false;
     let lastAudioReport;
-    let lastNativeAudioReport, musicPackets = 0;
+    let lastNativeAudioReport;
+    const mediaState = createMediaState();
     function reportAudio(audio) {
         const totals = ['music', 'navigation', 'speech', 'encodedMusic'].map(name => {
             const {packets, bytes, rate, channels, bits} = audio[name];
@@ -183,15 +206,7 @@ function runWorker(local, address, interfaceName, transport, pairedBluetoothAddr
                 reportAudio(audio);
             }
             if (stats.accepted > 0) {
-                // Incoming PCM alone does not prove that the factory music route opened.
-                // Older bridges only expose a combined counter including prompts.
-                const count = Number.isSafeInteger(stats.musicForwarded) ? stats.musicForwarded : audio.music.packets;
-                const streaming = count > musicPackets;
-                musicPackets = count;
-                send({kind: 'mediaState', nativeMusic: streaming && stats.musicRouteState === 4,
-                    position: audio.music.position,
-                    routePending: stats.musicStopPending === true || stats.musicFocusLossPending === true,
-                    focus: stats.musicFocusRequested === true, paused: stats.musicPaused === true});
+                send(mediaState(stats, audio.music));
                 if (rejectedSince !== null) send({kind: 'video'});
                 rejectedSince = null;
             } else if (stats.dropped > 0 && rejectedSince !== null) {
@@ -224,4 +239,4 @@ function runWorker(local, address, interfaceName, transport, pairedBluetoothAddr
 }
 
 if (require.main === module) runWorker(...process.argv.slice(2));
-module.exports = {startTransport};
+module.exports = {startTransport, createMediaState};

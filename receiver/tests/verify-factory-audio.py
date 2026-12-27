@@ -389,6 +389,41 @@ static void verify_track_change_grace(void)
     puts("PASS: 150ms track gap, guarded reconnect, prompt isolation, stop/focus deadlines and teardown");
 }
 
+static void verify_first_play_connection(void)
+{
+    const unsigned format[] = {48000, 2, 16}, active[] = {1}, sample[] = {0x12345678};
+    stop_wireless_audio();
+    route_state = OEM_AUDIO_DISCONNECTED;
+    audio.connect = reconnect;
+    const int prior = connections, base = requests, frames = music_frames;
+    assert(frame(0x30001, format, 3));
+    assert(frame(0x10026, active, 1));
+    assert(!frame(0x30006, sample, 1));
+    fake_ms += 1500;
+    assert(!frame(0x30006, sample, 1));
+    assert(requests == base + 2 && connections == prior);
+    fake_ms += 3000;
+    route_state = 3; /* Asynchronous connect still in progress. */
+    assert(!frame(0x30006, sample, 1));
+    assert(connections == prior);
+    route_state = OEM_AUDIO_DISCONNECTED;
+    assert(!frame(0x30006, sample, 1));
+    assert(connections == prior + 1 && requests == base + 2);
+    for (int i = 0; i < 200; i++) assert(!frame(0x30006, sample, 1));
+    fake_ms += 6000;
+    assert(!frame(0x30006, sample, 1));
+    assert(connections == prior + 1);
+    route_state = OEM_AUDIO_CONNECTED;
+    assert(frame(0x30006, sample, 1));
+    assert(music_frames == frames + 1);
+    route_state = OEM_AUDIO_DISCONNECTED;
+    fake_ms += 10000;
+    assert(!frame(0x30006, sample, 1));
+    assert(connections == prior + 1 && requests == base + 2);
+    stop_wireless_audio();
+    puts("PASS: initial PCM route recovery, connecting state, throttling and driver override");
+}
+
 int main(void)
 {
     audio.get_command = command;
@@ -476,6 +511,7 @@ int main(void)
     verify_resume_without_init();
     verify_missed_initial_focus();
     verify_track_change_grace();
+    verify_first_play_connection();
     puts("Factory audio dispatcher passed ownership, readiness, focus, PCM, pause, route recovery and teardown checks");
 }
 '''

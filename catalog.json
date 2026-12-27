@@ -4,7 +4,7 @@
     {
       "id": "jackiez_carlife_review",
       "kind": "app",
-      "version": "0.4.17",
+      "version": "0.4.18",
       "title": "百度 CarLife（无线）",
       "description": "添加来源后自动安装接收器与依赖；ID7 / ID8，安装前检测原厂 CarLife 接口。",
       "author": "JackieZ123430",
@@ -16,19 +16,19 @@
       "icon": "carlife.png",
       "iconSha256": "ce7047e7202f48e5358cfce5da4ead886e2f0a3c67fceb97abf38afd0c67fe2e",
       "requires": {
-        "jackiez-carlife-receiver": "0.4.17"
+        "jackiez-carlife-receiver": "0.4.18"
       },
       "artifact": {
-        "name": "jackiez_carlife_review@0.4.17.tgz",
-        "size": 25008,
-        "sha256": "dced04de787595a0e6c3b4fb45a41a720410690b1007be1eaa3ed276cad94b2d",
-        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.17/jackiez_carlife_review@0.4.17.tgz"
+        "name": "jackiez_carlife_review@0.4.18.tgz",
+        "size": 25007,
+        "sha256": "73e616ab0f59aa49bbaa895d3973d8a155a501ac16f002ebdad81b518c000c53",
+        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.18/jackiez_carlife_review@0.4.18.tgz"
       }
     },
     {
       "id": "jackiez-carlife-receiver",
       "kind": "tool",
-      "version": "0.4.17",
+      "version": "0.4.18",
       "title": "CarLife 无线接收器",
       "description": "添加来源后自动安装接收器与依赖；ID7 / ID8，安装前检测原厂 CarLife 接口。",
       "author": "JackieZ123430",
@@ -44,10 +44,10 @@
         "mgu-deploy": "0.8.2"
       },
       "artifact": {
-        "name": "jackiez-carlife-receiver@0.4.17.tgz",
-        "size": 89267,
-        "sha256": "6ab4515bf4f777af42df8a22e3cbb2048bca4f3d8008314072e5f65401f91d9e",
-        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.17/jackiez-carlife-receiver@0.4.17.tgz"
+        "name": "jackiez-carlife-receiver@0.4.18.tgz",
+        "size": 90202,
+        "sha256": "08641f1b70d4f32f03615185e7520c684efb905ab81c063c17bc7de318f60f4e",
+        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.18/jackiez-carlife-receiver@0.4.18.tgz"
       }
     }
   ]

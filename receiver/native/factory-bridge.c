@@ -312,6 +312,18 @@ static uint64_t music_restart_until;
 static uint64_t music_retry_at;
 static unsigned music_retries;
 
+/* Both first play and track changes must leave an OEM handoff in progress alone. */
+static bool connect_owned_music(uint64_t now)
+{
+    if (!audio.connect || !music_route_owned || !music_announced || !music_initialized ||
+        !music_focus_requested || music_paused || now < next_music_connect) return false;
+    void *manager = factory_audio_manager();
+    if (!manager || audio.get_state(manager, OEM_MUSIC_SOURCE) != OEM_AUDIO_DISCONNECTED) return false;
+    next_music_connect = now + 5000;
+    audio.connect(manager, OEM_MUSIC_SOURCE);
+    return true;
+}
+
 /* Only repair a missed initial focus request. Once PCM has been delivered,
    a later source switch belongs to the driver. Never send an inactive edge. */
 static void retry_initial_focus(void)
@@ -319,6 +331,15 @@ static void retry_initial_focus(void)
     if (!music_retry_at || !music_focus_requested || music_retries >= 2) return;
     uint64_t now = route_clock_ms();
     if (now < music_retry_at) return;
+    /* A second identical focus notification can be ignored by the OEM manager.
+       Use the last retry for the disconnected route, never after the first frame. */
+    if (music_retries == 1 && audio.connect) {
+        if (connect_owned_music(now)) {
+            ++music_retries;
+            music_retry_at = 0;
+        }
+        return;
+    }
     void *command = audio.get_command();
     if (!command) return;
     ++music_retries;
@@ -402,17 +423,17 @@ static void restore_music_route(void)
         music_restart_until = 0;
         return;
     }
-    if (now < next_music_connect) return;
-    void *manager = factory_audio_manager();
-    if (!manager || audio.get_state(manager, OEM_MUSIC_SOURCE) != OEM_AUDIO_DISCONNECTED) return;
-    music_restart_until = 0;
-    next_music_connect = now + 5000;
-    music_retry_at = 0;
-    if (audio.connect) audio.connect(manager, OEM_MUSIC_SOURCE);
-    else {
+    if (audio.connect) {
+        if (!connect_owned_music(now)) return;
+    } else {
+        if (now < next_music_connect || audio_route_state(OEM_MUSIC_SOURCE) != OEM_AUDIO_DISCONNECTED) return;
         void *command = audio.get_command();
-        if (command) audio.music_status(command, 1);
+        if (!command) return;
+        next_music_connect = now + 5000;
+        audio.music_status(command, 1);
     }
+    music_restart_until = 0;
+    music_retry_at = 0;
 }
 
 static void finish_prompt(struct prompt_audio *prompt, bool interrupt)

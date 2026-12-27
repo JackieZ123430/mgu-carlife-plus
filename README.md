@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-> **0.4.17 · 切歌与自动回连** · [更新说明](docs/releases/0.4.17.md)。切歌时短暂保留音乐通道。蓝牙未发现 CarLife 服务时，车机也会尝试通过 Wi-Fi 回连已记住的手机。
+> **0.4.18 · 首次播放音频修复** · [更新说明](docs/releases/0.4.18.md)。自动连接后优先使用原车 CarLife 音乐通道，首次切换蓝牙音源未生效时会按播放状态补试一次。
 
 ## 连接方法
 
@@ -77,7 +77,7 @@
 
 ### USB 安装与卸载
 
-解压 Release 的 `mgu-carlife-plus-0.4.17-usb.zip` 到 U 盘根目录，保留 `mgu-repo/mgu-carlife-plus/`。目录同时包含应用、接收器和依赖关系；离线使用时，MGU Store 的标准依赖需已安装。
+解压 Release 的 `mgu-carlife-plus-0.4.18-usb.zip` 到 U 盘根目录，保留 `mgu-repo/mgu-carlife-plus/`。目录同时包含应用、接收器和依赖关系；离线使用时，MGU Store 的标准依赖需已安装。
 
 在商店卸载应用；不再使用时再卸载「CarLife 无线接收器」，自动恢复安装前的服务配置，见 [卸载与恢复](docs/receiver.md#卸载与恢复)。
 

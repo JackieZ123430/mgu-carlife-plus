@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('assert');
 const {create} = require('../src/carlife-media-source');
+const {createMediaState} = require('../src/wireless-worker');
 const config = require('../platform/native-menu-config.json').configs;
 const idle = () => new Promise(resolve => setImmediate(resolve));
 
@@ -99,6 +100,82 @@ function fixture() {
     initial.menu.selectedEntryId='71';
     await initial.tick({position:2}); await initial.tick({position:4});
     assert.equal(initial.calls.length,1,'CarLife becomes the initial source after first play');
+    for (const mode of ['connected','stuck','retryFailed','stale']) {
+        const state=createMediaState();
+        const x=videoCase();
+        x.state='PLAYER_STATE_PLAY';
+        const stats={musicConfigured:true,musicFocusRequested:true,musicAnnounced:true,
+            musicRouteState:1,musicLastDrop:'route',musicRetries:0,musicForwarded:0};
+        const sample=async (packets,position)=>x.tick(state(stats,{packets,position}));
+        await sample(12,0);
+        assert(!x.calls.length,'initial music PCM should have priority');
+        if (mode==='stale') {
+            await sample(12,2);
+            assert.equal(x.calls.length,1,'stale route failure must not block Bluetooth');
+            continue;
+        }
+        stats.musicRetries=1;
+        await sample(32,2);
+        if (mode!=='stuck') stats.musicRetries=2;
+        await sample(49,4);
+        assert(!x.calls.length,'do not race the final asynchronous connection');
+        if (mode==='connected') {
+            stats.musicRouteState=4; stats.musicForwarded=22; stats.musicLastDrop='none';
+        }
+        await sample(72,6);
+        assert.equal(x.calls.length,mode==='connected'?0:1,mode);
+    }
+    const early=videoCase();
+    early.state='PLAYER_STATE_PLAY';
+    early.session.transport={playbackGuard:()=>1};
+    early.onSwitch=()=>{early.menu.selectedEntryId='71';throw Error('early timeout');};
+    for (const position of [0,2,4]) { await early.tick({position}); early.now+=2200; }
+    assert.equal(early.calls.length,2,'retry only after first confirmed progress');
+
+    const retryCases = ['ignored', 'timeout', 'otherSource', 'input', 'muted', 'paused', 'native',
+        'lateSuccess', 'device', 'expired', 'stop', 'disconnected'].map(mode => {
+        const x=videoCase();
+        x.session.lastPosition=0;
+        x.session.advances=2;
+        x.token=1;
+        x.session.transport={playbackGuard:()=>x.token};
+        x.onSwitch=()=>{
+            x.menu.selectedEntryId='71'; // the HMI accepted the request but left CarLife selected
+            if (mode==='timeout') throw Error('selectMenuEntry timed out');
+        };
+        x.mode=mode;
+        return x;
+    });
+    await Promise.all(retryCases.map(x=>x.tick({position:2})));
+    await new Promise(resolve=>setTimeout(resolve,600));
+    await Promise.all(retryCases.map(async x=>{
+        x.now+=800;
+        await x.tick({position:3});
+        assert.equal(x.calls.length,1,'do not repeat while the menu is settling');
+        x.now+=x.mode==='expired'?14000:2200;
+        if (x.mode==='otherSource') x.menu.selectedEntryId='75';
+        if (x.mode==='input') x.token++;
+        if (x.mode==='muted') x.token=0;
+        if (x.mode==='lateSuccess') x.menu.selectedEntryId=x.entry.id;
+        if (x.mode==='device') x.phone.uniqueID=15;
+        if (x.mode==='disconnected') x.current=null;
+        await x.tick({position:5,paused:x.mode==='paused',nativeMusic:x.mode==='native',routePending:x.mode==='stop'});
+    }));
+    await new Promise(resolve=>setTimeout(resolve,600));
+    for (const x of retryCases) {
+        x.now+=2400;
+        await x.tick({position:7});
+        assert.equal(x.calls.length,['ignored','timeout'].includes(x.mode)?2:1,'bounded retry: '+x.mode);
+    }
+
+    // On entry Bluetooth can be selected before CarLife claims the front source.
+    const warm = videoCase();
+    warm.menu.selectedEntryId=warm.entry.id;
+    await warm.tick({position:0});
+    warm.menu.selectedEntryId='71';
+    for (const position of [2,4,6]) await warm.tick({position});
+    assert.equal(warm.calls.length,1,'startup Bluetooth selection must not disarm the first CarLife play');
+
     const cases = ['pause','stillPlaying','muted','disconnect','changed','manualPause','newDevice'];
     const switches = cases.map(mode => {
         const x=videoCase();
@@ -117,7 +194,7 @@ function fixture() {
         return x;
     });
     await Promise.all(switches.map(x=>x.tick({position:3})));
-    await assert.rejects(switches[0].manual(),/BT_SOURCE_UNAVAILABLE/);
+    await assert.rejects(()=>switches[0].manual(),/BT_SOURCE_UNAVAILABLE/);
     await new Promise(resolve=>setTimeout(resolve,650));
     assert.deepStrictEqual(switches.map(x=>x.resumes),[1,0,0,0,0,0,0]);
     const pcm=fixture();await pcm.tick({nativeMusic:true});await pcm.tick();assert(!pcm.calls.length);
@@ -133,7 +210,7 @@ function fixture() {
     const manual=fixture();manual.state='PLAYER_STATE_UNKNOWN';await manual.tick();await manual.manual();
     assert.equal(manual.calls.length,1);
     const ambiguous=fixture();ambiguous.devices.push(ambiguous.phone);
-    await assert.rejects(ambiguous.manual(),/BT_SOURCE_UNAVAILABLE/);
+    await assert.rejects(()=>ambiguous.manual(),/BT_SOURCE_UNAVAILABLE/);
     assert(!ambiguous.calls.length);
-    console.log('PASS: guarded resume, delayed BT menu, source handoff, BT alias, stale PCM, delayed play, paused and stationary progress, dynamic front BT source, single switch, manual fallback, active PCM, source changes and cancellation');
+    console.log('PASS: first play, native route priority, bounded retry, guarded resume, delayed BT menu, source handoff, BT alias, stale PCM, delayed play, paused and stationary progress, dynamic front BT source, single switch, manual fallback, active PCM, source changes and cancellation');
 })().catch(e=>{console.error(e);process.exitCode=1;});

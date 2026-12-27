@@ -40,27 +40,47 @@ function unavailable() {
 function create({proxy, devices, current, peer, log, now = Date.now}) {
     // A delayed first play may miss the initial AVRCP discovery window.
     const late = session => now() - session.since >= 45000;
+    function finishSelection(session) {
+        session.sourceDone = true;
+        session.sourceRetry = null;
+    }
+    function playbackGuard(session) {
+        const transport = session.transport;
+        return transport && transport.playbackGuard && transport.playbackGuard();
+    }
     async function select(session, manual) {
+        if (!session) return manual ? unavailable() : undefined;
+        const retry = !manual && session.sourceRetry;
         const valid = () => current() === session && (manual || (!session.sourceDone &&
-            (!late(session) || session.advances >= 2) && !session.nativeMusic && !session.paused && !session.routePending));
-        if (!session || !valid()) return manual ? unavailable() : undefined;
-        if (manual) session.sourceDone = true;
+            (!late(session) || session.advances >= 2) && !session.nativeMusic && !session.paused && !session.routePending &&
+            (!retry || (retry === session.sourceRetry && now() <= retry.until &&
+                session.advances >= 2 && playbackGuard(session) === retry.token))));
+        if (!valid()) return manual ? unavailable() : undefined;
+        if (manual) finishSelection(session);
         const hmi = await proxy(menuKey, 'HMI_CID');
         const read = () => Promise.all([hmi.getValue('menu', 1400), devices()]);
         const [menu, list] = await read();
         if (!valid()) return manual ? unavailable() : undefined;
         const found = target(menu, list, manual);
-        if (!found) return manual ? unavailable() : undefined;
+        if (!found) {
+            if (retry) finishSelection(session);
+            return manual ? unavailable() : undefined;
+        }
         const selected = String(menu.selectedEntryId);
         const source = menu.menuEntries.find(row => String(row.id) === selected);
         const carlife = source && ['百度carlife音乐','carlifemusic','baiducarlifemusic']
             .includes(normalize(source.name));
-        if (!manual && session.originalSource !== undefined && session.originalSource !== selected && !carlife) {
-            session.sourceDone = true;
+        if (retry && (!carlife || selected !== retry.source || String(found.entry.id) !== retry.entry ||
+            found.phone.uniqueID !== retry.phone)) return finishSelection(session);
+        if (!manual && session.originalSource !== undefined && session.originalSource !== selected && !carlife)
+            return finishSelection(session);
+        session.originalSource = selected;
+        // At boot Bluetooth may be selected before the first CarLife music announcement.
+        // An idle snapshot says nothing about the source at first play.
+        if (selected === String(found.entry.id)) {
+            if (session.advances >= 2) finishSelection(session);
             return;
         }
-        session.originalSource = selected;
-        if (selected === String(found.entry.id)) { session.sourceDone = true; return; }
         const players = ['ExternalDeviceBtA', 'ExternalDeviceBtB'];
         let playingBefore;
         if (!manual) {
@@ -84,7 +104,10 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
             // Some head units expose a user-assigned BT alias and no AVRCP
             // until selected. Only fall back from CarLife itself, never radio/USB.
             playingBefore = players[results.indexOf('play')];
-            if (!playingBefore && results.includes('pause')) return;
+            if (!playingBefore && results.includes('pause')) {
+                if (retry) finishSelection(session);
+                return;
+            }
             const advancing = carlife && session.advances >= 2;
             if (!valid() || (late(session) && !advancing) || (!playingBefore && !advancing &&
                 !(session.focusReports >= 2 && sameModel))) return;
@@ -94,21 +117,28 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
         if (!valid() || !latest || String(fresh.selectedEntryId) !== selected ||
             String(latest.entry.id) !== String(found.entry.id) || latest.phone.uniqueID !== found.phone.uniqueID) {
             if (manual) unavailable();
+            if (retry) finishSelection(session);
             return;
         }
-        session.sourceDone = true;
         const transport = session.transport;
         const started = now();
-        const guard = !manual && carlife && playingBefore && session.advances >= 2 &&
-            transport && transport.playbackGuard && transport.playbackGuard();
+        const token = !manual && carlife && (playingBefore || session.advances >= 2) && playbackGuard(session);
+        const guard = playingBefore && session.advances >= 2 && token;
+        // A successful method call does not guarantee BMW changed sources. Arm at most
+        // one retry, including on RPC timeout, then verify the menu before sending it.
+        if (!retry && token && latest.phone.uniqueID != null) {
+            session.sourceRetry = {source:selected, entry:String(latest.entry.id), phone:latest.phone.uniqueID,
+                token, after:started + 1800, until:started + 9000};
+        } else finishSelection(session);
         if (!manual) session.switchingSource = true;
         await hmi.callMethod('selectMenuEntry', {id: latest.entry.id}, 1600);
-        log('Requested factory Bluetooth media source ' + (manual ? 'manually' : 'automatically'));
+        log('Requested factory Bluetooth media source ' + (manual ? 'manually' : retry ? 'on retry' : 'automatically'));
         await new Promise(resolve => setTimeout(resolve, 550));
         if (current() !== session) return;
         const after = await hmi.getValue('menu', 1400);
         const confirmed = after && String(after.selectedEntryId) === String(latest.entry.id);
         log(confirmed ? 'Factory Bluetooth source selected' : 'Factory Bluetooth source selection unconfirmed');
+        if (confirmed || (after && String(after.selectedEntryId) !== selected)) finishSelection(session);
         if (!confirmed && manual) unavailable();
         if (!confirmed || !guard || current() !== session || session.paused || session.nativeMusic || session.routePending) return;
         // Restore only a confirmed play -> pause transition on the same Bluetooth player.
@@ -131,10 +161,19 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
             ? (session.advances || 0) + 1 : 0;
         session.lastPosition = data.position;
         session.paused = data.paused;
-        session.routePending = data.routePending;
+        // Give incoming PCM a chance to open the native route before switching to Bluetooth.
+        // A stuck route or a single old packet must not hold off fallback indefinitely.
+        session.startingPolls = data.nativeStarting ? (session.startingPolls || 0) + 1 : 0;
+        session.routePending = data.routePending || (data.nativeStarting && session.startingPolls <= 3);
         session.focusReports = data.focus && !data.paused ? (session.focusReports || 0) + 1 : 0;
+        const retry = session.sourceRetry;
+        if (retry) {
+            if (session.nativeMusic || session.paused || session.routePending ||
+                now() > retry.until || playbackGuard(session) !== retry.token) return finishSelection(session);
+            if (now() < retry.after || session.advances < 2) return;
+        }
         if (session.nativeMusic || session.paused || session.routePending || session.sourceDone || session.selecting ||
-            now() - session.since < 1800 || (late(session) && (session.advances < 2 || session.advances > 6))) return;
+            now() - session.since < 1800 || (late(session) && (session.advances < 2 || (!retry && session.advances > 6)))) return;
         session.selecting = true;
         select(session, false).catch(log).then(() => { session.selecting = session.switchingSource = false; });
     }

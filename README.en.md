@@ -2,7 +2,7 @@
 
 [简体中文](README.md)
 
-> **0.4.17 · Track changes and reconnection** · [Release notes](docs/releases/0.4.17.md). CarLife briefly retains the audio route between tracks and can reconnect to a remembered Wi-Fi phone when Bluetooth discovery finds no CarLife service.
+> **0.4.18 · Audio on first play** · [Release notes](docs/releases/0.4.18.md). The receiver gives the native CarLife route priority and can retry an unconfirmed Bluetooth source switch once while playback is advancing.
 
 ## Connect your phone
 
@@ -74,7 +74,7 @@ The catalog and application are on the [Releases page](https://github.com/Jackie
 
 ### Install or remove using USB
 
-Extract `mgu-carlife-plus-0.4.17-usb.zip` at the USB root, preserving `mgu-repo/mgu-carlife-plus/`. The catalog includes both receiver and app packages. Standard Store dependencies must already be installed for offline use. Remove the app through the Store; remove the receiver tool when no longer needed to restore its prior service configuration.
+Extract `mgu-carlife-plus-0.4.18-usb.zip` at the USB root, preserving `mgu-repo/mgu-carlife-plus/`. The catalog includes both receiver and app packages. Standard Store dependencies must already be installed for offline use. Remove the app through the Store; remove the receiver tool when no longer needed to restore its prior service configuration.
 
 ## Build from source
 

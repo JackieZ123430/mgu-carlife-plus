@@ -46,17 +46,22 @@ function isDirectInterface(peer) {
         /^p2p[-a-z0-9]{1,12}$/.test(peer.interface)));
 }
 
-function neighborIdentity(peer) {
+function neighborInfo(peer) {
     try {
         for (const line of fs.readFileSync('/proc/net/arp', 'utf8').split('\n')) {
             const fields = line.trim().split(/\s+/);
-            if (fields[0] === peer.address && fields[5] === peer.interface && (parseInt(fields[2], 16) & 2)) {
+            if (fields[0] === peer.address && fields[5] === peer.interface) {
+                if (!(parseInt(fields[2], 16) & 2)) return {state:'incomplete'};
                 const identity = {interface: peer.interface, mac: fields[3].toLowerCase()};
-                return validIdentity(identity) ? identity : null;
+                return validIdentity(identity) ? {state:'resolved', identity} : {state:'unknown'};
             }
         }
-    } catch (_) {}
-    return null;
+        return {state:'missing'};
+    } catch (_) { return {state:'unknown'}; }
+}
+
+function neighborIdentity(peer) {
+    return neighborInfo(peer).identity || null;
 }
 
 function create(options = {}) {
@@ -202,6 +207,9 @@ function create(options = {}) {
             reason === 'FIRST_FRAME_TIMEOUT' ? '手机未开始投屏，已结束等待；请确认手机无线连接和 Wi-Fi 后重试' :
             reason === 'PHONE_AUTH_REJECTED' ? '手机拒绝了本次连接认证，请检查手机提示后重试' :
             reason === 'Protocol version rejected' ? '手机 CarLife 协议版本不匹配，连接已结束' :
+            reason === 'HOTSPOT_ARP_UNRESOLVED' ? '已发现手机，请让手机重新连接车机热点后再试' :
+            reason === 'HOTSPOT_ARP_CONFLICT' || reason === 'PHONE_WIFI_IDENTITY_CHANGED' ?
+                '手机的 Wi-Fi 地址已变化，请重新选择手机' :
             reason === 'HOTSPOT_ROUTE_UNAVAILABLE' || reason === 'HOTSPOT_ROUTE_TIMEOUT' ?
                 '\u8f66\u673a\u70ed\u70b9\u8fde\u63a5\u672a\u5efa\u7acb\uff0c\u8bf7\u91cd\u65b0\u9009\u62e9\u624b\u673a' :
             reason === 'ECONNREFUSED' ? '手机未开放 CarLife 无线服务，请打开手机 CarLife+ 的无线连接后重试' :
@@ -218,9 +226,15 @@ function create(options = {}) {
         const chosen = id === undefined && phones.length === 1 ? phones[0] : phones.find(phone => phone.id === id);
         if (!chosen) throw Error('PHONE_NO_LONGER_AVAILABLE');
         const peer = endpoint(chosen.address);
-        if (request.identity && !sameIdentity(identityForPhone(chosen), request.identity)) {
-            throw Error('PHONE_WIFI_IDENTITY_CHANGED');
+        const currentIdentity = identityForPhone(chosen);
+        if ((request.identity && !sameIdentity(currentIdentity, request.identity)) ||
+            (peer.interface === 'wlan_bridge' && chosen.identity &&
+                Date.now() - chosen.identity.seenAt <= presenceTime && !currentIdentity)) {
+            const error = Error('PHONE_WIFI_IDENTITY_CHANGED');
+            error.userMessage = '手机的 Wi-Fi 地址已变化，请重新选择手机';
+            throw error;
         }
+        if (peer.interface === 'wlan_bridge' && currentIdentity) peer.discoveryMac = currentIdentity.mac;
         if (options.startTransport) return connectWorker(peer, chosen, request);
         connectPeer(peer, chosen);
     }
@@ -250,7 +264,15 @@ function create(options = {}) {
                 mediaState: data => {
                     if (active === session && session.received && options.onMediaState) options.onMediaState(session, data);
                 },
-                error: code => { if (active === session) session.lastError = code; },
+                error: code => {
+                    if (active !== session) return;
+                    session.lastError = code;
+                    if (peer.interface !== 'wlan_bridge' || isDirectInterface(peer) ||
+                        !['EHOSTUNREACH','ETIMEDOUT','ENETUNREACH','TCP_CHANNEL_TIMEOUT_0_OF_7'].includes(code)) return;
+                    const state = neighborInfo(peer).state;
+                    if (options.onError) options.onError(Error('Hotspot TCP ' + code + ', ARP ' + state));
+                    if (state === 'incomplete') session.lastError = 'HOTSPOT_ARP_UNRESOLVED';
+                },
                 video: () => {
                     if (active !== session || session.received) return;
                     const confirmed = request.identity || request.rememberWifi ? neighborIdentity(peer) : null;
@@ -384,7 +406,18 @@ function create(options = {}) {
             if ((service >>> 16) === 4) return sendPrompt(navigation, service, data, timestamp);
             if ((service >>> 16) === 5) return sendPrompt(speech, service, data, timestamp);
             writeAudio(service, data, timestamp);
+            if (service === 0x30006 && options.onStats && session.received && !session.musicProbed) {
+                // Do not make first play wait for the regular 2.2 s metrics poll.
+                session.musicProbed = true;
+                packet(0);
+            }
         }
+
+        session.confirmMusicSource = () => {
+            if (!audioReady || !session.received || session !== active || bridge.destroyed) return;
+            try { writeAudio(0x3fffd, Buffer.alloc(0), 0); }
+            catch (error) { finish(session, true, error.code || error.message); }
+        };
 
         let projectionInfoReady = false;
         const pendingProjectionInfo = new Map();
@@ -531,7 +564,9 @@ function create(options = {}) {
                                 const detail = "music bridge control=0x" + value.musicLastControl.toString(16) +
                                     " drop=" + value.musicLastDrop + " paused=" + value.musicPaused +
                                     " announced=" + value.musicAnnounced + " configured=" + value.musicConfigured +
-                                    " focus=" + value.musicFocusRequested + " route=" + value.musicRouteState;
+                                    " focus=" + value.musicFocusRequested + " route=" + value.musicRouteState +
+                                    " oem=" + value.oemMusicRouteState + " owned=" + value.musicRouteOwned +
+                                    " service=" + value.oemAudioService + " manager=" + value.oemAudioManager;
                                 if (detail !== previousMusicDiagnostic) {
                                     previousMusicDiagnostic = detail;
                                     options.onProgress(detail);
@@ -558,7 +593,10 @@ function create(options = {}) {
     function resumeAfterSwitch() {
         if (active && active.received && active.sendKey) active.sendKey(0x1f);
     }
-    return {resumeAfterSwitch, pendingSession, mediaSession, status, connect, connectDirect, disconnect, identityFor, findRemembered, setMusicMuted, connectKnown(peer) {
+    return {resumeAfterSwitch, pendingSession, mediaSession, status, connect, connectDirect, disconnect, identityFor, findRemembered, setMusicMuted,
+    confirmMusicSource() {
+        if (active && active.confirmMusicSource) active.confirmMusicSource();
+    }, connectKnown(peer) {
         if (closed || active || !options.beforeTransport) throw Error('WIRELESS_NOT_READY');
         const validated = endpoint(peer.address, peer.interface);
         if (peer.local !== validated.local) throw Error('PHONE_ROUTE_CHANGED');

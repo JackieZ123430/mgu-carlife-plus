@@ -18,6 +18,7 @@ HEADER = r'''
 #define pthread_mutex_lock(x) ((void)0)
 #define pthread_mutex_unlock(x) ((void)0)
 static int factory, wireless_requested, wireless_active, native_ready;
+static bool factory_session_active, factory_starting;
 static void *factory_car_object = &factory, *factory_handler=&factory, *factory_listener=&factory;
 static void *factory_video_delegate=&factory, *initialized_projection=&factory;
 static unsigned video_width, video_height, touch_count, key_count, music_last_control;

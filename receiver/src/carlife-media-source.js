@@ -3,21 +3,34 @@
 const menuKey = 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState';
 const playerKey = 'de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer';
 const normalize = s => typeof s === 'string' ? s.toLowerCase().replace(/[\s_-]/g, '') : '';
-const bluetooth = row => row && row.enabled === true && ['BLUETOOTH', 14].includes(row.iconKind) &&
-    /^[1-9]\d{0,18}$/.test(String(row.id));
+const selectable = row => row && row.enabled === true && /^[1-9]\d{0,18}$/.test(String(row.id));
+const isCarLife = source => !!source && ['百度carlife音乐','carlifemusic','baiducarlifemusic']
+    .includes(normalize(source.name));
 // DevicePresentation returns either names or native-menu-config.json enums.
 const has = (values, name, id) => Array.isArray(values) && (values.includes(name) || values.includes(id));
 
-function target(menu, devices, manual) {
-    if (!menu || !['FRONT', 0].includes(menu.sink) || !Array.isArray(menu.menuEntries) ||
-        !Array.isArray(devices) || devices.some(d => !d || has(d.active,'CARPLAY',2) ||
+function frontAvailable(menu, devices) {
+    return menu && ['FRONT', 0].includes(menu.sink) && Array.isArray(menu.menuEntries) &&
+        Array.isArray(devices) && !devices.some(d => !d || has(d.active,'CARPLAY',2) ||
             has(d.active,'ANDROID_AUTO',3) || has(d.active,'MIRACAST',40) ||
-            (d.present !== false && has(d.connectedTechnologies,'USB',4) && has(d.active,'CARLIFE',50)))) return;
-    const rows = menu.menuEntries.filter(bluetooth);
+            (d.present !== false && has(d.connectedTechnologies,'USB',4) && has(d.active,'CARLIFE',50)));
+}
+
+function target(menu, devices, manual) {
+    if (!frontAvailable(menu, devices)) return;
     const connected = devices.filter(d => d.present !== false && has(d.connectedTechnologies,'BT',1) &&
         (has(d.active,'BT_AUDIO',5) || has(d.configured,'BT_AUDIO',5)));
-    if (connected.length !== 1 || rows.length !== 1) return;
-    const phone = connected[0], entry = rows[0];
+    if (connected.length !== 1) return;
+    const phone = connected[0];
+    let rows = menu.menuEntries.filter(row => selectable(row) && ['BLUETOOTH',14].includes(row.iconKind));
+    // A phone icon alone can be a Wi-Fi-only device. Require a real BT_AUDIO
+    // role and an unambiguous name even when the driver requested a switch.
+    if (!rows.length && normalize(phone.friendlyName)) {
+        rows = menu.menuEntries.filter(row => selectable(row) && ['SMARTPHONE',13].includes(row.iconKind) &&
+            normalize(row.name) === normalize(phone.friendlyName));
+    }
+    if (rows.length !== 1) return;
+    const entry = rows[0];
     if (!manual && (!normalize(phone.friendlyName) ||
         normalize(phone.friendlyName) !== normalize(entry.name))) return;
     return {phone, entry};
@@ -51,6 +64,26 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
         const transport = session.transport;
         return transport && transport.playbackGuard && transport.playbackGuard();
     }
+    async function confirmMusicSource(session) {
+        const started = now();
+        const valid = () => current() === session && session.preselected && !session.paused &&
+            !session.nativeMusic && !session.manualPending && !session.switchingSource &&
+            now() - started <= 2400;
+        const hmi = await proxy(menuKey, 'HMI_CID');
+        let selected;
+        for (let i = 0; i < 2; ++i) {
+            if (!valid()) return;
+            const [menu, list] = await Promise.all([hmi.getValue('menu', 1000), devices()]);
+            if (!valid() || !frontAvailable(menu, list) || menu.selectedEntryId == null) return;
+            const id = String(menu.selectedEntryId);
+            const entries = menu.menuEntries.filter(row => row && String(row.id) === id);
+            if (entries.length !== 1 || !isCarLife(entries[0]) || entries[0].enabled === false ||
+                (i && selected !== id)) return;
+            selected = id;
+        }
+        if (valid() && session.transport.confirmMusicSource())
+            log('Confirmed preselected factory CarLife music source for pending PCM');
+    }
     function watchSource(session, found, source, token, started) {
         session.sourceRetry = {source, entry:String(found.entry.id), phone:found.phone.uniqueID,
             token, after:started + 1800, until:started + 9000};
@@ -58,7 +91,7 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
     async function select(session, manual) {
         if (!session) return manual ? unavailable() : undefined;
         const retry = !manual && session.sourceRetry;
-        const valid = () => current() === session && (manual || (!session.sourceDone &&
+        const valid = () => current() === session && (manual || (!session.sourceDone && !session.preselected &&
             (!late(session) || session.advances >= 2) && !session.nativeMusic && !session.paused && !session.routePending &&
             (!retry || (retry === session.sourceRetry && now() <= retry.until &&
                 session.advances >= 2 && playbackGuard(session) === retry.token))));
@@ -75,8 +108,7 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
         }
         const selected = String(menu.selectedEntryId);
         const source = menu.menuEntries.find(row => String(row.id) === selected);
-        const carlife = source && ['百度carlife音乐','carlifemusic','baiducarlifemusic']
-            .includes(normalize(source.name));
+        const carlife = isCarLife(source);
         if (retry) {
             if (String(found.entry.id) !== retry.entry || found.phone.uniqueID !== retry.phone)
                 return finishSelection(session);
@@ -183,6 +215,17 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
         session.startingPolls = data.nativeStarting ? (session.startingPolls || 0) + 1 : 0;
         session.routePending = data.routePending || (data.nativeStarting && session.startingPolls <= 3);
         session.focusReports = data.focus && !data.paused ? (session.focusReports || 0) + 1 : 0;
+        session.preselected = !!(data.preselected && !session.paused && !session.nativeMusic &&
+            !session.routePending && session.transport && session.transport.confirmMusicSource);
+        if (session.preselected) {
+            if (!session.confirmingMusic && !session.manualPending && !session.switchingSource &&
+                (!session.checkMusicAfter || now() >= session.checkMusicAfter)) {
+                session.checkMusicAfter = now() + 3500;
+                session.confirmingMusic = true;
+                confirmMusicSource(session).catch(log).then(() => { session.confirmingMusic = false; });
+            }
+            return;
+        }
         const retry = session.sourceRetry;
         if (retry) {
             if (session.nativeMusic || session.paused || session.routePending ||

@@ -2,7 +2,7 @@
 
 [简体中文](README.md)
 
-> **0.4.20 · Switching between wireless and USB** · [Release notes](docs/releases/0.4.20.md). Fixes stalled reconnection after unplugging, USB takeover during manual connection and premature Wi-Fi Direct timeouts.
+> **0.4.21 · Cold-start audio and hotspot reconnection** · [Release notes](docs/releases/0.4.21.md). Fixes silent playback when CarLife music is already selected and a connection failure after the head unit restarts. Park before updating.
 
 ## Connect your phone
 
@@ -54,7 +54,7 @@ Run wireless Baidu CarLife+ on a BMW iDrive 7 MGU P18. On the head unit, open **
 | Instrument cluster guidance | Turn arrows, distance updates, and clearing guidance after a route ends were verified with the receiver |
 | Physical HUD and independent map display | Physical HUD verification is pending. An independent map display has yet to be implemented |
 
-Pair the phone with the factory BMW Bluetooth interface for the first connection. CarLife uses the wireless projection link to carry projection data.
+With the phone on the car's hotspot, CarLife can carry both video and music without switching to Bluetooth audio. For Bluetooth-assisted Wi-Fi Direct, confirm the initial pairing on both devices.
 
 ## Installation
 
@@ -74,7 +74,7 @@ The catalog and application are on the [Releases page](https://github.com/Jackie
 
 ### Install or remove using USB
 
-Extract `mgu-carlife-plus-0.4.20-usb.zip` at the USB root, preserving `mgu-repo/mgu-carlife-plus/`. The catalog includes both receiver and app packages. Standard Store dependencies must already be installed for offline use. Remove the app through the Store. Removing the receiver tool restores the prior service configuration.
+Extract `mgu-carlife-plus-0.4.21-usb.zip` at the USB root, preserving `mgu-repo/mgu-carlife-plus/`. The catalog includes both receiver and app packages. Standard Store dependencies must already be installed for offline use. Remove the app through the Store. Removing the receiver tool restores the prior service configuration.
 
 ## Build from source
 
@@ -127,7 +127,9 @@ python3 receiver/tests/verify-factory-audio.py --zig /path/to/zig
 | The app is missing from the Store | Check the source name and Releases channel, then refresh the catalog |
 | The installer cannot find the SDK | Confirm the installation backend can use the SDK from the target head unit |
 | Wireless CarLife is unavailable in the app | Check `carlife.service` and the local socket. See the [receiver checks (Chinese)](docs/receiver.md#安装后的检查) |
-| No phone is found | Open CarLife+ on the phone and check Wi‑Fi, Bluetooth, and factory pairing |
+| No phone is found | Connect both devices to the same Wi-Fi network and open the car connection screen in CarLife+ |
+| The phone appears but fails to connect after a restart | Rejoin the car's hotspot, select the phone again and let projection start |
+| The song progresses silently | Check the front audio source. Select CarLife music directly if needed |
 
 ## Feedback and contributions
 

@@ -26,6 +26,7 @@ static void *factory_listener;
 static void *factory_handler;
 static void *factory_car_object;
 static int wireless_requested;
+static bool factory_session_active, factory_starting;
 static int native_ready;
 static pthread_once_t server_once = PTHREAD_ONCE_INIT;
 static uint64_t video_packets;
@@ -214,6 +215,9 @@ struct music_format { unsigned rate, channels, bits; };
 static struct music_format pending_music_format, last_music_format;
 static bool resume_music_requested;
 #define BRIDGE_MUSIC_RESUME_REQUEST 0x3fffeU
+/* Local HMI confirmation, never forwarded from a phone control packet. */
+#define BRIDGE_MUSIC_SELECTED 0x3fffdU
+static uint64_t music_selected_until;
 static bool pending_music_active, music_focus_requested;
 
 struct prompt_audio {
@@ -289,9 +293,32 @@ static int audio_route_state(int source)
     return manager ? audio.get_state(manager, source) : -1;
 }
 
+struct music_route_snapshot { bool service, manager; int state; };
+
+static struct music_route_snapshot music_route_snapshot(void)
+{
+    /* A raw OEM state of 4 can predate our first Init. Keep it separate from
+       the route owned by the current worker. Never query a partial binding. */
+    void *service = audio_supported && wireless_active && native_ready ? audio.get_service() : NULL;
+    void *manager = service ? audio.get_manager(service) : NULL;
+    return (struct music_route_snapshot){ service != NULL, manager != NULL,
+        manager ? audio.get_state(manager, OEM_MUSIC_SOURCE) : -1 };
+}
+
+static bool can_adopt_music(void)
+{
+    return wireless_active && wireless_requested && native_ready &&
+        !factory_session_active && !factory_starting && music_focus_requested &&
+        !music_paused && !music_route_owned && pending_music_active && last_music_format.rate;
+}
+
 static bool music_source_available(void)
 {
-    return music_route_owned || audio_route_state(OEM_MUSIC_SOURCE) == OEM_AUDIO_DISCONNECTED;
+    if (music_route_owned) return true;
+    const int state = audio_route_state(OEM_MUSIC_SOURCE);
+    if (state == OEM_AUDIO_DISCONNECTED) return true;
+    return state == OEM_AUDIO_CONNECTED && music_selected_until &&
+        route_clock_ms() < music_selected_until && can_adopt_music();
 }
 
 static bool apply_music_format(struct music_format format)
@@ -359,7 +386,10 @@ static bool set_music_active(bool active)
     }
     void *channel = audio.get_command();
     if (!channel) return false;
-    if (active) music_route_owned = true;
+    if (active) {
+        music_route_owned = true;
+        music_selected_until = 0;
+    }
     audio.music_status(channel, active);
     music_announced = active;
     music_retries = 0;
@@ -370,6 +400,7 @@ static bool set_music_active(bool active)
 
 static void stop_wireless_music(void)
 {
+    music_selected_until = 0;
     music_stop_due = music_focus_due = 0;
     music_restart_until = 0;
     resume_music_requested = false;
@@ -497,10 +528,23 @@ static bool submit_audio(const unsigned char *payload, unsigned size, unsigned t
     if (size < 4) return false;
     unsigned service = load_u32(payload);
     if (is_audio_sample(service)) audio_packets++;
-    if (!wireless_active || !wireless_requested || !native_ready || !audio_supported) return false;
+    if (!wireless_active || !wireless_requested || !native_ready || !audio_supported ||
+        factory_session_active || factory_starting) return false;
     const unsigned char *body = payload + 4;
     size -= 4;
     expire_music_deadlines();
+    if (service == BRIDGE_MUSIC_SELECTED) {
+        if (size) return false;
+        /* Only the next live PCM can claim the already selected CarLife
+           source. Do not issue a second connect or change the front source. */
+        if (can_adopt_music() && audio_route_state(OEM_MUSIC_SOURCE) == OEM_AUDIO_CONNECTED) {
+            music_selected_until = route_clock_ms() + 1500;
+            /* Some clients send Init -> Stop -> Active -> PCM with no new Init. */
+            if (!music_initialized && !pending_music_format.rate) pending_music_format = last_music_format;
+        }
+        return true;
+    }
+    if (service == 0x30001 || service == 0x30002 || service == 0x30003) music_selected_until = 0;
     /* The worker has already selected module 3 from the status list. The
        factory command stub owns the AudioManager focus request for music. */
     if (service == BRIDGE_MUSIC_RESUME_REQUEST || service == 0x10026 ||
@@ -515,6 +559,7 @@ static bool submit_audio(const unsigned char *payload, unsigned size, unsigned t
         unsigned status = load_u32(body);
         if (status > 1) return false;
         music_focus_requested = status != 0;
+        if (!status) music_selected_until = 0;
         if (!status && music_route_owned && music_announced) {
             if (!music_focus_due) music_focus_due = route_clock_ms() + MUSIC_FOCUS_GRACE_MS;
             return true;
@@ -664,10 +709,8 @@ static void clear_wireless_guidance(void);
 
 /* The factory Qt callbacks and the wireless socket can finish in either order.
    Keep ownership under listener_lock. A late socket close must never stop USB. */
-static bool factory_session_active;
 static bool queued_wireless_stop;
 static uint32_t factory_generation;
-static bool factory_starting;
 static bool video_starting;
 
 /* HMI notifications may synchronously trigger a real USB session. Never hold
@@ -1048,12 +1091,14 @@ static void handle_client(int fd)
             pthread_once(&audio_symbols_once, load_audio_symbols);
             if (factory_handler) pthread_once(&projection_info_once, load_projection_info_symbols);
             expire_music_deadlines();
-            char response[960];
+            const struct music_route_snapshot oem = music_route_snapshot();
+            char response[1280];
             int count = snprintf(response, sizeof(response),
                 "{\"listenerCaptured\":%s,\"handlerCaptured\":%s,\"nativeReady\":%s,\"active\":%s,"
                 "\"videoPackets\":%llu,\"accepted\":%llu,\"dropped\":%llu,\"audioBridge\":%d,"
                 "\"audioPackets\":%llu,\"audioForwarded\":%llu,\"audioDropped\":%llu,"
                 "\"audioRejectedControls\":%llu,\"musicForwarded\":%llu,\"musicRouteState\":%d,"
+                "\"oemMusicRouteState\":%d,\"musicRouteOwned\":%s,\"oemAudioService\":%s,\"oemAudioManager\":%s,"
                 "\"projectionInfoBridge\":%d,\"musicConfigured\":%s,\"musicFocusRequested\":%s,"
                 "\"musicRetries\":%u,\"musicLastControl\":%u,\"musicLastDrop\":\"%s\",\"musicPaused\":%s,\"musicAnnounced\":%s,"
                 "\"musicFocusLossPending\":%s,\"musicStopPending\":%s,\"factoryActive\":%s,\"factoryGeneration\":%u}\n",
@@ -1062,7 +1107,9 @@ static void handle_client(int fd)
                 (unsigned long long)video_packets, (unsigned long long)video_accepted, (unsigned long long)video_dropped,
                 audio_supported ? 1 : 0, (unsigned long long)audio_packets, (unsigned long long)audio_forwarded,
                 (unsigned long long)audio_dropped, (unsigned long long)audio_rejected_controls, (unsigned long long)music_forwarded,
-                music_route_owned ? audio_route_state(OEM_MUSIC_SOURCE) : -1,
+                music_route_owned ? oem.state : -1,
+                oem.state, music_route_owned ? "true" : "false",
+                oem.service ? "true" : "false", oem.manager ? "true" : "false",
                 projection_info_supported ? 1 : 0,
                 music_initialized ? "true" : "false", music_focus_requested ? "true" : "false",
                 music_retries, music_last_control, music_last_drop, music_paused ? "true" : "false",

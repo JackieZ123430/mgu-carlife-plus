@@ -2,6 +2,8 @@
 import contextlib
 import importlib.util
 import io
+import ipaddress
+import json
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -50,4 +52,49 @@ exercise('10.42.5.1', '10.42.5.2', '10.42.5.1/24')
 exercise('172.16.222.1', '172.16.222.100', '172.16.222.1/27', False)
 exercise('172.16.222.1', '172.16.222.1', '172.16.222.1/27', False)
 exercise('172.16.222.1', '172.16.222.2', '172.16.222.1/27', False, 'dev wlan0')
+exercise('172.16.222.1', '172.16.222.2', '172.16.222.1/27', False, 'via 172.16.222.3 dev wlan_bridge')
 print('PASS: dynamic subnets, lease cleanup, off-link/self-address rejection and route validation')
+
+
+peer = ipaddress.IPv4Address('192.0.2.9')
+observed = '02:00:00:00:00:11'
+other = '02:00:00:00:00:22'
+device = dict(address=str(peer), mac=observed, seenAt=99500)
+snapshot = dict(version=2, interface='wlan_bridge', devices=[device])
+assert helper.snapshot_identity(snapshot, peer, 100000) == observed
+for data in [
+    {}, dict(snapshot, version=1), dict(snapshot, interface='wlan0'), dict(snapshot, devices='bad'),
+    dict(snapshot, devices=[device]*17), dict(snapshot, devices=[device, dict(device, mac=other)]),
+    dict(snapshot, devices=[device, dict(device, address='192.0.2.5')]),
+    dict(snapshot, devices=[dict(device, seenAt=80000)]), dict(snapshot, devices=[dict(device, seenAt=105000)]),
+    dict(snapshot, devices=[dict(device, mac='00:00:00:00:00:00')]),
+    dict(snapshot, devices=[dict(device, mac='ff:ff:ff:ff:ff:ff')]),
+    dict(snapshot, devices=[dict(device, mac='01:02:03:04:05:06')]),
+    dict(snapshot, devices=[dict(device, mac='invalid')]), dict(snapshot, devices=[None])
+]:
+    assert helper.snapshot_identity(data, peer, 100000) is None, json.dumps(data)
+assert helper.snapshot_identity(dict(snapshot, devices=[device, dict(device, mac=other, address='192.0.2.6')]),
+                                peer, 100000) == observed
+for flags, mac, expected in [('0x0','00:00:00:00:00:00','incomplete'),('0x2',observed,'resolved'),
+                             ('0x6',observed,'static'), ('0x2',other,'conflict'), ('0x0',other,'unknown')]:
+    row = '{} 0x1 {} {} * wlan_bridge'.format(peer, flags, mac)
+    assert helper.arp_state(row,peer,observed) == expected
+    assert helper.arp_state(row.replace('wlan_bridge','wlan0'),peer,observed) == 'missing'
+    assert helper.arp_state(row+'\n'+row,peer,observed) == 'unknown'
+for state in ['missing','resolved','static','conflict','unknown','incomplete']:
+    for current in [None,observed,other]:
+        with patch.object(helper,'read_identity', return_value=current), \
+             patch.object(helper,'neighbor_state', return_value=state), \
+             patch.object(helper,'resolve_incomplete') as update:
+            helper.repair_neighbor(peer,observed)
+            assert update.call_count == int(current==observed and state=='incomplete')
+with patch.object(helper,'read_identity',return_value=observed), \
+     patch.object(helper,'neighbor_state',side_effect=['incomplete','resolved']), \
+     patch.object(helper,'resolve_incomplete') as update:
+    assert helper.repair_neighbor(peer,observed)=='recovered'
+    update.assert_called_once_with(peer,observed)
+with patch.object(helper,'read_identity',return_value=observed), \
+     patch.object(helper,'neighbor_state',return_value='incomplete'), \
+     patch.object(helper,'resolve_incomplete',side_effect=PermissionError):
+    assert helper.repair_neighbor(peer,observed)=='unavailable'
+print('PASS: fresh capture, unicast MAC, request binding, no override, dynamic recovery and unavailable kernel')

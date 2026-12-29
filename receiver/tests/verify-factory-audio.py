@@ -17,6 +17,7 @@ static uint64_t fake_ms = 100;
 static uint64_t route_clock_ms(void) { return fake_ms; }
 typedef void *(*video_instance_fn)(void);
 static int wireless_active, wireless_requested, native_ready;
+static bool factory_session_active, factory_starting;
 static uint64_t music_forwarded, audio_packets, audio_forwarded;
 static bool music_initialized, music_announced, music_route_owned, music_paused;
 static unsigned music_last_control;
@@ -389,6 +390,57 @@ static void verify_track_change_grace(void)
     puts("PASS: 150ms track gap, guarded reconnect, prompt isolation, stop/focus deadlines and teardown");
 }
 
+static void verify_preselected_music(void)
+{
+    const unsigned format[] = {48000, 2, 16}, active[] = {1}, sample[] = {0x12345678};
+    const int starts = requests, frames = music_frames, attempts = connections, stops = disconnected;
+    for (int i = 0; i < 2; ++i) {
+        stop_wireless_audio();
+        route_state = OEM_AUDIO_CONNECTED;
+        assert(frame(0x30001, format, 3));
+        if (!i) assert(frame(0x30002, NULL, 0)); /* Init, Stop, Active without another Init */
+        assert(frame(0x10026, active, 1));
+        for (int j=0; j<6350; ++j) assert(!frame(0x30006, sample, 1));
+        assert(!music_route_owned && !music_initialized && music_focus_requested);
+        struct music_route_snapshot oem = music_route_snapshot();
+        assert(oem.service && oem.manager && oem.state == 4);
+        printf("Before front source confirmation: 0/6350 forwarded, drop=%s, OEM=%d, owned=%d, focus=%d\n",
+               music_last_drop, route_state, music_route_owned, music_focus_requested);
+        fflush(stdout);
+        /* An occupied source is ambiguous until the front menu confirms CarLife. */
+        assert(frame(0x3fffd, NULL, 0) && "preselected CarLife route not acknowledged");
+        assert(!music_route_owned);
+        for (int j=0; j<10382; ++j) {
+            fake_ms += 20;
+            assert(frame(0x30006, sample, 1));
+        }
+        assert(music_announced && music_initialized && music_route_owned && music_retries == 0);
+        assert(requests == starts+i+1 && music_frames == frames+10382*(i+1));
+        assert(music_rate == 48000 && music_channels == 2 && connections == attempts);
+        stop_wireless_audio();
+        assert(disconnected == stops+i+1);
+    }
+    for (int i=0; i<7; ++i) {
+        route_state = OEM_AUDIO_CONNECTED;
+        assert(frame(0x30001, format, 3));
+        assert(frame(0x10026, active, 1));
+        if (i == 0) factory_session_active = true;
+        if (i == 1) factory_starting = true;
+        if (i == 2) wireless_requested = false;
+        frame(0x3fffd, NULL, 0);
+        if (i == 3) factory_session_active = true;
+        if (i == 4) fake_ms += 5000;
+        if (i == 5) assert(frame(0x30003, NULL, 0));
+        if (i == 6) assert(frame(0x30002, NULL, 0));
+        assert(!frame(0x30006, sample, 1) && !music_route_owned);
+        factory_session_active = factory_starting = false;
+        wireless_requested = 1;
+        stop_wireless_audio();
+    }
+    assert(requests == starts+2 && disconnected == stops+2 && connections == attempts);
+    puts("PASS: preselected OEM music, Init/Stop/Active, 2 x 10382 PCM frames, stale confirmation, USB and pause");
+}
+
 static void verify_first_play_connection(void)
 {
     const unsigned format[] = {48000, 2, 16}, active[] = {1}, sample[] = {0x12345678};
@@ -512,6 +564,7 @@ int main(void)
     verify_missed_initial_focus();
     verify_track_change_grace();
     verify_first_play_connection();
+    verify_preselected_music();
     puts("Factory audio dispatcher passed ownership, readiness, focus, PCM, pause, route recovery and teardown checks");
 }
 '''

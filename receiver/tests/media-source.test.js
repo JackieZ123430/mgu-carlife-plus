@@ -40,6 +40,51 @@ function fixture() {
 }
 
 (async()=>{
+    for (const mode of ['selected','late','radio','paused','replaced','usb','mute','conflict','empty','noFocus']) {
+        const x = fixture();
+        x.phone.connectedTechnologies=['WIFI_AP']; x.phone.active=[];
+        x.entry.iconKind='SMARTPHONE';
+        Object.assign(x.menu.menuEntries[0],{iconKind:'UNDEFINED',name:'百度CarLife音乐'});
+        let recovered=0;
+        x.session.transport={confirmMusicSource(){ ++recovered; }};
+        const sample = createMediaState();
+        const stats={musicRouteState:-1,oemMusicRouteState:4,musicRouteOwned:false,
+            musicConfigured:false,musicFocusRequested:true,musicAnnounced:false,musicLastDrop:'unconfigured',
+            musicForwarded:0,musicPaused:false};
+        if(mode==='late') x.now=68000;
+        if(mode==='radio') x.menu.menuEntries[0].name='收音机';
+        if(mode==='paused') stats.musicPaused=true;
+        if(mode==='noFocus') stats.musicFocusRequested=false;
+        if(mode==='conflict') x.devices.push({active:[2]});
+        if(mode==='usb') x.devices.push({active:[50],connectedTechnologies:[4]});
+        if(mode==='replaced') x.onRead=()=>{x.current=null;};
+        if(mode==='mute') x.onRead=()=>{x.session.paused=true;};
+        await x.tick(sample(stats,{packets:mode==='empty'?0:6350,position:10}));
+        assert.strictEqual(recovered,['selected','late'].includes(mode)?1:0,
+            'OEM connected without BT must be confirmed only on the current CarLife front source: '+mode);
+        assert(!x.calls.length,'do not use FM or BT to open a native route');
+        await x.tick(sample(stats,{packets:mode==='empty'?0:6350,position:12}));
+        assert(recovered<=1,'stale PCM must not trigger another claim');
+    }
+    for(const kind of ['SMARTPHONE',13]) {
+        for(const mode of ['one','wifi','mismatch','duplicate','twoPhones','disabled']) {
+            const x=fixture(); x.entry.iconKind=kind;
+            if(mode==='wifi') { x.phone.active=[]; x.phone.connectedTechnologies=['WIFI_AP']; }
+            if(mode==='mismatch') x.entry.name='other';
+            if(mode==='duplicate') x.menu.menuEntries.push(Object.assign({},x.entry,{id:'101'}));
+            if(mode==='twoPhones') x.devices.push(Object.assign({},x.phone,{uniqueID:10}));
+            if(mode==='disabled') x.entry.enabled=false;
+            await x.tick();
+            assert.strictEqual(x.calls.length,mode==='one'?1:0,'SMARTPHONE '+mode);
+        }
+        const noBluetooth = fixture();
+        noBluetooth.entry.iconKind=kind;
+        noBluetooth.phone.connectedTechnologies=['WIFI_AP'];
+        noBluetooth.phone.active=[];
+        await assert.rejects(()=>noBluetooth.manual(),/BT_SOURCE_UNAVAILABLE/);
+        assert(!noBluetooth.calls.length);
+    }
+    console.log('PASS: preselected CarLife music without Bluetooth, manual source, USB and guarded smartphone rows');
     const f=fixture();
     await f.tick(); await f.tick();
     assert.deepStrictEqual(f.calls,[['HMI_CID','selectMenuEntry',f.entry.id]]);

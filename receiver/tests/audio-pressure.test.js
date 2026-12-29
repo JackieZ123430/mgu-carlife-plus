@@ -111,6 +111,10 @@ try {
     video(Buffer.alloc(256), 0, channel);
     video(Buffer.alloc(256), 1, channel);
     writes.length = 0;
+    w.confirmMusicSource();
+    assert.strictEqual(writes[0].readUInt32BE(4),5);
+    assert.deepStrictEqual(tags(),[0x3fffd]);
+    writes.length = 0;
     const pcm = Buffer.alloc(3840);
     for (let i=0; i<pcm.length; i+=4) {
         pcm.writeInt16LE(i-1920, i);
@@ -134,6 +138,9 @@ try {
     voice(0x50003);
     assert.strictEqual(timers.size,1);
     w.close();
+    const afterStop = writes.length;
+    w.confirmMusicSource();
+    assert.strictEqual(writes.length,afterStop,'no queued music claim on a closed socket');
     assert.strictEqual(timers.size,0,'no stale prompt cleanup after disconnect');
     w.resumeAfterSwitch();
     assert.deepStrictEqual(keys,[0x1f], 'play only in live session');

@@ -1,7 +1,7 @@
 {
   "id": "jackiez-carlife-receiver",
   "kind": "tool",
-  "version": "0.4.20",
+  "version": "0.4.21",
   "title": "CarLife 无线接收器",
   "description": "MGU 原厂 CarLife 无线接收、音频与仪表接口",
   "mguHmi": [
@@ -27,7 +27,7 @@
     {
       "path": "payload-manifest.json",
       "mode": "0644",
-      "sha256": "a47c66a831d60b559fc9a7dfff93febe82cb90d2cfc9b08b41cb0e824ab6bdb2"
+      "sha256": "e04d16ee4348ddc9bba0e41d40a451ce9757591d849b9537394d278c5f947fe0"
     },
     {
       "path": "payload/app-socket.js",
@@ -42,7 +42,7 @@
     {
       "path": "payload/carlife-auto-reconnect.js",
       "mode": "0644",
-      "sha256": "beaf68673b484bf8ddaabb02db2600f40bdf30d578d6150e3611c2f256e8a984"
+      "sha256": "41a8a789084c63a4e15dfa38784afd9c094541bf41fde7edbf52a67b29d07ab1"
     },
     {
       "path": "payload/carlife-backend.js",
@@ -67,12 +67,12 @@
     {
       "path": "payload/carlife-hotspot-egress.py",
       "mode": "0644",
-      "sha256": "86dd5c3cb3031e9aca5369327d1b15a3f2377007bc86ff3b60d7a9deee483da0"
+      "sha256": "2eaf71febd64887600582819e424924cc76bac3e690dd8a7fc12974f7a89a79e"
     },
     {
       "path": "payload/carlife-media-source.js",
       "mode": "0644",
-      "sha256": "ebc03a632dc2a5fb7240cba504978b6b042eff365be45fa365fde58dfcc4f5ef"
+      "sha256": "8aa53d510f1a0753393137d654b6a738f9584ebaafc5d4a36a5e16f87e697c71"
     },
     {
       "path": "payload/carlife-mute-monitor.js",
@@ -92,7 +92,7 @@
     {
       "path": "payload/carlife-wireless.js",
       "mode": "0644",
-      "sha256": "d8f7f463121b45fca6023dfa30f4e2c8fe4a5a2a99788f34397be8bb80d5c8bc"
+      "sha256": "6b9129d8e4c2d41b1ed716836626c2a47ccaf64cf580a4476bcec02fbebb46b4"
     },
     {
       "path": "payload/carlife_wpa_dbus.py",
@@ -102,7 +102,7 @@
     {
       "path": "payload/factory-bridge.so",
       "mode": "0644",
-      "sha256": "d20f2057b6afca19ee59a0cd21a45f0285c3940720c1cbe3882c2f2728c4a53c"
+      "sha256": "622dc4886939d58ef5728fc763146d10314fa76f17fb5e47bd940f6cc3ec1c82"
     },
     {
       "path": "payload/native-menu-config.json",
@@ -132,7 +132,7 @@
     {
       "path": "payload/wireless-worker.js",
       "mode": "0644",
-      "sha256": "bc3f0f046ba392f9f6b47807e4888aef04455385cb1d6f53f38330ae6055369e"
+      "sha256": "678ded587fa53a9ccdd7c9a9dead20318b228cb0e17b0e30ca56816bbcc5ba4d"
     }
   ],
   "units": [],

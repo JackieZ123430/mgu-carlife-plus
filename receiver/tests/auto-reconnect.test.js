@@ -17,15 +17,22 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 async function fixture(useDirect = true, options = {}) {
     const udp = new EventEmitter();
     udp.bind = udp.close = () => {};
-    const arp = new Map(), sessions = [], errors = [], shown = [], attempts = [];
+    const arp = new Map(), snapshot = [], sessions = [], errors = [], shown = [], attempts = [];
     const mod = {exports: {}};
     const clock = {ms: 100000};
     const mockFs = {
         constants: fs.constants, lstatSync: () => ({isSocket: () => true}),
-        openSync() { throw Error('No raw capture snapshot'); },
+        openSync(name) {
+            if (name.endsWith('/phones-wlan_bridge.json') && snapshot.length) return 8;
+            throw Error('No raw capture snapshot');
+        },
+        fstatSync() {return {isFile:()=>true,uid:13005,mode:0o644,size:220};},
+        closeSync() {},
         readFileSync(name) {
+            if (name===8) return JSON.stringify({version:2,interface:'wlan_bridge',devices:snapshot});
             assert.strictEqual(name, '/proc/net/arp');
-            return Array.from(arp, ([ip, mac]) => ip + ' 0x1 0x2 ' + mac + ' * wlan_bridge').join('\n');
+            return Array.from(arp, ([ip, mac]) => ip + ' 0x1 ' +
+                (mac ? '0x2 ' + mac : '0x0 00:00:00:00:00:00') + ' * wlan_bridge').join('\n');
         }
     };
     vm.runInNewContext(source, {
@@ -57,7 +64,7 @@ async function fixture(useDirect = true, options = {}) {
         now: () => clock.ms, wallNow: () => clock.ms, log: value => {
             if (value instanceof Error) errors.push(value.message);
         }}, options));
-    return {auto, wireless, sessions, arp, errors, shown, attempts, announce, direct, clock,
+    return {auto, wireless, sessions, arp, snapshot, errors, shown, attempts, announce, direct, clock,
         close() { auto.close(); wireless.close(); }};
 }
 
@@ -301,6 +308,63 @@ async function testDiscoveryFallback() {
     t.wireless.disconnect(); t.auto.toggle();
     await t.auto.connectManually('1'); t.sessions[1].hooks.video(); await flush();
     assert(t.auto.status().enabled);
+    t.wireless.disconnect(); t.close();
+
+    // A changed MAC never grants automatic access. Re-select the phone and
+    // require a verified first frame before replacing an existing preference.
+    t=await fixture(false);
+    t.announce('192.0.2.2', other);
+    await t.auto.tick(); assert.strictEqual(t.sessions.length,0);
+    await t.auto.connectManually('1');
+    assert.strictEqual(JSON.parse(fs.readFileSync(file)).mac,original);
+    t.sessions[0].hooks.done(true);
+    assert.strictEqual(JSON.parse(fs.readFileSync(file)).mac,original);
+    await t.auto.connectManually('1');
+    t.sessions[1].hooks.video(); await flush();
+    assert.strictEqual(JSON.parse(fs.readFileSync(file)).mac,other,'manual hotspot reconnect must renew the saved identity');
+    t.wireless.disconnect();t.close();
+    t=await fixture(false);
+    t.announce('192.0.2.7',other);
+    await t.auto.tick();
+    assert.strictEqual(t.sessions.length,1);
+    assert.strictEqual(t.sessions[0].peer.address,'192.0.2.7');
+    t.sessions[0].hooks.video();await flush();
+    assert.deepStrictEqual(t.shown,[true]);
+    console.log('PASS: renewed hotspot identity only after selection and verified video, restart and DHCP change');
+    t.wireless.disconnect(); t.close();
+    for (const mode of ['timeout','cancel','wrong','expired','conflict','renew']) {
+        t=await fixture(false);
+        const address='192.0.2.9';
+        t.snapshot.push({address,mac:original,seenAt:t.clock.ms});
+        t.arp.set(address, mode==='conflict' ? other : null);
+        if (mode==='expired') t.clock.ms += 9000;
+        try {
+            await t.auto.tick();
+            assert.strictEqual(t.sessions.length,0,'no guessed identity '+mode);
+            if (mode==='expired') {
+                assert.strictEqual((await t.wireless.status()).phones.length,0);
+            } else if(mode==='conflict') {
+                assert.throws(()=>t.auto.connectManually('1'),/PHONE_WIFI_IDENTITY_CHANGED/);
+            } else {
+                await t.auto.connectManually('1');
+                const call=t.sessions[0];
+                assert.strictEqual(call.peer.discoveryMac,original);
+                if (mode==='timeout') {
+                    call.hooks.error('EHOSTUNREACH');
+                    call.hooks.done(true);
+                    assert(t.errors.includes('Hotspot TCP EHOSTUNREACH, ARP incomplete'));
+                    assert((await t.wireless.status()).message.includes('车机热点'));
+                } else {
+                    if (mode==='cancel') t.auto.pause();
+                    t.arp.set(address,mode==='wrong'?other:original);
+                    call.hooks.video();await flush();
+                }
+            }
+            assert.strictEqual(JSON.parse(fs.readFileSync(file)).mac,mode==='renew'?original:other,mode);
+        } finally { t.close(); }
+    }
+    console.log('PASS: hotspot discovery binding, incomplete ARP diagnostics, cancellation, conflict and fresh first frame');
+    t=await fixture(false);
     t.auto.toggle(); assert(!fs.existsSync(file)); t.close();
     let active = false, visible = 0, connects = 0;
     const records = [];

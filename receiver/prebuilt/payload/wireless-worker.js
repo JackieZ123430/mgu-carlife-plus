@@ -62,7 +62,11 @@ function startWorker(peer, hooks, logger) {
         if (stopMuteMonitor) stopMuteMonitor();
         hooks.done(!stopping && (code === 2 ? 'PLAYER_REJECTED_VIDEO' : code !== 0 || !!signal));
     });
-    return {playbackGuard, resumeAfterSwitch(token) {
+    return {playbackGuard, confirmMusicSource() {
+        if (stopping || !child.connected) return false;
+        child.send({kind:'confirmMusicSource'}, () => {});
+        return true;
+    }, resumeAfterSwitch(token) {
         if (!token || token !== playbackGuard()) return false;
         ++generation;
         child.send({kind:'resumeAfterSwitch'}, () => {});
@@ -81,10 +85,11 @@ function startTransport(peer, hooks, logger) {
     if (peer.interface !== 'wlan_bridge' || peer.transport === 'factory-p2p-bridge') {
         return startWorker(peer, hooks, logger);
     }
-    const helper = spawn('/var/opt/mgu-python/current/bin/python3', [
-        __dirname + '/carlife-hotspot-egress.py', peer.local, peer.address
-    ], {stdio: ['pipe', 'pipe', 'pipe']});
+    const args = [__dirname + '/carlife-hotspot-egress.py', peer.local, peer.address];
+    if (peer.discoveryMac) args.push(peer.discoveryMac);
+    const helper = spawn('/var/opt/mgu-python/current/bin/python3', args, {stdio: ['pipe', 'pipe', 'pipe']});
     let worker, stopping = false, finished = false, buffer = '';
+    let diagnostic = '', conflict = false;
     const timer = setTimeout(() => fail('HOTSPOT_ROUTE_TIMEOUT'), 6500);
     function release() {
         clearTimeout(timer);
@@ -104,10 +109,22 @@ function startTransport(peer, hooks, logger) {
         done(true);
     }
     helper.stdin.on('error', () => {});
-    helper.stderr.on('data', () => logger('Hotspot route helper reported a diagnostic'));
+    helper.stderr.on('data', chunk => {
+        // Only log fixed status codes, never a phone address or raw exception.
+        diagnostic = (diagnostic + chunk.toString()).slice(-512);
+        const lines = diagnostic.split('\n');
+        diagnostic = lines.pop();
+        for (const code of lines) {
+            if (/^HOTSPOT_ARP_(MISSING|INCOMPLETE|UNKNOWN|CONFLICT|RESOLVED|STATIC|RECOVERED|UNAVAILABLE|UNVERIFIED)$/.test(code)) {
+                if (code === 'HOTSPOT_ARP_CONFLICT') conflict = true;
+                logger('Hotspot neighbor: ' + code);
+            } else logger('Hotspot route helper reported a diagnostic');
+        }
+    });
     helper.once('error', () => fail('HOTSPOT_ROUTE_UNAVAILABLE'));
     helper.once('close', code => {
-        if (!stopping && !finished && (!worker || code !== 0)) fail('HOTSPOT_ROUTE_UNAVAILABLE');
+        if (!stopping && !finished && (!worker || code !== 0))
+            fail(conflict ? 'HOTSPOT_ARP_CONFLICT' : 'HOTSPOT_ROUTE_UNAVAILABLE');
     });
     helper.stdout.on('data', chunk => {
         if (stopping || finished || worker) return;
@@ -122,6 +139,7 @@ function startTransport(peer, hooks, logger) {
     });
     return {
         playbackGuard: () => !stopping && worker && worker.playbackGuard(),
+        confirmMusicSource: () => !stopping && !finished && worker && worker.confirmMusicSource(),
         resumeAfterSwitch: token => !stopping && worker && worker.resumeAfterSwitch(token),
         cancel() {
             if (stopping) return;
@@ -141,6 +159,9 @@ function createMediaState() {
         // Legacy bridges do not have a separate musicForwarded counter.
         const count = Number.isSafeInteger(stats.musicForwarded) ? stats.musicForwarded : music.packets;
         const nativeMusic = count > forwarded && stats.musicRouteState === 4;
+        const preselected = !nativeMusic && music.packets > incoming && stats.oemMusicRouteState === 4 &&
+            stats.musicRouteOwned === false && stats.musicFocusRequested === true && stats.musicPaused === false &&
+            !stats.musicAnnounced && ['unconfigured','inactive','unowned'].includes(stats.musicLastDrop);
         // Allow a poll for the final asynchronous connect to settle. Without fresh
         // music packets, an old route error must not delay Bluetooth playback.
         const nativeStarting = music.packets > incoming && stats.musicConfigured === true &&
@@ -149,7 +170,7 @@ function createMediaState() {
         forwarded = count;
         incoming = music.packets;
         retries = stats.musicRetries;
-        return {kind: 'mediaState', nativeStarting, nativeMusic, position: music.position,
+        return {kind: 'mediaState', nativeStarting, nativeMusic, preselected, position: music.position,
             routePending: stats.musicStopPending === true || stats.musicFocusLossPending === true,
             focus: stats.musicFocusRequested === true, paused: stats.musicPaused === true};
     };
@@ -195,6 +216,7 @@ function runWorker(local, address, interfaceName, transport, pairedBluetoothAddr
                 const totals = stats.audioForwarded + '/' + stats.audioPackets + ' samples forwarded, ' +
                     stats.audioDropped + ' samples dropped, ' + stats.audioRejectedControls +
                     ' controls rejected, media route state=' + stats.musicRouteState +
+                    ', OEM=' + stats.oemMusicRouteState + ', owned=' + stats.musicRouteOwned +
                     ', retries=' + stats.musicRetries + ', music drop=' + stats.musicLastDrop +
                     ', focus=' + stats.musicFocusRequested + ', paused=' + stats.musicPaused;
                 if (lastNativeAudioReport !== totals) {
@@ -206,9 +228,9 @@ function runWorker(local, address, interfaceName, transport, pairedBluetoothAddr
                 reportAudio(audio);
             }
             if (stats.accepted > 0) {
-                send(mediaState(stats, audio.music));
                 if (rejectedSince !== null) send({kind: 'video'});
                 rejectedSince = null;
+                send(mediaState(stats, audio.music));
             } else if (stats.dropped > 0 && rejectedSince !== null) {
                 if (rejectedSince === undefined) rejectedSince = Date.now();
                 if (Date.now() - rejectedSince >= 4000) {
@@ -229,6 +251,7 @@ function runWorker(local, address, interfaceName, transport, pairedBluetoothAddr
     process.on('message', message => {
         if (!message) return;
         if (message.kind === 'stop') wireless.close();
+        if (message.kind === 'confirmMusicSource') wireless.confirmMusicSource();
         if (message.kind === 'resumeAfterSwitch') wireless.resumeAfterSwitch();
         if (message.kind === 'factoryMute' && typeof message.muted === 'boolean' && wireless.setMusicMuted(message.muted))
             send({kind: message.muted ? 'mutePause' : 'muteResume'});

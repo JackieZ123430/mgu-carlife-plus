@@ -131,7 +131,14 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, usb
     }
 
     function connectManually(id) {
-        if (directEnabled && !connectDirect.pinned) {
+        const selected = wireless.identityFor(id);
+        // With Direct disabled a saved hotspot phone can rotate its private
+        // address. Only a deliberate selection followed by verified video may
+        // replace it. Never infer identity from the address or part of a MAC.
+        const renewHotspot = !direct && saved && saved.interface === 'wlan_bridge' &&
+            selected && selected.interface === saved.interface && !sameIdentity(saved, selected) &&
+            !wireless.findRemembered(saved);
+        if ((directEnabled && !connectDirect.pinned) || renewHotspot) {
             const generation = ++enrollment;
             cancelNegotiation();
             pauseUntilGone = false;
@@ -139,9 +146,10 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, usb
             const allowed = () => !stopped && generation === enrollment;
             // A phone selected in the list uses the regular Wi-Fi transport,
             // even on installations which also support Bluetooth/Wi-Fi Direct.
-            return connect(id, {identity: wireless.identityFor(id), rememberWifi: true, allowed,
+            return connect(id, {identity: selected, rememberWifi: true, allowed,
                 onFirstFrame(isCurrent, address, confirmed) {
                     if (!allowed() || !isCurrent() || !validIdentity(confirmed)) return;
+                    if (renewHotspot && (!sameIdentity(selected, confirmed) || wireless.findRemembered(saved))) return;
                     if (!sameIdentity(confirmed, saved)) savePreference(file, confirmed);
                     saved = confirmed;
                     retryAt = 0;
@@ -153,7 +161,7 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, usb
             pauseUntilGone = false;
             return connect(id, {allowed: () => !stopped && enrollment === manualGeneration});
         }
-        const identity = wireless.identityFor(id);
+        const identity = selected;
         if (!identity) {
             const error = Error('CARLIFE_WIFI_IDENTITY_UNAVAILABLE');
             error.userMessage = '正在确认手机的 Wi-Fi 地址，请稍后再选。';
@@ -161,10 +169,10 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, usb
         }
         const configuring = ++enrollment;
         const allowed = () => !stopped && enrollment === configuring;
-        return connect(id, {identity, allowed, async onFirstFrame(isCurrent, bluetoothAddress) {
-            if (!rememberNext || !allowed() || !isCurrent()) return;
-            savePreference(file, identity);
-            saved = identity;
+        return connect(id, {identity, allowed, async onFirstFrame(isCurrent, bluetoothAddress, confirmed) {
+            if (!rememberNext || !allowed() || !isCurrent() || !sameIdentity(confirmed, identity)) return;
+            savePreference(file, confirmed);
+            saved = confirmed;
             rememberNext = false;
             pauseUntilGone = false;
             absentSince = undefined;

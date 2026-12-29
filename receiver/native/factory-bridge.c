@@ -666,6 +666,18 @@ static void clear_wireless_guidance(void);
    Keep ownership under listener_lock. A late socket close must never stop USB. */
 static bool factory_session_active;
 static bool queued_wireless_stop;
+static uint32_t factory_generation;
+static bool factory_starting;
+
+/* A physical unplug can skip stopSession. Only retire the local marker for
+   the exact session observed idle by the HMI. Never call the OEM stop here. */
+static void retire_unplugged_factory(uint32_t generation)
+{
+    if (!generation || generation != factory_generation || !factory_session_active ||
+        factory_starting || wireless_active || wireless_requested) return;
+    factory_session_active = false;
+    trace("retired unplugged factory session");
+}
 
 static void release_wireless_owner(void)
 {
@@ -983,7 +995,8 @@ static void handle_client(int fd)
         if (size && (!payload || read_exact(fd, payload, size))) { free(payload); break; }
         pthread_mutex_lock(&listener_lock);
         int result = 0;
-        if (command == 0) {
+        if (command == 0 || (command == 7 && !size && !owns_session && credentials.uid == 0)) {
+            if (command == 7) retire_unplugged_factory(timestamp);
             pthread_once(&audio_symbols_once, load_audio_symbols);
             if (factory_handler) pthread_once(&projection_info_once, load_projection_info_symbols);
             expire_music_deadlines();
@@ -995,7 +1008,7 @@ static void handle_client(int fd)
                 "\"audioRejectedControls\":%llu,\"musicForwarded\":%llu,\"musicRouteState\":%d,"
                 "\"projectionInfoBridge\":%d,\"musicConfigured\":%s,\"musicFocusRequested\":%s,"
                 "\"musicRetries\":%u,\"musicLastControl\":%u,\"musicLastDrop\":\"%s\",\"musicPaused\":%s,\"musicAnnounced\":%s,"
-                "\"musicFocusLossPending\":%s,\"musicStopPending\":%s,\"factoryActive\":%s}\n",
+                "\"musicFocusLossPending\":%s,\"musicStopPending\":%s,\"factoryActive\":%s,\"factoryGeneration\":%u}\n",
                 factory_listener ? "true" : "false",
                 factory_handler ? "true" : "false", native_ready ? "true" : "false", wireless_active ? "true" : "false",
                 (unsigned long long)video_packets, (unsigned long long)video_accepted, (unsigned long long)video_dropped,
@@ -1007,7 +1020,7 @@ static void handle_client(int fd)
                 music_retries, music_last_control, music_last_drop, music_paused ? "true" : "false",
                 music_announced ? "true" : "false",
                 music_focus_due ? "true" : "false", music_stop_due ? "true" : "false",
-                factory_session_active ? "true" : "false");
+                factory_session_active ? "true" : "false", factory_starting ? 0 : factory_generation);
             if (count > 0 && (size_t)count < sizeof(response)) {
                 send(fd, response, (size_t)count, MSG_NOSIGNAL);
                 trace("status sent");
@@ -1214,6 +1227,9 @@ int wireless_start_session(void *object, int type, const void *id)
     if (!owner) return original(object, type, id);
     pthread_mutex_lock(&listener_lock);
     bool already_active = factory_session_active;
+    if (++factory_generation == 0) ++factory_generation;
+    const uint32_t generation = factory_generation;
+    factory_starting = true;
     factory_session_active = true;
     if (wireless_requested || wireless_active) {
         release_wireless_owner();
@@ -1221,11 +1237,12 @@ int wireless_start_session(void *object, int type, const void *id)
     }
     pthread_mutex_unlock(&listener_lock);
     int result = original(object, type, id);
-    if (result && !already_active) {
-        pthread_mutex_lock(&listener_lock);
-        factory_session_active = false;
-        pthread_mutex_unlock(&listener_lock);
+    pthread_mutex_lock(&listener_lock);
+    if (generation == factory_generation) {
+        factory_starting = false;
+        if (result && !already_active) factory_session_active = false;
     }
+    pthread_mutex_unlock(&listener_lock);
     return result;
 }
 
@@ -1236,6 +1253,7 @@ int wireless_stop_session(void *object)
     const bool owner = object == factory_car_object;
     pthread_mutex_lock(&listener_lock);
     const bool queued = owner && queued_wireless_stop;
+    const uint32_t generation = factory_generation;
     if (queued) queued_wireless_stop = false;
     const bool wireless = owner && wireless_requested && !factory_session_active;
     /* The socket can close while the factory is processing the stop callback.
@@ -1264,7 +1282,7 @@ int wireless_stop_session(void *object)
     int result = original ? original(object) : -1;
     if (owner && !result) {
         pthread_mutex_lock(&listener_lock);
-        factory_session_active = false;
+        if (generation == factory_generation) factory_session_active = false;
         pthread_mutex_unlock(&listener_lock);
     }
     return result;

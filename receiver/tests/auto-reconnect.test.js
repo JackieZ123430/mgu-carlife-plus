@@ -321,6 +321,45 @@ async function testDiscoveryFallback() {
     await api.showAutomatically(() => true, false);
     assert.strictEqual(visible, 1);
     api.close();
+    // The phone was unplugged without the OEM stop callback. Only release
+    // the previously observed generation after a continuous idle window.
+    let ms = 0, currentList = [{present:true,connectedTechnologies:[4],active:[50]}];
+    const calls = [];
+    const unplug = backend.create({
+        proxy: async name => name.includes('DevicePresentation') ?
+            {getValue:async()=>currentList} : {getValue:async()=>active},
+        now:()=>ms,
+        bridgeStatus:async generation => {
+            calls.push(generation);
+            return {factoryActive:!generation,factoryGeneration:37};
+        }
+    });
+    assert.strictEqual(await unplug.usbState(),'active');
+    currentList=[];
+    await unplug.usbState();
+    assert.deepStrictEqual(calls,[],'active OEM session holds the player');
+    active=false;
+    assert.strictEqual(await unplug.usbState(),'unknown','hold auto-connect while stale ownership is checked');
+    ms=5999;
+    assert.strictEqual(await unplug.usbState(),'unknown');
+    assert.deepStrictEqual(calls,[0],'brief USB disappearance must not clear ownership');
+    currentList=[{present:true,visibleTechnologies:['USB'],configured:['CARLIFE']}];
+    await unplug.usbState();
+    ms=6200;
+    currentList=[];
+    await unplug.usbState();
+    ms=13000;
+    active=undefined;
+    await unplug.usbState();
+    active=false;
+    await unplug.usbState();
+    assert.deepStrictEqual(calls,[0,0,0],'replug and unknown session status restart the idle check');
+    ms+=6000;
+    assert.strictEqual(await unplug.usbState(),'none','release before starting the next wireless attempt');
+    await unplug.usbState();
+    assert.deepStrictEqual(calls,[0,0,0,37],'release only once for the matching session');
+    unplug.close();
+    console.log('PASS: cable pull with missing stop, replug, idle confirmation and single release');
     console.log('PASS: manual enrollment, restart, changed IP, wrong/ambiguous MAC, first frame, pause, disable, Direct handoff, pinned phone, Wi-Fi wake, hotspot-only opt-in, delayed HMI and other projections');
 })().catch(error => { console.error(error); process.exitCode = 1; })
     .then(() => {

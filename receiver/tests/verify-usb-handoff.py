@@ -102,6 +102,23 @@ int main(void)
     wireless_active=wireless_requested=native_ready=1;
     assert(!stop_wireless() && hidden==2);
     assert(!stop_wireless() && hidden==2);
+    /* A raw cable pull may never call stopSession. An old idle reply must
+       not retire a later USB session, even for the very same phone. */
+    rejected=0;
+    assert(!wireless_start_session(&factory,0,&usb));
+    uint32_t previous=factory_generation;
+    assert(!wireless_start_session(&factory,0,&usb));
+    retire_unplugged_factory(previous);
+    retire_unplugged_factory(0);
+    assert(begin_wireless(1920,720)==-4);
+    factory_starting=true;
+    retire_unplugged_factory(factory_generation);
+    assert(factory_session_active);
+    factory_starting=false;
+    retire_unplugged_factory(factory_generation);
+    assert(!factory_session_active && begin_wireless(1920,720)!=-4);
+    assert(stops==3 && hidden==2);
+    puts("PASS: physical unplug without stopSession, stale USB generation, no extra hide or OEM stop");
     puts("PASS: USB owns playback, late wireless cleanup is silent, stale start rejected, failed USB open releases ownership");
 }
 '''

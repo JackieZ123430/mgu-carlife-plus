@@ -38,6 +38,47 @@ function create(signals, wireless) {
     let opening;
     let closed = false;
     let records = [];
+    let unplug;
+    const now = signals.now || (() => {
+        const time = process.hrtime();
+        return time[0] * 1000 + Math.floor(time[1] / 1000000);
+    });
+
+    // A phone can briefly vanish during USB accessory negotiation. Require two
+    // idle HMI readings across the same six-second window as auto-reconnect.
+    async function observeUsb(list) {
+        const state = wiredState(list);
+        if (!signals.bridgeStatus || closed) return state;
+        if (state !== 'none') {
+            if (state !== 'unknown' || unplug) unplug = {};
+            return state;
+        }
+        const check = unplug;
+        if (!check) return state;
+        if (check.busy) return 'unknown';
+        check.busy = true;
+        try {
+            const active = await manager.getValue('sessionActive', 1500);
+            if (closed || unplug !== check) return 'unknown';
+            if (active !== false && active !== 0) { check.generation = 0; return 'unknown'; }
+            // Avoid starting a wireless attempt while the bridge still reports USB.
+            if (check.generation && now() - check.since < 6000) return 'unknown';
+            const result = await signals.bridgeStatus(check.generation || 0);
+            if (closed || unplug !== check) return 'unknown';
+            if (result && result.factoryActive === false) unplug = undefined;
+            else {
+                check.generation = result && result.factoryActive === true &&
+                    Number.isInteger(result.factoryGeneration) && result.factoryGeneration > 0 &&
+                    result.factoryGeneration <= 0xffffffff ? result.factoryGeneration : 0;
+                check.since = now();
+                return 'unknown';
+            }
+        } catch (_) {
+            check.generation = 0;
+            return 'unknown';
+        } finally { check.busy = false; }
+        return state;
+    }
 
     async function ready() {
         if (closed) throw Error('CARLIFE_CLOSED');
@@ -54,6 +95,7 @@ function create(signals, wireless) {
         const values = await Promise.all([
             device.getValue('deviceList', 2500), device.getValue('enabledRoles', 2500)
         ]);
+        await observeUsb(values[0]);
         records = Array.isArray(values[0]) ? values[0] : [];
         const wired = records.filter(row => row.present && includes(row.connectedTechnologies, 'USB') &&
             includes(row.capabilities, 'CARLIFE'));
@@ -158,7 +200,7 @@ function create(signals, wireless) {
     }
     async function usbState() {
         await ready();
-        return wiredState(await device.getValue('deviceList', 1500));
+        return observeUsb(await device.getValue('deviceList', 1500));
     }
 
     async function canStartDirect() {

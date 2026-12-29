@@ -360,6 +360,44 @@ async function testDiscoveryFallback() {
     assert.deepStrictEqual(calls,[0,0,0,37],'release only once for the matching session');
     unplug.close();
     console.log('PASS: cable pull with missing stop, replug, idle confirmation and single release');
+    // With automatic connection disabled the app can miss both insert and
+    // unplug. Opening it again should recover without a second cable cycle.
+    let owned = false, attempts = 0;
+    const probes = [];
+    const reopened = backend.create({
+        proxy:async name => name.includes('DevicePresentation') ?
+            {getValue:async key=>key === 'deviceList' ? [] : ['CARLIFE']} : {getValue:async()=>false},
+        now:()=>ms,
+        bridgeStatus:async generation => {
+            probes.push(generation);
+            if (generation === 52) owned = false;
+            return {factoryActive:owned, factoryGeneration:52};
+        }
+    }, {
+        status:async()=>({state:'available',canConnect:true,phones:[{id:'a'}]}),
+        connect:async()=>{ ++attempts; }
+    });
+    assert.strictEqual((await reopened.status()).wireless.canConnect,true);
+    ms+=1500;
+    await reopened.status();
+    assert.deepStrictEqual(probes,[0],'no extra bridge requests on ordinary UI refreshes');
+    owned=true;
+    ms+=30000;
+    const held=(await reopened.status()).wireless;
+    assert.strictEqual(held.canConnect,false);
+    assert.strictEqual(held.phones.length,0);
+    assert(held.message.includes('USB'));
+    ms+=5999;
+    let blocked;
+    try { await reopened.connect('wireless','a'); } catch (error) { blocked=error; }
+    assert(blocked && blocked.userMessage === held.message,'a stale button must not start a wireless worker');
+    assert.strictEqual(attempts,0);
+    ms+=1;
+    await reopened.connect('wireless','a');
+    assert.deepStrictEqual(probes,[0,0,52]);
+    assert.strictEqual(attempts,1);
+    reopened.close();
+    console.log('PASS: missed USB insert and removal while app closed, stale button and manual reconnection');
     console.log('PASS: manual enrollment, restart, changed IP, wrong/ambiguous MAC, first frame, pause, disable, Direct handoff, pinned phone, Wi-Fi wake, hotspot-only opt-in, delayed HMI and other projections');
 })().catch(error => { console.error(error); process.exitCode = 1; })
     .then(() => {

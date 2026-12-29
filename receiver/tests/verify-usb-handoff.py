@@ -47,6 +47,22 @@ static int usb_start(void *object, int type, const void *id) {
     assert(object==factory_car_object && type==0 && id); ++starts; return rejected ? -1 : 0;
 }
 static int usb_stop(void *object) { assert(object==factory_car_object); ++stops; return 0; }
+/* The P18 media worker preserves its player on Pause and destroys it on
+   Stop. A subsequent wired connection normally reuses that player. */
+static int video, retained=1, pauses, releases, resets, remote_off;
+static void *get_video(void) { return &video; }
+static int video_pause(void *object) {
+    assert(object==&video && retained); ++pauses; return 0;
+}
+static int video_stop(void *object) {
+    assert(object==&video); ++releases; retained=0; return 0;
+}
+static int remote_video(void *object,int state) {
+    assert(object==&video && state==0 && pauses==remote_off+1); ++remote_off; return 0;
+}
+static void first_frame(void *object) {
+    assert(object==&video && remote_off==resets+1); ++resets;
+}
 static int hidden;
 static void hide_screen(void *object, int reason) {
     assert(object == factory_listener && reason == 0);
@@ -55,6 +71,13 @@ static void hide_screen(void *object, int reason) {
 static void *dlsym(int where,const char *symbol) {
     if (where==RTLD_NEXT) return strstr(symbol,"startSession") ? (void*)usb_start : (void*)usb_stop;
     if (strstr(symbol,"onRemoteScreenInactive")) return (void*)hide_screen;
+    if (!strcmp(symbol,"_Z16GetVideoInstancev") ||
+        !strcmp(symbol,"_ZN18CommandChannelStub11getInstanceEv") ||
+        !strcmp(symbol,"_ZN16VideoChannelStub11getInstanceEv")) return (void*)get_video;
+    if (!strcmp(symbol,"_ZN15VideoPlayerStub5PauseEv")) return (void*)video_pause;
+    if (!strcmp(symbol,"_ZN15VideoPlayerStub4StopEv")) return (void*)video_stop;
+    if (!strcmp(symbol,"_ZN18CommandChannelStub20setRemoteVideoStatusE17RemoteVideoStatus")) return (void*)remote_video;
+    if (!strcmp(symbol,"_ZN16VideoChannelStub14InitFirstPFlagEv")) return (void*)first_frame;
     return NULL;
 }
 '''
@@ -67,6 +90,7 @@ int main(void)
     close_during_stop = 1;
     assert(!wireless_stop_session(&factory));
     assert(!queued && notifications==1 && hidden==1);
+    assert(retained && !releases && pauses==1 && resets==1);
     assert(!wireless_start_session(&factory,0,&usb));
     int before=notifications;
     assert(!stop_wireless());
@@ -81,13 +105,16 @@ int main(void)
     assert(!wireless_active && !wireless_requested);
     assert(wireless_start_session(&factory,0,&fake)!=0);
     assert(starts==2);
+    assert(pauses==1 && resets==1); /* wireless video had not started */
     assert(!stop_wireless() && notifications==before);
     assert(!wireless_stop_session(&factory) && stops==2);
     /* Socket closes first. A queued wireless stop must not stop the new USB session. */
     wireless_active=wireless_requested=native_ready=1;
     assert(!stop_wireless() && queued==1);
     assert(!wireless_start_session(&factory,0,&usb));
+    assert(retained && pauses==2 && resets==2);
     assert(!wireless_stop_session(&factory) && stops==2);
+    assert(pauses==2 && hidden==1);
     assert(begin_wireless(1920,720)==-4);
     assert(!wireless_stop_session(&factory) && stops==3);
     assert(begin_wireless(1920,720)!=-4);
@@ -102,6 +129,7 @@ int main(void)
     wireless_active=wireless_requested=native_ready=1;
     assert(!stop_wireless() && hidden==2);
     assert(!stop_wireless() && hidden==2);
+    assert(retained && pauses==3 && resets==3);
     /* A raw cable pull may never call stopSession. An old idle reply must
        not retire a later USB session, even for the very same phone. */
     rejected=0;
@@ -118,6 +146,16 @@ int main(void)
     retire_unplugged_factory(factory_generation);
     assert(!factory_session_active && begin_wireless(1920,720)!=-4);
     assert(stops==3 && hidden==2);
+    factory_handler=&factory;
+    for (int trip=0;trip<20;++trip) {
+        wireless_active=wireless_requested=native_ready=1;
+        if (trip%2) assert(!wireless_stop_session(&factory));
+        assert(!wireless_start_session(&factory,0,&usb));
+        assert(!stop_wireless());
+        assert(retained && !releases && resets==4+trip && pauses==resets);
+        assert(!wireless_stop_session(&factory));
+    }
+    puts("PASS: 20 wireless-to-USB handoffs retain player, reset video and pause exactly once");
     puts("PASS: physical unplug without stopSession, stale USB generation, no extra hide or OEM stop");
     puts("PASS: USB owns playback, late wireless cleanup is silent, stale start rejected, failed USB open releases ownership");
 }

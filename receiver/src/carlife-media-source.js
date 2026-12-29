@@ -5,14 +5,17 @@ const playerKey = 'de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer';
 const normalize = s => typeof s === 'string' ? s.toLowerCase().replace(/[\s_-]/g, '') : '';
 const bluetooth = row => row && row.enabled === true && ['BLUETOOTH', 14].includes(row.iconKind) &&
     /^[1-9]\d{0,18}$/.test(String(row.id));
+// DevicePresentation returns either names or native-menu-config.json enums.
+const has = (values, name, id) => Array.isArray(values) && (values.includes(name) || values.includes(id));
 
 function target(menu, devices, manual) {
     if (!menu || !['FRONT', 0].includes(menu.sink) || !Array.isArray(menu.menuEntries) ||
-        !Array.isArray(devices) || devices.some(d => (d.active || []).some(
-            role => ['CARPLAY', 'ANDROID_AUTO', 'MIRACAST'].includes(role)))) return;
+        !Array.isArray(devices) || devices.some(d => !d || has(d.active,'CARPLAY',2) ||
+            has(d.active,'ANDROID_AUTO',3) || has(d.active,'MIRACAST',40) ||
+            (d.present !== false && has(d.connectedTechnologies,'USB',4) && has(d.active,'CARLIFE',50)))) return;
     const rows = menu.menuEntries.filter(bluetooth);
-    const connected = devices.filter(d => (d.connectedTechnologies || []).includes('BT') &&
-        ((d.active || []).includes('BT_AUDIO') || (d.configured || []).includes('BT_AUDIO')));
+    const connected = devices.filter(d => d.present !== false && has(d.connectedTechnologies,'BT',1) &&
+        (has(d.active,'BT_AUDIO',5) || has(d.configured,'BT_AUDIO',5)));
     if (connected.length !== 1 || rows.length !== 1) return;
     const phone = connected[0], entry = rows[0];
     if (!manual && (!normalize(phone.friendlyName) ||
@@ -48,6 +51,10 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
         const transport = session.transport;
         return transport && transport.playbackGuard && transport.playbackGuard();
     }
+    function watchSource(session, found, source, token, started) {
+        session.sourceRetry = {source, entry:String(found.entry.id), phone:found.phone.uniqueID,
+            token, after:started + 1800, until:started + 9000};
+    }
     async function select(session, manual) {
         if (!session) return manual ? unavailable() : undefined;
         const retry = !manual && session.sourceRetry;
@@ -70,15 +77,24 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
         const source = menu.menuEntries.find(row => String(row.id) === selected);
         const carlife = source && ['百度carlife音乐','carlifemusic','baiducarlifemusic']
             .includes(normalize(source.name));
-        if (retry && (!carlife || selected !== retry.source || String(found.entry.id) !== retry.entry ||
-            found.phone.uniqueID !== retry.phone)) return finishSelection(session);
+        if (retry) {
+            if (String(found.entry.id) !== retry.entry || found.phone.uniqueID !== retry.phone)
+                return finishSelection(session);
+            if (selected === retry.entry) return;
+            if (!carlife || (retry.source !== null && selected !== retry.source)) return finishSelection(session);
+        }
         if (!manual && session.originalSource !== undefined && session.originalSource !== selected && !carlife)
             return finishSelection(session);
         session.originalSource = selected;
-        // At boot Bluetooth may be selected before the first CarLife music announcement.
-        // An idle snapshot says nothing about the source at first play.
+        // On a warm start the previous Bluetooth selection can outlive the
+        // first few progress reports. Watch once for a delayed CarLife claim.
         if (selected === String(found.entry.id)) {
-            if (session.advances >= 2) finishSelection(session);
+            if (!manual && session.advances >= 2) {
+                const token = playbackGuard(session);
+                if (!late(session) && token && found.phone.uniqueID != null)
+                    watchSource(session, found, null, token, now());
+                else finishSelection(session);
+            }
             return;
         }
         const players = ['ExternalDeviceBtA', 'ExternalDeviceBtB'];
@@ -127,8 +143,7 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
         // A successful method call does not guarantee BMW changed sources. Arm at most
         // one retry, including on RPC timeout, then verify the menu before sending it.
         if (!retry && token && latest.phone.uniqueID != null) {
-            session.sourceRetry = {source:selected, entry:String(latest.entry.id), phone:latest.phone.uniqueID,
-                token, after:started + 1800, until:started + 9000};
+            watchSource(session, latest, selected, token, started);
         } else finishSelection(session);
         if (!manual) session.switchingSource = true;
         await hmi.callMethod('selectMenuEntry', {id: latest.entry.id}, 1600);
@@ -138,7 +153,9 @@ function create({proxy, devices, current, peer, log, now = Date.now}) {
         const after = await hmi.getValue('menu', 1400);
         const confirmed = after && String(after.selectedEntryId) === String(latest.entry.id);
         log(confirmed ? 'Factory Bluetooth source selected' : 'Factory Bluetooth source selection unconfirmed');
-        if (confirmed || (after && String(after.selectedEntryId) !== selected)) finishSelection(session);
+        // The selected entry can revert just after this read. Keep the original
+        // deadline and token, but stop immediately on a third source.
+        if (!confirmed && after && String(after.selectedEntryId) !== selected) finishSelection(session);
         if (!confirmed && manual) unavailable();
         if (!confirmed || !guard || current() !== session || session.paused || session.nativeMusic || session.routePending) return;
         // Restore only a confirmed play -> pause transition on the same Bluetooth player.

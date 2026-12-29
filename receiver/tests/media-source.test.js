@@ -176,6 +176,72 @@ function fixture() {
     for (const position of [2,4,6]) await warm.tick({position});
     assert.equal(warm.calls.length,1,'startup Bluetooth selection must not disarm the first CarLife play');
 
+    for (const field of ['active','configured']) {
+        const numeric=videoCase();
+        numeric.phone.connectedTechnologies=[1];
+        numeric.phone.active=[];
+        numeric.phone[field]=[5];
+        numeric.entry.iconKind=14;
+        numeric.menu.sink=0;
+        for (const position of [0,2,4]) await numeric.tick({position});
+        assert.strictEqual(numeric.calls.length,1,'numeric factory Bluetooth and BT_AUDIO: '+field);
+    }
+    for (const active of [2,3,40,'CARPLAY','ANDROID_AUTO','MIRACAST']) {
+        const other=videoCase();
+        other.devices.push({active:[active]});
+        for (const position of [0,2,4]) await other.tick({position});
+        assert.strictEqual(other.calls.length,0,'do not take audio from another projection: '+active);
+    }
+    const usb=videoCase();
+    usb.devices.push({present:true,connectedTechnologies:[4],active:[50]});
+    for (const position of [0,2,4]) await usb.tick({position});
+    assert.strictEqual(usb.calls.length,0,'USB CarLife wins while the wireless worker exits');
+    console.log('PASS: numeric Bluetooth roles, other projection protection and USB takeover');
+
+    // A warm restart can report Bluetooth as selected for several seconds of
+    // progress before the native CarLife music announcement changes the menu.
+    const delayed=videoCase();
+    delayed.session.transport={playbackGuard:()=>1};
+    delayed.menu.selectedEntryId=delayed.entry.id;
+    for (const position of [0,2,4,6]) {
+        await delayed.tick({position});
+        delayed.now+=2200;
+    }
+    assert.strictEqual(delayed.calls.length,0);
+    delayed.menu.selectedEntryId='71';
+    await delayed.tick({position:8});
+    assert.strictEqual(delayed.calls.length,1,'warm boot: recover after late source change to CarLife');
+    for (const mode of ['input','expired','muted','pcm','paused','otherPhone','otherSource','sameSource']) {
+        const x=videoCase();
+        x.token=7;
+        x.session.transport={playbackGuard:()=>x.token};
+        x.menu.selectedEntryId=x.entry.id;
+        for (const position of [0,2,4]) {await x.tick({position}); x.now+=2200;}
+        if (mode==='input') x.token++;
+        if (mode==='expired') x.now+=12000;
+        if (mode==='muted') x.token=0;
+        if (mode==='otherPhone') x.phone.uniqueID=19;
+        if (mode!=='sameSource') x.menu.selectedEntryId=mode==='otherSource'?'75':'71';
+        await x.tick({position:6,nativeMusic:mode==='pcm',paused:mode==='paused'});
+        assert.strictEqual(x.calls.length,0,'warm boot guard: '+mode);
+    }
+    const bounced=videoCase();
+    bounced.session.transport={playbackGuard:()=>3};
+    for (const position of [0,2,4]) {await bounced.tick({position}); bounced.now+=2200;}
+    await new Promise(resolve=>setTimeout(resolve,600));
+    assert.strictEqual(bounced.menu.selectedEntryId,bounced.entry.id);
+    await bounced.tick({position:6});
+    bounced.now+=2200;
+    bounced.menu.selectedEntryId='71';
+    await bounced.tick({position:8});
+    assert.strictEqual(bounced.calls.length,2,'the HMI confirmed Bluetooth then reverted to CarLife');
+    await new Promise(resolve=>setTimeout(resolve,600));
+    bounced.now+=2200;
+    bounced.menu.selectedEntryId='71';
+    await bounced.tick({position:10});
+    assert.strictEqual(bounced.calls.length,2,'never alternate sources indefinitely');
+    console.log('PASS: warm restart, delayed CarLife source changes, bounded recovery and driver override');
+
     const cases = ['pause','stillPlaying','muted','disconnect','changed','manualPause','newDevice'];
     const switches = cases.map(mode => {
         const x=videoCase();

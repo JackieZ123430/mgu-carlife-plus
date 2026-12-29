@@ -1,7 +1,7 @@
 {
   "id": "jackiez-carlife-receiver",
   "kind": "tool",
-  "version": "0.4.18",
+  "version": "0.4.19",
   "title": "CarLife 无线接收器",
   "description": "MGU 原厂 CarLife 无线接收、音频与仪表接口",
   "mguHmi": [
@@ -27,7 +27,7 @@
     {
       "path": "payload-manifest.json",
       "mode": "0644",
-      "sha256": "a8b97317faad83eeb797d8f40be775d05b27245aef46fcc7064e6e2b3eeca94b"
+      "sha256": "232807b02007ab1f6e65316a8d234a53e9af58ab3848af79abefae9adaba032f"
     },
     {
       "path": "payload/app-socket.js",
@@ -47,7 +47,7 @@
     {
       "path": "payload/carlife-backend.js",
       "mode": "0644",
-      "sha256": "7b693c0fbc22355bdc1727ec41ec45a95cb21d0425a333dcfb3d47c8375dfc70"
+      "sha256": "57d7dae18faf90307d6667d406554a6770896095c47d02fca9423fdb626a1acb"
     },
     {
       "path": "payload/carlife-direct-handoff.js",
@@ -72,7 +72,7 @@
     {
       "path": "payload/carlife-media-source.js",
       "mode": "0644",
-      "sha256": "6c48d00e6ca25c95120d7ef266a75ff0c52a4075523b2ce13752a2a6221e1e50"
+      "sha256": "ebc03a632dc2a5fb7240cba504978b6b042eff365be45fa365fde58dfcc4f5ef"
     },
     {
       "path": "payload/carlife-mute-monitor.js",
@@ -92,7 +92,7 @@
     {
       "path": "payload/carlife-wireless.js",
       "mode": "0644",
-      "sha256": "811b0eaa719b36144ff567f386e5653ea23a75446c6c71bdae015f10568ead21"
+      "sha256": "4da67dc2d20ada3e664477306dddab424f378380a3ca643d6ca926ca34cf2862"
     },
     {
       "path": "payload/carlife_wpa_dbus.py",
@@ -102,7 +102,7 @@
     {
       "path": "payload/factory-bridge.so",
       "mode": "0644",
-      "sha256": "bfd037c914609410589345d9bec5c8c062b57dee2104b61104b135550cf7cfa5"
+      "sha256": "c47d271d867cbcf1791a24e130a7f587e0783406939bfe1c716a67f4b4f3db6a"
     },
     {
       "path": "payload/native-menu-config.json",
@@ -112,7 +112,7 @@
     {
       "path": "payload/native-menu-runtime.js",
       "mode": "0644",
-      "sha256": "3bfe0deaf1d97bd5b2d859c5d177f1846a96279f3b923cf4e61715261fbde46c"
+      "sha256": "17bc92c83aba3fb2494691d1f148474e59965d0b38484e61caa4cdd27810835b"
     },
     {
       "path": "payload/p18-build-inputs.json",

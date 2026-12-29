@@ -2,7 +2,7 @@
 
 [简体中文](README.md)
 
-> **0.4.18 · USB handoff and first-play audio** · [Release notes](docs/releases/0.4.18.md). Wireless projection yields to factory USB CarLife. Music playback gives the native audio route priority.
+> **0.4.19 · USB handoff and audio after a short stop** · [Release notes](docs/releases/0.4.19.md). Wireless disconnect preserves the factory player. The receiver checks for stale USB sessions and releases idle voice audio.
 
 ## Connect your phone
 
@@ -74,7 +74,7 @@ The catalog and application are on the [Releases page](https://github.com/Jackie
 
 ### Install or remove using USB
 
-Extract `mgu-carlife-plus-0.4.18-usb.zip` at the USB root, preserving `mgu-repo/mgu-carlife-plus/`. The catalog includes both receiver and app packages. Standard Store dependencies must already be installed for offline use. Remove the app through the Store; remove the receiver tool when no longer needed to restore its prior service configuration.
+Extract `mgu-carlife-plus-0.4.19-usb.zip` at the USB root, preserving `mgu-repo/mgu-carlife-plus/`. The catalog includes both receiver and app packages. Standard Store dependencies must already be installed for offline use. Remove the app through the Store. Removing the receiver tool restores the prior service configuration.
 
 ## Build from source
 

@@ -193,7 +193,7 @@ function create(options = {}) {
         clearInterval(session.touchPoll);
         if (session.beginReject) session.beginReject(Error('WIRELESS_SESSION_CLOSED'));
         clearInterval(session.statsPoll);
-        clearTimeout(session.promptTimer);
+        if (session.prompts) for (const prompt of session.prompts) clearTimeout(prompt.timer);
         clearInterval(session.audioReadyPoll);
         if (session.bridge) session.bridge.destroy();
         if (session.onEnd) session.onEnd();
@@ -317,11 +317,49 @@ function create(options = {}) {
             if (data) return bridge.write(data);
         }
 
-        let promptFormat, promptOpen = false, promptUntil = 0;
+        // Navigation TTS and voice-assistant replies have independent OEM
+        // channels. A missing End on either one can leave volume on prompts.
+        const navigation = {init:0x40001, sample:0x40003, end:0x40002, name:'navigation'};
+        const speech = {init:0x50002, sample:0x50003, end:0x50004, name:'voice'};
+        session.prompts = [navigation, speech];
         function writeAudio(service, data, timestamp) {
             const tag = Buffer.alloc(4);
             tag.writeUInt32BE(service, 0);
             packet(5, Buffer.concat([tag, data]), timestamp);
+        }
+
+        function sendPrompt(prompt, service, data, timestamp) {
+            if (service === prompt.init || service === prompt.end || service === 0x50006) {
+                clearTimeout(prompt.timer);
+                prompt.timer = null;
+                if (prompt.open) writeAudio(service === 0x50006 ? service : prompt.end, Buffer.alloc(0), timestamp);
+                prompt.open = false;
+                prompt.format = service === prompt.init ? Buffer.from(data) : null;
+                prompt.until = 0;
+                return;
+            }
+            if (service !== prompt.sample || !prompt.format || !data.length) return;
+            if (!prompt.open) {
+                writeAudio(prompt.init, prompt.format, timestamp);
+                prompt.open = true;
+            }
+            writeAudio(service, data, timestamp);
+            // The session decoder only passes validated, 16-bit PCM formats.
+            const bytesPerSecond = prompt.format.readUInt32BE(0) * prompt.format.readUInt32BE(4) * 2;
+            const now = Date.now();
+            prompt.until = Math.max(now, prompt.until) + 1000 * data.length / bytesPerSecond;
+            clearTimeout(prompt.timer);
+            const timer = prompt.timer = setTimeout(() => {
+                if (session !== active || bridge.destroyed || prompt.timer !== timer) return;
+                try {
+                    clearTimeout(timer);
+                    prompt.timer = null;
+                    writeAudio(prompt.end, Buffer.alloc(0), 0);
+                    prompt.open = false;
+                    // Keep the format for delayed samples, until a real End or Interrupt.
+                    if (options.onProgress) options.onProgress('Closed idle ' + prompt.name + ' audio');
+                } catch (error) { finish(session, true, error.code || error.message); }
+            }, Math.ceil(prompt.until - now) + 1800);
         }
 
         function sendAudio(service, data, timestamp, isSample) {
@@ -340,41 +378,9 @@ function create(options = {}) {
             // Video and PCM share this socket. Throttle the video producer instead
             // of discarding individual samples behind a large keyframe. The global
             // packet limit still bounds a permanently stalled bridge.
-            // A missing TTS End leaves the volume knob on navigation. Allow
-            // buffered PCM to finish and reopen only if late speech arrives.
-            if (service === 0x40001) {
-                clearTimeout(session.promptTimer);
-                if (promptOpen) writeAudio(0x40002, Buffer.alloc(0), timestamp);
-                promptOpen = false;
-                promptFormat = Buffer.from(data);
-                promptUntil = Date.now();
-                return;
-            } else if (service === 0x40002) {
-                clearTimeout(session.promptTimer);
-                promptFormat = null;
-                if (!promptOpen) return;
-                promptOpen = false;
-            } else if (service === 0x40003 && promptFormat) {
-                if (!data.length) return;
-                if (!promptOpen) {
-                    writeAudio(0x40001, promptFormat, timestamp);
-                    promptOpen = true;
-                }
-                const bytesPerSecond = promptFormat.readUInt32BE(0) * promptFormat.readUInt32BE(4) * 2;
-                promptUntil = Math.max(Date.now(), promptUntil) + 1000 * data.length / bytesPerSecond;
-            }
+            if ((service >>> 16) === 4) return sendPrompt(navigation, service, data, timestamp);
+            if ((service >>> 16) === 5) return sendPrompt(speech, service, data, timestamp);
             writeAudio(service, data, timestamp);
-            if (promptOpen && service === 0x40003) {
-                clearTimeout(session.promptTimer);
-                session.promptTimer = setTimeout(() => {
-                    if (session !== active || bridge.destroyed) return;
-                    try {
-                        writeAudio(0x40002, Buffer.alloc(0), 0);
-                        promptOpen = false;
-                        if (options.onProgress) options.onProgress('Closed idle navigation audio');
-                    } catch (error) { finish(session, true, error.code || error.message); }
-                }, Math.ceil(Math.max(0, promptUntil - Date.now())) + 1800);
-            }
         }
 
         let projectionInfoReady = false;

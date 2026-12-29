@@ -39,6 +39,7 @@ function create(signals, wireless) {
     let closed = false;
     let records = [];
     let unplug;
+    let lastView = -Infinity;
     const now = signals.now || (() => {
         const time = process.hrtime();
         return time[0] * 1000 + Math.floor(time[1] / 1000000);
@@ -95,7 +96,18 @@ function create(signals, wireless) {
         const values = await Promise.all([
             device.getValue('deviceList', 2500), device.getValue('enabledRoles', 2500)
         ]);
-        await observeUsb(values[0]);
+        const view = wireless ? await wireless.status() : {
+            state: 'unavailable', canConnect: false, canDisconnect: false,
+            message: '无线适配尚未完成实屏验证'};
+        // With auto-connect off, USB can come and go while the app is closed.
+        // Probe once when the page opens, never on each 1.5 s refresh or while
+        // a wireless worker owns the single-client bridge.
+        const time = now();
+        if (signals.bridgeStatus && !unplug && time - lastView >= 6000 &&
+            ['searching', 'available'].includes(view.state)) unplug = {};
+        lastView = time;
+        const usb = await observeUsb(values[0]);
+        const releasing = usb === 'unknown' && unplug && unplug.generation && !view.canDisconnect;
         records = Array.isArray(values[0]) ? values[0] : [];
         const wired = records.filter(row => row.present && includes(row.connectedTechnologies, 'USB') &&
             includes(row.capabilities, 'CARLIFE'));
@@ -107,9 +119,8 @@ function create(signals, wireless) {
                 message: !enabled ? '原厂 CarLife 功能尚未启用' : wired.length > 1 ? '请在原厂设备列表中选择手机' : '',
                 canConnect: enabled && !active && wired.length === 1,
                 canDisconnect: !!active},
-            wireless: wireless ? await wireless.status() : {
-                state: 'unavailable', canConnect: false, canDisconnect: false,
-                message: '无线适配尚未完成实屏验证'}
+            wireless: releasing ? {state:'unavailable', canConnect:false, canDisconnect:false,
+                phones:[], releasingUsb:true, message:'正在结束上次 USB 连接，请稍候'} : view
         };
     }
 
@@ -117,6 +128,12 @@ function create(signals, wireless) {
         if (mode === 'wireless') {
             if (!wireless) throw Error('WIRELESS_UNAVAILABLE');
             const view = await status();
+            if (view.wireless.releasingUsb) {
+                if (request && request.automatic) return;
+                const error = Error('FACTORY_CARLIFE_RELEASING');
+                error.userMessage = view.wireless.message;
+                throw error;
+            }
             if (view.wired.state === 'connected' || await manager.getValue('sessionActive', 2500)) {
                 const error = Error('FACTORY_CARLIFE_IN_USE');
                 error.userMessage = '请先退出当前 CarLife 会话。';

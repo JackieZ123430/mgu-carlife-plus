@@ -679,9 +679,37 @@ static void retire_unplugged_factory(uint32_t generation)
     trace("retired unplugged factory session");
 }
 
+/* Match CommandChannelStub::OnDisconnected. Pause preserves the shared
+   player for the next USB session. VideoPlayerStub::Stop releases it.
+   Called under listener_lock, before handing the player back to the OEM. */
+static void pause_wireless_video(void)
+{
+    if (!native_ready) return;
+    native_ready = 0;
+    video_instance_fn video = (video_instance_fn)dlsym(RTLD_DEFAULT, "_Z16GetVideoInstancev");
+    video_action_fn pause_video = (video_action_fn)dlsym(RTLD_DEFAULT, "_ZN15VideoPlayerStub5PauseEv");
+    typedef int (*remote_fn)(void *, int);
+    video_instance_fn command = (video_instance_fn)dlsym(RTLD_DEFAULT,
+        "_ZN18CommandChannelStub11getInstanceEv");
+    remote_fn remote = (remote_fn)dlsym(RTLD_DEFAULT,
+        "_ZN18CommandChannelStub20setRemoteVideoStatusE17RemoteVideoStatus");
+    video_instance_fn channel = (video_instance_fn)dlsym(RTLD_DEFAULT,
+        "_ZN16VideoChannelStub11getInstanceEv");
+    typedef void (*reset_fn)(void *);
+    reset_fn reset = (reset_fn)dlsym(RTLD_DEFAULT, "_ZN16VideoChannelStub14InitFirstPFlagEv");
+    void *player = video ? video() : NULL;
+    if (player && pause_video) pause_video(player);
+    else trace("wireless player pause unavailable");
+    void *control = command ? command() : NULL;
+    if (control && remote) remote(control, 0);
+    void *stream = channel ? channel() : NULL;
+    if (stream && reset) reset(stream);
+}
+
 static void release_wireless_owner(void)
 {
-    native_ready = wireless_active = 0;
+    pause_wireless_video();
+    wireless_active = 0;
     __atomic_store_n(&wireless_requested, 0, __ATOMIC_RELEASE);
     clear_pending();
     clear_wireless_guidance();
@@ -694,18 +722,17 @@ static int stop_wireless(void)
     clear_wireless_guidance();
     stop_wireless_audio();
     if (factory_handler && wireless_requested) {
-        native_ready = 0;
+        /* Keep native_ready until either the queued stop runs or USB takes
+           over. Both paths must pause the player exactly once. */
         wireless_active = 0;
         int result = invoke_factory_slot("onStopSession", NULL);
         queued_wireless_stop = result == 0;
         if (result) release_wireless_owner();
         return result;
     }
-    video_instance_fn get_video = (video_instance_fn)dlsym(RTLD_DEFAULT, "_Z16GetVideoInstancev");
-    video_action_fn stop_video = (video_action_fn)dlsym(RTLD_DEFAULT, "_ZN15VideoPlayerStub4StopEv");
+    pause_wireless_video();
     hide_fn hide = (hide_fn)dlsym(RTLD_DEFAULT,
         "_ZThn24_N7carlife15corelib_handler12CorelibProxy22onRemoteScreenInactiveENS_25eRemoteScreenInactiveTypeE");
-    if (get_video && stop_video) stop_video(get_video());
     if (hide && factory_listener) hide(factory_listener, 0);
     session_status(4); /* APP_BACKGROUND */
     session_status(3); /* APP_INACTIVE */
@@ -1010,7 +1037,7 @@ static void handle_client(int fd)
                 "\"musicRetries\":%u,\"musicLastControl\":%u,\"musicLastDrop\":\"%s\",\"musicPaused\":%s,\"musicAnnounced\":%s,"
                 "\"musicFocusLossPending\":%s,\"musicStopPending\":%s,\"factoryActive\":%s,\"factoryGeneration\":%u}\n",
                 factory_listener ? "true" : "false",
-                factory_handler ? "true" : "false", native_ready ? "true" : "false", wireless_active ? "true" : "false",
+                factory_handler ? "true" : "false", native_ready && wireless_active ? "true" : "false", wireless_active ? "true" : "false",
                 (unsigned long long)video_packets, (unsigned long long)video_accepted, (unsigned long long)video_dropped,
                 audio_supported ? 1 : 0, (unsigned long long)audio_packets, (unsigned long long)audio_forwarded,
                 (unsigned long long)audio_dropped, (unsigned long long)audio_rejected_controls, (unsigned long long)music_forwarded,
@@ -1258,20 +1285,20 @@ int wireless_stop_session(void *object)
     const bool wireless = owner && wireless_requested && !factory_session_active;
     /* The socket can close while the factory is processing the stop callback.
        Retire its ownership before notifying the HMI, so it cannot queue a second stop. */
-    if (wireless) wireless_active = native_ready = 0;
+    if (wireless) {
+        wireless_active = 0;
+        pause_wireless_video();
+    }
     pthread_mutex_unlock(&listener_lock);
     if (queued && !wireless) return 0;
     if (wireless) {
-        video_instance_fn get_video = (video_instance_fn)dlsym(RTLD_DEFAULT, "_Z16GetVideoInstancev");
-        video_action_fn stop_video = (video_action_fn)dlsym(RTLD_DEFAULT, "_ZN15VideoPlayerStub4StopEv");
-        if (get_video && stop_video) stop_video(get_video());
         hide_fn hide = (hide_fn)dlsym(RTLD_DEFAULT,
             "_ZThn24_N7carlife15corelib_handler12CorelibProxy22onRemoteScreenInactiveENS_25eRemoteScreenInactiveTypeE");
         if (hide) hide(factory_listener, 0);
         channel_status(1);
         session_status(1);
         pthread_mutex_lock(&listener_lock);
-        release_wireless_owner();
+        if (generation == factory_generation && !wireless_active) release_wireless_owner();
         pthread_mutex_unlock(&listener_lock);
         trace("wireless session stopped");
         return 0;

@@ -98,6 +98,24 @@ assert.deepStrictEqual(transitions,[false,true,false]);
         assert(decoded[1][1].includes(Buffer.from('Song two')));
         assert.strictEqual(session.audio.music.position,44);
         const format = Buffer.from([8, 0x80, 0xf7, 2, 16, 2, 24, 16]);
+        // Run the real channel decoders too. The pressure test exercises the
+        // subsequent volume-focus timeout with a controllable clock.
+        audio.length = 0;
+        const mono = Buffer.from([8, 0x80, 0x7d, 16, 1, 24, 16]);
+        const prompt = Buffer.from([1, 2, 3, 4]);
+        send(3, 0x40001, format);
+        send(4, 0x50002, mono);
+        send(3, 0x40003, prompt);
+        send(4, 0x50003, prompt);
+        send(4, 0x50006, Buffer.alloc(0));
+        send(3, 0x40002, Buffer.alloc(0));
+        for (let i=0; i<50 && audio.length<6; i++) await delay(10);
+        const received = channel => audio.filter(([kind]) => (kind >>> 16) === channel);
+        assert.deepStrictEqual(received(4), [
+            [0x40001, Buffer.concat([word(48000),word(2),word(16)])], [0x40003,prompt], [0x40002,Buffer.alloc(0)]]);
+        assert.deepStrictEqual(received(5), [
+            [0x50002, Buffer.concat([word(16000),word(1),word(16)])], [0x50003,prompt], [0x50006,Buffer.alloc(0)]]);
+        console.log('PASS: independent TCP navigation and voice PCM formats, End and Interrupt');
         const focus = active => Buffer.from([8, 1, 18, 4, 8, 3, 16, active]);
         send(0, 0x10026, focus(1));
         await delay(30);

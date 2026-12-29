@@ -48,7 +48,7 @@ function prepareRuntime() {
     } catch (error) { if (error.code !== 'ENOENT') throw error; }
 }
 
-function statusProbe(requireMedia = false) {
+function bridgeStatus(retireGeneration = 0) {
     return new Promise(resolve => {
         const socket = net.createConnection(bridge);
         let data = '';
@@ -60,18 +60,29 @@ function statusProbe(requireMedia = false) {
         socket.on('error', () => finish(false));
         socket.on('timeout', () => finish(false));
         socket.on('close', () => finish(false));
-        socket.once('connect', () => socket.write(Buffer.alloc(12)));
+        socket.once('connect', () => {
+            const header = Buffer.alloc(12);
+            if (retireGeneration) {
+                header.writeUInt32BE(7, 4);
+                header.writeUInt32BE(retireGeneration, 8);
+            }
+            socket.write(header);
+        });
         socket.on('data', chunk => {
             data += chunk.toString('utf8');
             if (data.length > 2048) return finish(false);
             if (data.indexOf('\n') === -1) return;
             try {
-                const result = JSON.parse(data.split('\n')[0]);
-                finish(result.listenerCaptured === true && result.handlerCaptured === true && result.active === false &&
-                    (!requireMedia || (result.audioBridge === 1 && result.projectionInfoBridge === 1)));
+                finish(JSON.parse(data.split('\n')[0]));
             } catch (_) { finish(false); }
         });
     });
+}
+
+async function statusProbe(requireMedia = false) {
+    const result = await bridgeStatus();
+    return !!result && result.listenerCaptured === true && result.handlerCaptured === true && result.active === false &&
+        (!requireMedia || (result.audioBridge === 1 && result.projectionInfoBridge === 1));
 }
 
 function wifiNetwork(name) {
@@ -349,7 +360,7 @@ async function run() {
                 } catch (error) { log(error); }
             }
         });
-        const backend = makeBackend({proxy}, wireless);
+        const backend = makeBackend({proxy, bridgeStatus}, wireless);
         cleanup.push(() => backend.close());
         const connectDirect = prepareDirectConnection(backend, cleanup);
         automatic = makeAutomatic({

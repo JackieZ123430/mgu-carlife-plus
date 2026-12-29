@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-> **0.4.19 · 有线切换与短暂停车后无声** · [更新说明](docs/releases/0.4.19.md)。退出无线时保留原车播放器，拔线后检查旧连接。语音播报结束后自动释放语音通道。
+> **0.4.20 · 有线与无线切换** · [更新说明](docs/releases/0.4.20.md)。处理拔线后无法回连、手动连接时插线卡住和无线直连提前超时的问题。
 
 ## 连接方法
 
@@ -77,7 +77,7 @@
 
 ### USB 安装与卸载
 
-将 `mgu-carlife-plus-0.4.19-usb.zip` 解压到 U 盘根目录，保留 `mgu-repo/mgu-carlife-plus/`。包内包含应用和接收器。离线安装前，车机需已装好 MGU Store 的标准依赖。
+将 `mgu-carlife-plus-0.4.20-usb.zip` 解压到 U 盘根目录，保留 `mgu-repo/mgu-carlife-plus/`。包内包含应用和接收器。离线安装前，车机需已装好 MGU Store 的标准依赖。
 
 在商店卸载应用；不再使用时再卸载「CarLife 无线接收器」，自动恢复安装前的服务配置，见 [卸载与恢复](docs/receiver.md#卸载与恢复)。
 

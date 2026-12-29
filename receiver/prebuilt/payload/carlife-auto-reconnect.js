@@ -177,7 +177,7 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, usb
     async function tick() {
         if (stopped) return;
         const live = wireless.mediaSession && wireless.mediaSession();
-        const pending = wireless.pendingAutomatic && wireless.pendingAutomatic();
+        const pending = wireless.pendingSession && wireless.pendingSession();
         const enabled = direct ? directEnabled : !!saved;
         if (!enabled && !live && !pending) return;
         if (usbState) {
@@ -191,13 +191,16 @@ function create({file, wireless, connect, connectDirect, pairBMW, show, log, usb
                     // Android may disappear briefly when switching to USB accessory mode.
                     usbUntil = now() + 6000;
                     const current = wireless.mediaSession();
-                    const opening = wireless.pendingAutomatic();
+                    const opening = wireless.pendingSession();
                     // A USB cable alone never tears down established wireless video.
                     // Only release a session that is still the one observed before the read.
                     if (usb === 'active' && current && (current === live || current === pending)) {
                         log('Factory USB CarLife active, releasing wireless projection');
                         wireless.disconnect();
-                    } else if (opening && (opening === pending || (!pending && !live && negotiating))) {
+                    } else if (opening && (usb === 'active' || opening.automatic) &&
+                        (opening === pending || (!pending && !live && negotiating))) {
+                        // A confirmed USB takeover also supersedes a manual
+                        // wireless attempt. Merely plugging in must not cancel it.
                         wireless.disconnect();
                     }
                     if (negotiating && !current) {

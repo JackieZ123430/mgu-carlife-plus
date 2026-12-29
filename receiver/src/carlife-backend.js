@@ -107,7 +107,9 @@ function create(signals, wireless) {
             ['searching', 'available'].includes(view.state)) unplug = {};
         lastView = time;
         const usb = await observeUsb(values[0]);
-        const releasing = usb === 'unknown' && unplug && unplug.generation && !view.canDisconnect;
+        // An app action can race the background USB poll before the first
+        // generation is known. Do not open a second client during that probe.
+        const releasing = usb === 'unknown' && unplug && (unplug.busy || unplug.generation) && !view.canDisconnect;
         records = Array.isArray(values[0]) ? values[0] : [];
         const wired = records.filter(row => row.present && includes(row.connectedTechnologies, 'USB') &&
             includes(row.capabilities, 'CARLIFE'));
@@ -120,7 +122,8 @@ function create(signals, wireless) {
                 canConnect: enabled && !active && wired.length === 1,
                 canDisconnect: !!active},
             wireless: releasing ? {state:'unavailable', canConnect:false, canDisconnect:false,
-                phones:[], releasingUsb:true, message:'正在结束上次 USB 连接，请稍候'} : view
+                phones:[], releasingUsb:true, message:unplug.generation ?
+                    '正在结束上次 USB 连接，请稍候' : '正在检查 USB 连接，请稍候'} : view
         };
     }
 

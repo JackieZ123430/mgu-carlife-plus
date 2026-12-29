@@ -234,11 +234,6 @@ function prepareDirectConnection(backend, cleanup) {
             if (pendingHandoff === handoff) pendingHandoff = undefined;
         });
         let started = false;
-        let firstFrameTimer;
-        function endHandoff() {
-            clearTimeout(firstFrameTimer);
-            handoff.release();
-        }
         try {
             const directPeer = await handoff.peer;
             if (!request.allowed() || !isDirectInterface(directPeer) ||
@@ -246,18 +241,14 @@ function prepareDirectConnection(backend, cleanup) {
                 (config.requireFactoryBridge && directPeer.transport !== 'factory-p2p-bridge') ||
                 (config.p2pPeer && directPeer.transport === 'factory-p2p-bridge')) return;
             log('Wireless CarLife Wi-Fi Direct peer ready');
-            const firstFrameTimeout = directPeer.transport === 'factory-p2p-bridge' ? 42000 : 20000;
-            firstFrameTimer = setTimeout(endHandoff, firstFrameTimeout);
+            // The worker owns a single first-frame deadline. Its end callback
+            // releases the handoff on timeout, cancellation or normal exit.
             started = await backend.connect('wireless', undefined, Object.assign({}, request, {
                 directPeer: Object.assign({}, directPeer, {pairedBluetoothAddress: phone}),
-                onFirstFrame(current) {
-                    clearTimeout(firstFrameTimer);
-                    return request.onFirstFrame(current);
-                },
-                onEnd: endHandoff
+                onEnd: handoff.release
             }));
         } finally {
-            if (!started) endHandoff();
+            if (!started) handoff.release();
         }
     };
     connect.pinned = !!(config.phone || config.p2pPeer);

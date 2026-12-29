@@ -668,6 +668,23 @@ static bool factory_session_active;
 static bool queued_wireless_stop;
 static uint32_t factory_generation;
 static bool factory_starting;
+static bool video_starting;
+
+/* HMI notifications may synchronously trigger a real USB session. Never hold
+   listener_lock across those calls. Recheck the owner after returning. */
+static bool owns_wireless_locked(uint32_t generation, bool active)
+{
+    return generation == factory_generation && !factory_session_active &&
+        wireless_requested && !!wireless_active == active;
+}
+
+static bool owns_wireless(uint32_t generation, bool active)
+{
+    pthread_mutex_lock(&listener_lock);
+    bool current = owns_wireless_locked(generation, active);
+    pthread_mutex_unlock(&listener_lock);
+    return current;
+}
 
 /* A physical unplug can skip stopSession. Only retire the local marker for
    the exact session observed idle by the HMI. Never call the OEM stop here. */
@@ -684,7 +701,8 @@ static void retire_unplugged_factory(uint32_t generation)
    Called under listener_lock, before handing the player back to the OEM. */
 static void pause_wireless_video(void)
 {
-    if (!native_ready) return;
+    if (!native_ready && !video_starting) return;
+    video_starting = false;
     native_ready = 0;
     video_instance_fn video = (video_instance_fn)dlsym(RTLD_DEFAULT, "_Z16GetVideoInstancev");
     video_action_fn pause_video = (video_action_fn)dlsym(RTLD_DEFAULT, "_ZN15VideoPlayerStub5PauseEv");
@@ -743,7 +761,10 @@ static int stop_wireless(void)
 
 static int begin_wireless(unsigned width, unsigned height)
 {
-    if (factory_session_active || wireless_active || wireless_requested || queued_wireless_stop) return -4;
+    /* A pending stop keeps wireless_requested until it runs. If real USB
+       took ownership first, its old callback is only a notification to
+       discard. It must not reserve the player after USB has gone idle. */
+    if (factory_session_active || wireless_active || wireless_requested) return -4;
     video_instance_fn get_video = (video_instance_fn)dlsym(RTLD_DEFAULT, "_Z16GetVideoInstancev");
     video_size_fn size_video = (video_size_fn)dlsym(RTLD_DEFAULT, "_ZN15VideoPlayerStub18setVideoStreamInfoEii");
     video_action_fn play_video = (video_action_fn)dlsym(RTLD_DEFAULT, "_ZN15VideoPlayerStub4PlayEv");
@@ -1195,7 +1216,11 @@ int wireless_start_session(void *object, int type, const void *id)
         /* The artificial 000/000 URI is ours. Never forward a cancelled queued
            start to the real USB implementation, even if the socket went away. */
         pthread_mutex_lock(&listener_lock);
-        bool allowed = wireless_requested && wireless_active && !factory_session_active;
+        const uint32_t generation = factory_generation;
+        bool allowed = owns_wireless_locked(generation, true);
+        /* Starts and stops are queued on the same Qt receiver. Once the next
+           start is dispatched, an undelivered older stop no longer owns it. */
+        if (allowed) queued_wireless_stop = false;
         pthread_mutex_unlock(&listener_lock);
         if (!allowed) return -1;
         video_instance_fn get_video = (video_instance_fn)dlsym(RTLD_DEFAULT, "_Z16GetVideoInstancev");
@@ -1215,6 +1240,7 @@ int wireless_start_session(void *object, int type, const void *id)
             trace("wireless player rearm failed");
             return -1;
         }
+        if (!owns_wireless(generation, true)) return -1;
         clear(get_projection(), 0x12);
         trace("wireless player creation queued");
         video_instance_fn channel = (video_instance_fn)dlsym(RTLD_DEFAULT,
@@ -1223,17 +1249,32 @@ int wireless_start_session(void *object, int type, const void *id)
         reset_fn reset = (reset_fn)dlsym(RTLD_DEFAULT, "_ZN16VideoChannelStub14InitFirstPFlagEv");
         if (channel && reset) reset(channel());
         channel_status(2);
+        if (!owns_wireless(generation, true)) return -1;
         session_status(0);
+        if (!owns_wireless(generation, true)) return -1;
         session_status(2);
+        if (!owns_wireless(generation, true)) return -1;
         /* The factory worker receives (height, width) and stores the inverse
            order in Cinemo's source dimensions. */
         size_video(video, (int)video_height, (int)video_width);
+        pthread_mutex_lock(&listener_lock);
+        allowed = owns_wireless_locked(generation, true);
+        if (allowed) video_starting = true;
+        pthread_mutex_unlock(&listener_lock);
+        if (!allowed) return -1;
         play_video(video);
+        if (!owns_wireless(generation, true)) return -1;
         session_status(5);
+        if (!owns_wireless(generation, true)) return -1;
         screen_fn show = (screen_fn)dlsym(RTLD_DEFAULT,
             "_ZThn24_N7carlife15corelib_handler12CorelibProxy20onRemoteScreenActiveEv");
         if (show) show(factory_listener);
         pthread_mutex_lock(&listener_lock);
+        if (!owns_wireless_locked(generation, true)) {
+            pthread_mutex_unlock(&listener_lock);
+            return -1;
+        }
+        video_starting = false;
         native_ready = 1;
         typedef void (*packet_fn)(void *, int, unsigned, const void *, unsigned);
         packet_fn deliver = (packet_fn)dlsym(RTLD_DEFAULT,
@@ -1282,6 +1323,12 @@ int wireless_stop_session(void *object)
     const bool queued = owner && queued_wireless_stop;
     const uint32_t generation = factory_generation;
     if (queued) queued_wireless_stop = false;
+    if (queued && wireless_active) {
+        /* stop_wireless clears wireless_active before queuing. An active
+           request here belongs to a newer start, still waiting in Qt. */
+        pthread_mutex_unlock(&listener_lock);
+        return 0;
+    }
     const bool wireless = owner && wireless_requested && !factory_session_active;
     /* The socket can close while the factory is processing the stop callback.
        Retire its ownership before notifying the HMI, so it cannot queue a second stop. */
@@ -1295,10 +1342,10 @@ int wireless_stop_session(void *object)
         hide_fn hide = (hide_fn)dlsym(RTLD_DEFAULT,
             "_ZThn24_N7carlife15corelib_handler12CorelibProxy22onRemoteScreenInactiveENS_25eRemoteScreenInactiveTypeE");
         if (hide) hide(factory_listener, 0);
-        channel_status(1);
-        session_status(1);
+        if (owns_wireless(generation, false)) channel_status(1);
+        if (owns_wireless(generation, false)) session_status(1);
         pthread_mutex_lock(&listener_lock);
-        if (generation == factory_generation && !wireless_active) release_wireless_owner();
+        if (owns_wireless_locked(generation, false)) release_wireless_owner();
         pthread_mutex_unlock(&listener_lock);
         trace("wireless session stopped");
         return 0;

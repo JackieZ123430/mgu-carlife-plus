@@ -28,9 +28,11 @@ static struct pending_video { struct pending_video *next; unsigned timestamp; co
 static int notifications, queued, starts, stops, rejected;
 static int stop_wireless(void);
 static int close_during_stop;
+static void (*during_start)(void), (*during_hide)(void), (*during_play)(void), (*during_show)(void);
 static void session_status(int value)
 {
     (void)value; ++notifications;
+    if (!value && during_start) during_start();
     if (close_during_stop) {
         close_during_stop = 0;
         assert(!stop_wireless());
@@ -61,15 +63,37 @@ static int remote_video(void *object,int state) {
     assert(object==&video && state==0 && pauses==remote_off+1); ++remote_off; return 0;
 }
 static void first_frame(void *object) {
-    assert(object==&video && remote_off==resets+1); ++resets;
+    assert(object==&video);
+    if (remote_off==resets) return; /* reset during a fresh wireless start */
+    assert(remote_off==resets+1); ++resets;
 }
-static int hidden;
+static int hidden, shown, plays, supply_player;
 static void hide_screen(void *object, int reason) {
     assert(object == factory_listener && reason == 0);
     ++hidden;
+    if (during_hide) during_hide();
+}
+static void show_screen(void *object) {
+    assert(object==factory_listener); ++shown;
+    if (during_show) during_show();
+}
+static void clear_options(void *object,int opts) { assert(object==&video && opts==0x12); }
+static int size_video(void *object,int h,int w) { assert(object==&video && h==720 && w==1920); return 0; }
+static int play_video(void *object) {
+    assert(object==&video); ++plays;
+    if (during_play) during_play();
+    return 0;
 }
 static void *dlsym(int where,const char *symbol) {
     if (where==RTLD_NEXT) return strstr(symbol,"startSession") ? (void*)usb_start : (void*)usb_stop;
+    if (supply_player) {
+        if (strstr(symbol,"onRemoteScreenActive")) return (void*)show_screen;
+        if (strstr(symbol,"onSessionStatusChanged")) return (void*)session_status;
+        if (strstr(symbol,"setVideoStreamInfo")) return (void*)size_video;
+        if (strstr(symbol,"VideoPlayerStub4Play")) return (void*)play_video;
+        if (strstr(symbol,"CinemoProjection11getInstance")) return (void*)get_video;
+        if (strstr(symbol,"CinemoProjection12clearOptions")) return (void*)clear_options;
+    }
     if (strstr(symbol,"onRemoteScreenInactive")) return (void*)hide_screen;
     if (!strcmp(symbol,"_Z16GetVideoInstancev") ||
         !strcmp(symbol,"_ZN18CommandChannelStub11getInstanceEv") ||
@@ -82,6 +106,12 @@ static void *dlsym(int where,const char *symbol) {
 }
 '''
 CASES = r'''
+static void takeover(void)
+{
+    struct { const char *data; size_t length; } device={"4,7",3};
+    during_start=during_hide=during_play=during_show=NULL;
+    assert(!wireless_start_session(&factory,0,&device));
+}
 int main(void)
 {
     struct { const char *data; size_t length; } usb={"1,9",3}, fake={"0,0",3};
@@ -158,6 +188,54 @@ int main(void)
     puts("PASS: 20 wireless-to-USB handoffs retain player, reset video and pause exactly once");
     puts("PASS: physical unplug without stopSession, stale USB generation, no extra hide or OEM stop");
     puts("PASS: USB owns playback, late wireless cleanup is silent, stale start rejected, failed USB open releases ownership");
+    supply_player=1;
+    for (int late=0;late<2;++late) {
+        /* The Qt stop is still pending when the new USB session is unplugged.
+           Keep blocking until idle confirmation, then let wireless start. */
+        wireless_active=wireless_requested=native_ready=1;
+        assert(!stop_wireless());
+        assert(!wireless_start_session(&factory,0,&usb));
+        assert(begin_wireless(1920,720)==-4);
+        retire_unplugged_factory(factory_generation);
+        assert(begin_wireless(1920,720)==0 && "superseded stop blocked Wi-Fi after confirmed unplug");
+        if (late) assert(!wireless_stop_session(&factory)); /* old queued callback before the new Qt start */
+        assert(wireless_active && wireless_requested && !native_ready);
+        assert(!wireless_start_session(&factory,0,&fake));
+        assert(native_ready && shown==late+1 && plays==shown);
+        assert(!wireless_stop_session(&factory)); /* actual user stop for the new session */
+        assert(!wireless_active && !wireless_requested && !native_ready);
+    }
+    puts("PASS: missing or delayed queued stop cannot block the next wireless launch after USB unplug");
+    const int displayed=shown;
+    assert(!begin_wireless(1920,720));
+    during_start=takeover;
+    wireless_start_session(&factory,0,&fake);
+    assert(factory_session_active && !native_ready && !wireless_active);
+    assert(plays==displayed && shown==displayed);
+    assert(!wireless_stop_session(&factory));
+    assert(!begin_wireless(1920,720));
+    assert(!wireless_start_session(&factory,0,&fake));
+    before=notifications;
+    during_hide=takeover;
+    assert(!wireless_stop_session(&factory));
+    assert(factory_session_active && notifications==before);
+    assert(!wireless_stop_session(&factory));
+    for (int i=0;i<2;++i) {
+        const int was_shown=shown, was_paused=pauses;
+        assert(!begin_wireless(1920,720));
+        if (i) during_show=takeover;
+        else during_play=takeover;
+        wireless_start_session(&factory,0,&fake);
+        assert(factory_session_active && !native_ready && !wireless_active);
+        assert(retained && pauses==was_paused+1 && shown==was_shown+i);
+        assert(!wireless_stop_session(&factory));
+    }
+    assert(!begin_wireless(1920,720));
+    assert(!wireless_start_session(&factory,0,&fake));
+    assert(!stop_wireless() && begin_wireless(1920,720)==-4);
+    assert(!wireless_stop_session(&factory));
+    assert(!wireless_active && !wireless_requested && !native_ready);
+    puts("PASS: reentrant USB takeover cancels obsolete wireless show and disconnect notifications");
 }
 '''
 

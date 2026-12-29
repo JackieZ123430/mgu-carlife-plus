@@ -229,8 +229,11 @@ function create(options = {}) {
         errorMessage = '';
         const session = {name: chosen.name || '', received: false, automatic: !!request.automatic, onEnd: request.onEnd};
         active = session;
+        // Keep the Direct lease until this same deadline. The factory bridge
+        // allows up to 26 s for TCP and a further 12 s for video negotiation.
+        const budget = peer.transport === 'factory-p2p-bridge' ? 42000 : isDirectInterface(peer) ? 20000 : 30000;
         const firstFrameTimeout = Number.isInteger(options.firstFrameTimeout) && options.firstFrameTimeout > 0 ?
-            options.firstFrameTimeout : 30000;
+            options.firstFrameTimeout : budget;
         session.launchTimer = setTimeout(() => {
             if (active === session && !session.received) finish(session, true, session.lastError || 'FIRST_FRAME_TIMEOUT');
         }, firstFrameTimeout);
@@ -483,9 +486,11 @@ function create(options = {}) {
         bridge.on('data', chunk => {
             try {
                 session.pending += chunk.toString('utf8');
-                if (session.pending.length > 4096) throw Error('BRIDGE_RESPONSE_LIMIT');
+                // One stream read can contain several complete status and input
+                // lines. Limit each individual line, including a partial tail.
                 let index;
                 while ((index = session.pending.indexOf('\n')) >= 0) {
+                    if (index > 4096) throw Error('BRIDGE_RESPONSE_LIMIT');
                     const value = JSON.parse(session.pending.slice(0, index));
                     session.pending = session.pending.slice(index + 1);
                     if (value.error !== undefined) throw Error('BRIDGE_REJECTED_' + String(value.error).replace(/[^A-Za-z0-9_]/g, '_').slice(0,48) + '_' + session.lastPacket);
@@ -535,6 +540,7 @@ function create(options = {}) {
                         }
                     }
                 }
+                if (session.pending.length > 4096) throw Error('BRIDGE_RESPONSE_LIMIT');
             } catch (error) { finish(session, true, error.code || error.message); }
         });
     }
@@ -548,11 +554,11 @@ function create(options = {}) {
     }
 
     function mediaSession() { return active && active.received ? active : null; }
-    function pendingAutomatic() { return active && active.automatic && !active.received ? active : null; }
+    function pendingSession() { return active && !active.received ? active : null; }
     function resumeAfterSwitch() {
         if (active && active.received && active.sendKey) active.sendKey(0x1f);
     }
-    return {resumeAfterSwitch, pendingAutomatic, mediaSession, status, connect, connectDirect, disconnect, identityFor, findRemembered, setMusicMuted, connectKnown(peer) {
+    return {resumeAfterSwitch, pendingSession, mediaSession, status, connect, connectDirect, disconnect, identityFor, findRemembered, setMusicMuted, connectKnown(peer) {
         if (closed || active || !options.beforeTransport) throw Error('WIRELESS_NOT_READY');
         const validated = endpoint(peer.address, peer.interface);
         if (peer.local !== validated.local) throw Error('PHONE_ROUTE_CHANGED');

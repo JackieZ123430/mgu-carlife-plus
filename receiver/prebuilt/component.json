@@ -1,7 +1,7 @@
 {
   "id": "jackiez-carlife-receiver",
   "kind": "tool",
-  "version": "0.4.19",
+  "version": "0.4.20",
   "title": "CarLife 无线接收器",
   "description": "MGU 原厂 CarLife 无线接收、音频与仪表接口",
   "mguHmi": [
@@ -27,7 +27,7 @@
     {
       "path": "payload-manifest.json",
       "mode": "0644",
-      "sha256": "232807b02007ab1f6e65316a8d234a53e9af58ab3848af79abefae9adaba032f"
+      "sha256": "a47c66a831d60b559fc9a7dfff93febe82cb90d2cfc9b08b41cb0e824ab6bdb2"
     },
     {
       "path": "payload/app-socket.js",
@@ -42,12 +42,12 @@
     {
       "path": "payload/carlife-auto-reconnect.js",
       "mode": "0644",
-      "sha256": "a337eceb5a3585bc6593d0d576987dc814acff55dbfc9f7f09c7ef41f7ca446f"
+      "sha256": "beaf68673b484bf8ddaabb02db2600f40bdf30d578d6150e3611c2f256e8a984"
     },
     {
       "path": "payload/carlife-backend.js",
       "mode": "0644",
-      "sha256": "57d7dae18faf90307d6667d406554a6770896095c47d02fca9423fdb626a1acb"
+      "sha256": "46df2ae8650b63d63c806dc61a69263a2a22f932f6b56e436566b3a3e456ec68"
     },
     {
       "path": "payload/carlife-direct-handoff.js",
@@ -92,7 +92,7 @@
     {
       "path": "payload/carlife-wireless.js",
       "mode": "0644",
-      "sha256": "4da67dc2d20ada3e664477306dddab424f378380a3ca643d6ca926ca34cf2862"
+      "sha256": "d8f7f463121b45fca6023dfa30f4e2c8fe4a5a2a99788f34397be8bb80d5c8bc"
     },
     {
       "path": "payload/carlife_wpa_dbus.py",
@@ -102,7 +102,7 @@
     {
       "path": "payload/factory-bridge.so",
       "mode": "0644",
-      "sha256": "c47d271d867cbcf1791a24e130a7f587e0783406939bfe1c716a67f4b4f3db6a"
+      "sha256": "d20f2057b6afca19ee59a0cd21a45f0285c3940720c1cbe3882c2f2728c4a53c"
     },
     {
       "path": "payload/native-menu-config.json",
@@ -112,7 +112,7 @@
     {
       "path": "payload/native-menu-runtime.js",
       "mode": "0644",
-      "sha256": "17bc92c83aba3fb2494691d1f148474e59965d0b38484e61caa4cdd27810835b"
+      "sha256": "a65f14d3613db118361303a21e4f836c3e718e81273615a4eebd72b0231dc92d"
     },
     {
       "path": "payload/p18-build-inputs.json",

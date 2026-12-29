@@ -15,7 +15,11 @@ async function setup() {
                 lstatSync:()=>({isSocket:()=>true}),
                 openSync(){const e=Error('absent');e.code='ENOENT';throw e;}
             };
-            if(name==='os')return {networkInterfaces:()=>({wlan0:[{family:'IPv4',address:'192.0.2.1',netmask:'255.255.255.0'}]})};
+            if(name==='os')return {networkInterfaces:()=>({
+                wlan0:[{family:'IPv4',address:'192.0.2.1',netmask:'255.255.255.0'}],
+                wlan_bridge:[{family:'IPv4',address:'192.0.2.9',netmask:'255.255.255.248'}],
+                'p2p-0':[{family:'IPv4',address:'192.0.2.17',netmask:'255.255.255.248'}]
+            })};
             if(name==='dgram')return {createSocket:()=>udp};
             if(name==='./carlife-wireless-session')return {start(){throw Error('Unexpected direct transport');}};
             if(name==='./carlife-auto-reconnect')return {interfaces:['wlan0'],sameIdentity:()=>false,validIdentity:()=>false};
@@ -33,6 +37,30 @@ async function setup() {
     return {wireless,timers,errors,get hooks(){return hooks;},get cancelled(){return cancelled;}};
 }
 (async()=>{
+    for (const [peer,budget] of [
+        [{interface:'wlan_bridge',address:'192.0.2.10',transport:'factory-p2p-bridge'},42000],
+        [{interface:'p2p-0',address:'192.0.2.18'},20000]
+    ]) {
+        let ends=0;
+        const direct=await setup();
+        direct.wireless.disconnect();
+        direct.wireless.connectDirect(peer,{automatic:true,onEnd:()=>{ends++;}});
+        assert.equal(direct.timers.size,1);
+        const timeout=Array.from(direct.timers.values())[0];
+        assert.equal(timeout.ms,budget,'worker must honor the handoff deadline');
+        direct.hooks.video();
+        assert.equal(direct.timers.size,0);
+        timeout.fn();
+        assert.equal(ends,0,'late timer must not close a successful handoff');
+        direct.wireless.disconnect();
+        assert.equal(ends,1);
+        direct.wireless.connectDirect(peer,{automatic:true,onEnd:()=>{ends++;}});
+        Array.from(direct.timers.values())[0].fn();
+        assert.equal(ends,2,'failed Direct attempt releases exactly once');
+        assert.equal(direct.timers.size,0);
+        direct.wireless.close();
+    }
+    console.log('PASS: single Direct deadline for factory bridge and regular P2P, timely release and stale timer');
     const stalled=await setup();assert.equal(stalled.timers.size,1);
     const deadline=Array.from(stalled.timers.values())[0];assert.equal(deadline.ms,30000);
     stalled.hooks.progress('TCP channels ready');assert((await stalled.wireless.status()).message.includes('协商'));

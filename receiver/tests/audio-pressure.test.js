@@ -43,6 +43,16 @@ try {
     w.connectKnown(peer);
     reply({listenerCaptured:true,handlerCaptured:true,audioBridge:1});
     reply({audioBridge:1,nativeReady:true,active:true});
+    // The local stream can coalesce multiple 100 ms polls while the HMI is
+    // busy. Each JSON line fits even when the read exceeds 4 KiB.
+    const status = JSON.stringify({audioBridge:1,nativeReady:true,active:true,
+        musicLastDrop:'none', trace:'x'.repeat(510)})+'\n';
+    const batch = Buffer.from(status.repeat(9));
+    assert(batch.length>4096 && status.length<960);
+    bridge.emit('data',batch.slice(0,72));
+    bridge.emit('data',batch.slice(72));
+    assert.strictEqual(bridge.destroyed,false,'valid combined status messages must not close the bridge');
+    console.log('PASS: fragmented and combined factory status responses beyond 4 KiB');
     const init = Buffer.from('0000bb800000000200000010','hex');
     const prompt = service => audio(service, service === 0x40001 ? init :
         service === 0x40003 ? Buffer.alloc(3840) : Buffer.alloc(0), 1, service === 0x40003);
@@ -130,4 +140,14 @@ try {
     bridge.emit('drain');
     assert.strictEqual(resumed,1);
     console.log('PASS: 20 stereo PCM packets intact under video pressure, drain and cancellation');
+    for (const ending of ['', '\n']) {
+        bridge.removeAllListeners();
+        bridge.destroyed=false;
+        const next=target.exports.create({beforeTransport(){},onError:error=>errors.push(error.message)});
+        next.connectKnown(peer);
+        bridge.emit('data',Buffer.from('x'.repeat(4097)+ending));
+        assert.strictEqual(errors[errors.length-1],'BRIDGE_RESPONSE_LIMIT','one oversized line must still fail');
+        assert(bridge.destroyed);
+        next.close();
+    }
 } finally { w.close(); }

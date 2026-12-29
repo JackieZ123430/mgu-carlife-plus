@@ -175,6 +175,30 @@ async function testDiscoveryFallback() {
     assert.strictEqual((await t.wireless.status()).state,'connected','stale USB read must not close a replacement session');
     t.close();
     console.log('PASS: USB precedence, charging, accessory re-enumeration, unplug, first-frame race and stale replies');
+    // With automatic connection switched off, a manual worker still holds the
+    // bridge between selecting a phone and the first frame.
+    for (const firstFrame of [false,true]) {
+        let usbState='pending';
+        let resolveActive;
+        const manual = await fixture(false, {usbState:() => usbState==='active' ?
+            new Promise(resolve=>{resolveActive=resolve;}) : Promise.resolve(usbState)});
+        try {
+            manual.announce('192.0.2.2');
+            await manual.auto.connectManually('1');
+            await manual.auto.tick();
+            assert.strictEqual((await manual.wireless.status()).state,'connecting','charging must not cancel manual start');
+            usbState='active';
+            const tick=manual.auto.tick();
+            if (firstFrame) manual.sessions[0].hooks.video();
+            if (resolveActive) resolveActive('active');
+            await tick;
+            assert.strictEqual((await manual.wireless.status()).state,'available',
+                'active USB must cancel a manual start, even when auto-connect is off');
+            manual.sessions[0].hooks.video();
+            assert(!manual.wireless.mediaSession(),'late manual video must not reclaim USB');
+        } finally { manual.close(); }
+    }
+    console.log('PASS: manual startup yields to active USB before or during first frame, charging is harmless');
     t = await fixture();
     t.announce('192.0.2.2');
     await t.auto.connectManually('1');
@@ -398,6 +422,31 @@ async function testDiscoveryFallback() {
     assert.strictEqual(attempts,1);
     reopened.close();
     console.log('PASS: missed USB insert and removal while app closed, stale button and manual reconnection');
+    let finishProbe;
+    let attemptsWhileChecking=0;
+    const racing = backend.create({
+        proxy:async name=>name.includes('DevicePresentation') ?
+            {getValue:async key=>key==='deviceList' ? currentList : ['CARLIFE']} : {getValue:async()=>false},
+        now:()=>ms,
+        bridgeStatus:()=>new Promise(resolve=>{finishProbe=resolve;})
+    },{
+        status:async()=>({state:'available',canConnect:true,phones:[{id:'a'}]}),
+        connect:async()=>{++attemptsWhileChecking;}
+    });
+    currentList=[{present:true,connectedTechnologies:[4],active:[50]}];
+    assert.strictEqual(await racing.usbState(),'active');
+    currentList=[];
+    const inFlight=racing.usbState();
+    await flush();
+    let staleButton;
+    try {await racing.connect('wireless','a');} catch (error) {staleButton=error;}
+    finishProbe({factoryActive:false});
+    await inFlight;
+    assert.strictEqual(attemptsWhileChecking,0,'do not start a worker during a concurrent USB check');
+    assert(staleButton && staleButton.userMessage.includes('USB'));
+    assert.strictEqual((await racing.status()).wireless.canConnect,true);
+    racing.close();
+    console.log('PASS: overlapping USB probe and manual request preserve the single-client bridge');
     console.log('PASS: manual enrollment, restart, changed IP, wrong/ambiguous MAC, first frame, pause, disable, Direct handoff, pinned phone, Wi-Fi wake, hotspot-only opt-in, delayed HMI and other projections');
 })().catch(error => { console.error(error); process.exitCode = 1; })
     .then(() => {

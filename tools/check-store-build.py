@@ -8,6 +8,37 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import xml.etree.ElementTree as ET
+
+
+def check_panel(layout, info, hmi):
+    """Check the installed RHMI description against the controls the app calls."""
+    state = ET.fromstring(layout).find("./container[@id='8']")
+    assert state is not None, f'{hmi}: missing wireless page'
+    metadata = info['containers']['8']
+    assert metadata['name'] == 'CarLifeWireless', hmi
+    descriptions = metadata['components']
+    controls = state.findall('./layoutGroup/component')
+    ids = [control.get('id') for control in controls]
+    assert len(ids) == len(set(ids)) and set(ids) == set(descriptions), f'{hmi}: component IDs differ'
+    buttons = state.findall("./layoutGroup[@name='List']/component[@type='button']")
+    assert [b.get('id') for b in buttons] == [str(i) for i in range(11, 17)], f'{hmi}: action order'
+    assert state.find("./layoutGroup[@name='Titlebar']/component[@id='9']") is not None, hmi
+    required = {'9': 'Title', '10': 'Status', '22': 'Hint', '24': 'Author', '25': 'Repository'}
+    required.update({str(i): f'Action{i - 10}' for i in range(11, 17)})
+    for number, name in required.items():
+        item = descriptions[number]
+        assert item['name'] == name, f'{hmi}: missing {name}'
+        cell = 'PrimaryText' if hmi == 'ID8' and item['type'] == 'button' else 'Text'
+        assert cell in item['rows'][0], f'{hmi}: {name} has no {cell} cell'
+    for control in controls:
+        item = descriptions[control.get('id')]
+        assert item['type'] == control.get('type'), f"{hmi}: {item['name']} type"
+        if control.get('type') == 'button':
+            widget, focus = ('LT_Button_MediaEntry_1Row', 3) if hmi == 'ID8' else ('LT_Button_1Row', 2)
+            assert control.get('widget') == widget, f"{hmi}: {item['name']} widget"
+            assert control.find("property[@id='3']").get('value') == str(focus), hmi
+            assert item['properties']['Focusable']['value'] == focus, hmi
 
 
 def check(root, release_dir=None):
@@ -59,7 +90,6 @@ def check(root, release_dir=None):
         with tarfile.open(out / filename) as archive:
             package = json.loads(archive.extractfile('package.json').read())
             assert package['name'] == app['id'] and package['version'] == expected
-            import xml.etree.ElementTree as ET
             assert package['mguHmi'] == hmis
             appdata = json.loads(archive.extractfile('rhmiData/application.json').read())['application']
             assert appdata['variantGroups'][0]['hmi'] == hmis
@@ -70,15 +100,9 @@ def check(root, release_dir=None):
                 assert 'rhmiData/' + desc['uiDescriptionFilePath'][2:] == root_path + 'uiDescription.json'
                 layout = archive.extractfile(root_path + 'application.xml').read()
                 info = json.loads(archive.extractfile(root_path + 'uiDescription.json').read())
-                buttons = ET.fromstring(layout).findall(".//component[@type='button']")
-                assert len(buttons) == 6
-                id8 = desc['hmi'] == ['ID8']
-                if not id8:
+                check_panel(layout, info, desc['hmi'][0])
+                if desc['hmi'] == ['ID7']:
                     assert layout == (folder / 'src/wireless.xml').read_bytes()
-                for button in buttons:
-                    assert button.get('widget') == ('LT_Button_MediaEntry_1Row' if id8 else 'LT_Button_1Row')
-                    item = info['containers']['8']['components'][button.get('id')]
-                    assert ('PrimaryText' if id8 else 'Text') in item['rows'][0]
         if release_dir is not None:
             assert (out / filename).read_bytes() == (release_dir / filename).read_bytes(), 'Branch/release artifact differs'
         # A stale caller must fail before writing an incorrectly named artifact.
@@ -88,7 +112,8 @@ def check(root, release_dir=None):
                                 cwd=root, env={**env, 'MGU_OUT': str(rejected_out)}, capture_output=True)
         assert result.returncode != 0 and not list(rejected_out.iterdir())
     print('PASS: Store manifest version, dependency/catalog/payload versions, MGU_OUT filename, '
-          'embedded version, stale caller rejection' + (', release artifact parity' if release_dir else ''))
+          'embedded version, ID7/ID8 panel bindings, stale caller rejection' +
+          (', release artifact parity' if release_dir else ''))
 
 
 if __name__ == '__main__':

@@ -12,9 +12,7 @@
 
 If prompted to download the full client, install or update it through the phone's app store.
 
-[Usage guide (Chinese)](docs/connection.md)
-
-
+[Hotspots](docs/connection.md#使用热点) · [Automatic reconnection](docs/connection.md#上车自动连接) · [Switching between USB and wireless](docs/connection.md#断开和切换) (Chinese)
 
 > **Provided free of charge, without commercial sales, paid activation or paid installation support from this project.** Source is GPL-3.0-only. This support policy does not restrict commercial distribution rights granted by the license.
 
@@ -42,14 +40,14 @@ Run wireless Baidu CarLife+ on a BMW iDrive 7 MGU P18. On the head unit, open **
 
 ## Features and compatibility
 
-[Validation record (Chinese)](docs/validation.md): installation, backend access and actual projection are recorded separately.
+The [validation record (Chinese)](docs/validation.md) separates owner feedback from bench tests and installation checks.
 
 | Feature | Verification |
 | --- | --- |
-| Head unit | BMW MGU iDrive 7, P18, firmware `P18_23w44.2-1-3` |
-| Version 0.3.0 head-unit app | Installed on P18 and visible under Installed apps. The app account can read status from the running receiver |
+| iDrive 7 | Bench firmware `P18_23w44.2-1-3`. One [G20 owner on 03/22](https://github.com/JackieZ123430/mgu-carlife-plus/issues/2#issuecomment-8134672475) confirmed automatic playback and reconnection after leaving and returning with the phone on 0.4.18 |
+| iDrive 8 | Package, layout metadata, simulated installation and rollback checked. In-car projection remains unverified |
 | Samsung S23 Ultra wireless projection | Verified on P18 through the 0.3.0 app, from device discovery and selection to projection |
-| Reconnect on startup | Verified with the receiver and a previously paired phone. Some Wi‑Fi Direct attempts timed out while waiting for the phone address |
+| Startup and USB handoff | A [vivo user](https://github.com/JackieZ123430/mgu-carlife-plus/issues/1#issuecomment-8221707503) confirmed music playback after automatic reconnection and repeated switches between USB and wireless without either mode blocking the other |
 | Factory audio | Track metadata, mute-to-pause, and resume after unmuting were verified with the receiver |
 | Instrument cluster guidance | Turn arrows, distance updates, and clearing guidance after a route ends were verified with the receiver |
 | Physical HUD and independent map display | Physical HUD verification is pending. An independent map display has yet to be implemented |
@@ -60,7 +58,7 @@ With the phone on the car's hotspot, CarLife can carry both video and music with
 
 ### Prerequisites
 
-- An ID7 or ID8 MGU with factory Baidu CarLife enabled, matching factory libraries and a compatible host interface. Only the listed P18 unit has been tested on hardware.
+- An ID7 or ID8 MGU with factory Baidu CarLife enabled, matching factory libraries and a compatible host interface. The installer checks the individual head unit.
 - No pre-existing receiver is required. The Store catalog installs the receiver and MGU Python automatically. See [installation and rollback (Chinese)](docs/receiver.md).
 - MGU Store with its installation backend and access to its standard component source. The receiver automatically extracts the needed SDK from matching packages on that same head unit; no manual SDK preparation is required.
 
@@ -126,9 +124,10 @@ python3 receiver/tests/verify-factory-audio.py --zig /path/to/zig
 | --- | --- |
 | The app is missing from the Store | Check the source name and Releases channel, then refresh the catalog |
 | The installer cannot find the SDK | Confirm the installation backend can use the SDK from the target head unit |
-| Wireless CarLife is unavailable in the app | Check `carlife.service` and the local socket. See the [receiver checks (Chinese)](docs/receiver.md#安装后的检查) |
+| Wireless CarLife is unavailable in the app | Check that the app and receiver are installed and their versions match. See the [receiver checks (Chinese)](docs/receiver.md#检查) |
 | No phone is found | Connect both devices to the same Wi-Fi network and open the car connection screen in CarLife+ |
 | The phone appears but fails to connect after a restart | Rejoin the car's hotspot, select the phone again and let projection start |
+| The app still reports USB in use after unplugging | Check both app and receiver versions in the Store. Include the order of connections and disconnections in your report |
 | The song progresses silently | Check the front audio source. Select CarLife music directly if needed |
 
 ## Feedback and contributions

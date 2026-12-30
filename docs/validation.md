@@ -1,5 +1,14 @@
 # 验证记录
 
+## 车主实测
+
+| 反馈日期 | 车辆或手机 | 车主确认的结果 |
+| --- | --- | --- |
+| 2026-12-30 | vivo 智能车载 | [更新后多次切换有线和无线，未再出现占用。上车自动连接后音乐正常出声](https://github.com/JackieZ123430/mgu-carlife-plus/issues/1#issuecomment-8221707503) |
+| 2026-12-28 | G20，ID7，03/22 | [0.4.18 上车自动播放，带手机离车后再返回也能自动回连](https://github.com/JackieZ123430/mgu-carlife-plus/issues/2#issuecomment-8134672475) |
+
+第一位车主在 [0.4.21 发布后](https://github.com/JackieZ123430/mgu-carlife-plus/issues/1#issuecomment-8182293079)反馈了复测结果，未注明两个组件的具体版本或热点方向。第二位车主还[确认了安装和无线连接](https://github.com/JackieZ123430/mgu-carlife-plus/issues/2#issuecomment-8086853913)。以上结果仅覆盖各自的车辆和手机组合。ID8 目前只有安装与界面配置测试记录。
+
 ## 0.4.21 · 冷启动音乐与车机热点（2026-12-29）
 
 测试使用 P18 的 Linux 内核、Node 8.16.2 和项目接收器。车机和模拟手机各自在独立网络命名空间中运行。中控菜单、手机投屏消息和原车播放器接口由测试程序模拟，没有重载车机服务。
@@ -12,12 +21,12 @@
 | 自动回连并连续播放 215.6 秒，中途模拟一次切歌 | 10,382 个模拟 PCM 数据包中转发 10,381 个。首包在确认音源前丢弃，切歌后丢弃计数未增加，控制指令拒绝数为 0 |
 | 有线切换与安装 | P18 通过 20 轮模拟切换、应用和接收器安装检查。ID7 / ID8 沙箱通过升级、回滚及设置保留测试 |
 
-这些结果覆盖协议连接、身份确认和数据转发。实际手机画面和车内扬声器出声仍需装车复测。
+本次台架测试覆盖协议连接、身份确认和数据转发。车内出声的反馈单独记在上表，热点地址解析故障的实车复测仍待补充。
 
 ## 0.4.12 预发布
 
-- [#1](https://github.com/JackieZ123430/mgu-carlife-plus/issues/1) 在默认直连配置下复现了手选成功却没记住热点手机的问题。Node 8.17 和 Node 24 的回归覆盖首帧确认、换 IP、设备身份冲突、手动断开、车辆休眠和接收器持续运行两种回连情况，以及其他投屏占用时的处理。手机广播、邻居表和 HMI 使用模拟输入，vivo 真机复测尚未完成。
-- [#2](https://github.com/JackieZ123430/mgu-carlife-plus/issues/2) 在 Node 8.17 中，旧安装器遇到原厂文件不匹配或缺少 Python，错误末行均为 `at startup (bootstrap_node.js:204:16)`。新版分别显示 `CL_FW` 和 `CL_PYTHON`。03/22 车机仍需核对具体报错和固件，支持范围仍为 `P18_23w44.2-1-3`。
+- [#1](https://github.com/JackieZ123430/mgu-carlife-plus/issues/1) 在默认直连配置下复现了手选成功却没记住热点手机的问题。Node 8.17 和 Node 24 的回归覆盖首帧确认、换 IP、设备身份冲突、手动断开、车辆休眠和接收器持续运行两种回连情况，以及其他投屏占用时的处理。手机广播、邻居表和 HMI 使用模拟输入。[车主随后确认 vivo 可以自动回连](https://github.com/JackieZ123430/mgu-carlife-plus/issues/1#issuecomment-7982129897)。
+- [#2](https://github.com/JackieZ123430/mgu-carlife-plus/issues/2) 在 Node 8.17 中，旧安装器遇到原厂文件不匹配或缺少 Python，错误末行均为 `at startup (bootstrap_node.js:204:16)`。新版分别显示 `CL_FW` 和 `CL_PYTHON`。03/22 车机的后续兼容性检测见[安装范围](receiver.md#安装范围)。
 - 隔离文件系统中验证 0.4.11 升级到 0.4.12、卸载恢复和保留设置。该测试使用本地 SDK 替身，未重启实车服务。商店源码构建和发行包一致性由 `tools/check-store-build.py` 检查。
 
 ## 0.4.11 预发布（2026-12-12）

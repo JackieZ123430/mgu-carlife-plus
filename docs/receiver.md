@@ -2,7 +2,7 @@
 
 ## 安装范围
 
-安装包包含 ID7 和 ID8 两套界面。已实测的车机是 ID7 P18_23w44.2-1-3。其他固件按原厂接口检测，ID8 仍需实机验证。原厂 CarLife 须已启用，MGU Store 须可正常使用。
+安装包包含 ID7 和 ID8 两套界面。ID7 台架使用 `P18_23w44.2-1-3`。另有一台 [03/22 的 G20](https://github.com/JackieZ123430/mgu-carlife-plus/issues/2#issuecomment-8134672475) 确认能连接、回连及播放音乐。安装器按本车原厂接口判断兼容性，ID8 仍需实机验证。原厂 CarLife 须已启用，MGU Store 须可正常使用。
 
 添加 JackieZ123430/mgu-carlife-plus 的 Releases 来源后，安装「百度 CarLife（无线）」；商店按 catalog.json 的 requires 自动安装 jackiez-carlife-receiver、MGU Python 及符合版本要求的部署工具。
 
@@ -21,6 +21,8 @@
 - `CL_FW` 表示原厂库不匹配、主程序接口不兼容或原厂文件缺失。每项显示 SHA-256 的前 12 位、`missing` 或 `unreadable`。安装日志保留完整指纹。此阶段未写入接收器或重启服务。
 - `CL_PAYLOAD`、`CL_PYTHON`、`CL_SDK` 分别指向安装包、Python 依赖和本车 SDK 提取阶段。
 - `CL_STATE`、`CL_WRITE`、`CL_SERVICE`、`CL_RESTORE` 分别指向已有安装记录、写文件、服务重载或恢复阶段。
+
+若 `CL_STATE` 后面是 `Managed receiver file was modified`，安装器发现旧版文件曾被手动修改，已在写入前停止。保留安装记录和手机配置，先备份改动。仅当旧版安装记录中的摘要与对应版本原件一致时，才还原报错列出的文件并重试。版本不明时请附上报错和原版本号反馈，勿删除安装记录。
 
 本地诊断脚本可单独在车机上运行 `node carlife-firmware.js`。它只读取原厂文件指纹、Node 版本、架构和依赖是否存在，不写文件，不发网络请求。提交兼容性报告时附完整系统版本和诊断输出即可，无需上传原厂文件或车辆识别码。
 

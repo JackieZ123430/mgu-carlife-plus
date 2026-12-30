@@ -1,5 +1,7 @@
  'use strict';
 const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
 const {createSelector} = require('../../app/src/selector');
 const {attachWirelessPanel, layoutXml} = require('../../app/src/wireless-panel');
 const cancelText = String.fromCharCode(0x53d6,0x6d88,0x8fde,0x63a5);
@@ -16,6 +18,9 @@ function fixture(state) {
     return {selector, backend, calls, last: () => frames[frames.length - 1]};
 }
 (async () => {
+    // The Store packages the XML on disk. The JS renderer uses the same IDs.
+    const packaged = fs.readFileSync(path.join(__dirname, '../../app/src/wireless.xml'), 'utf8');
+    assert.strictEqual(packaged.trim(), layoutXml.trim(), 'Renderer and packaged ID7 layout differ');
     for (const phase of ['searching','available']) {
         const state = {state: phase, canConnect: phase === 'available', phones: [{id:'1',name:'Phone'}]};
         const test = fixture(state); await test.selector.openWireless();

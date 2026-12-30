@@ -67,26 +67,34 @@ JackieZ123430/mgu-carlife-plus
 
 ## 实机界面
 
-### 商店版
-
-从「已安装的应用程序」点 **CL** 图标。打开「使用说明」就能在车上查看连接步骤。支持的 ID7 宽屏显示双栏，窄屏、尺寸未知的屏幕和 ID8 使用原生列表。
+安装后，在「已安装的应用程序」里点 **CL**。支持的 iDrive 7 宽屏会显示双栏，窄屏、尺寸未知的屏幕和 iDrive 8 使用原生列表。下图记录了 P18 上不同时期的界面，点图可放大。
 
 <p align="center">
-  <a href="docs/images/installed-apps.png"><img src="docs/images/installed-apps.png" width="372" alt="已安装的应用程序中选中的 CL 图标，下方是百度 CarLife（无线）"></a>
-  <a href="docs/images/wireless-guide.png"><img src="docs/images/wireless-guide.png" width="372" alt="0.4.23 车机使用说明第一页，显示手机连接车机热点或共用 Wi-Fi 的方法"></a>
+  <a href="docs/images/installed-apps.png"><img src="docs/images/installed-apps.png" width="372" alt="已安装的应用程序中选中的 CL 图标"></a>
+  <a href="docs/images/connected-drive-menu.png"><img src="docs/images/connected-drive-menu.png" width="372" alt="早期互联驾驶菜单中的有线和无线 CarLife 入口"></a>
   <br>
-  <sub>P18 · 0.4.23 应用入口与车内使用说明</sub>
+  <sub>应用入口 · 已安装的应用程序与早期互联驾驶菜单</sub>
 </p>
 
-### 互联驾驶版
-
-我们做的互联驾驶版把「百度 CarLife（无线）」放在原车有线入口旁边。下图还能看到再次发现三星手机时显示的机型。**商店版保留「已安装的应用程序」入口，不会改动互联驾驶菜单。**
+<p align="center">
+  <a href="docs/images/wireless-list.png"><img src="docs/images/wireless-list.png" width="372" alt="单栏设备列表显示正在搜索设备和上车自动连接开关"></a>
+  <a href="docs/images/wireless-split.png"><img src="docs/images/wireless-split.png" width="372" alt="宽屏双栏左侧搜索附近设备，右侧显示手机插图"></a>
+  <br>
+  <sub>搜索设备 · 单栏列表与宽屏双栏</sub>
+</p>
 
 <p align="center">
-  <a href="docs/images/connected-drive-menu.png"><img src="docs/images/connected-drive-menu.png" width="372" alt="互联驾驶版的菜单，原车百度 CarLife 与百度 CarLife（无线）分别列出"></a>
-  <a href="docs/images/connected-drive-device.png"><img src="docs/images/connected-drive-device.png" width="372" alt="互联驾驶版再次发现手机，附近设备显示已记住的三星型号和原车蓝牙配对选项"></a>
+  <a href="docs/images/phone-discovery.png"><img src="docs/images/phone-discovery.png" width="372" alt="首次发现设备时列表显示 CarLife 手机"></a>
+  <a href="docs/images/connected-drive-device.png"><img src="docs/images/connected-drive-device.png" width="372" alt="再次发现手机时，附近设备显示记住的三星型号"></a>
   <br>
-  <sub>P18 · 互联驾驶菜单与已记住的手机</sub>
+  <sub>选择手机 · 首次发现「CarLife 手机」与再次显示机型</sub>
+</p>
+
+<p align="center">
+  <a href="docs/images/wireless-guide.png"><img src="docs/images/wireless-guide.png" width="372" alt="车内使用说明介绍如何连接车机热点或共用 Wi-Fi"></a>
+  <a href="docs/images/wireless-controls.png"><img src="docs/images/wireless-controls.png" width="372" alt="车内使用说明介绍如何取消连接、返回投屏和断开连接"></a>
+  <br>
+  <sub>车内使用说明 · 连接 Wi-Fi、返回投屏和断开连接</sub>
 </p>
 
 ## 功能与兼容性

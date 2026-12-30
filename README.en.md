@@ -67,26 +67,34 @@ Select **Releases**, refresh the Store and install or update **百度 CarLife（
 
 ## Screenshots
 
-### MGU Store edition
-
-Open the **CL** icon in **Installed apps**. The built-in guide shows how to join Wi-Fi and select the phone. Wide iDrive 7 displays show two columns. Narrow or unrecognized screens and iDrive 8 use a native list.
+Open **CL** in **Installed apps**. Supported wide iDrive 7 displays show two columns. Narrow or unrecognized screens and iDrive 8 use a native list. These P18 captures show how the interface has evolved. Select an image to enlarge it.
 
 <p align="center">
-  <a href="docs/images/installed-apps.png"><img src="docs/images/installed-apps.png" width="372" alt="CL highlighted in the iDrive 7 Installed apps grid"></a>
-  <a href="docs/images/wireless-guide.png"><img src="docs/images/wireless-guide.png" width="372" alt="First page of the in-car guide showing the hotspot and shared Wi-Fi options"></a>
+  <a href="docs/images/installed-apps.png"><img src="docs/images/installed-apps.png" width="372" alt="CL highlighted in the iDrive Installed apps grid"></a>
+  <a href="docs/images/connected-drive-menu.png"><img src="docs/images/connected-drive-menu.png" width="372" alt="Earlier ConnectedDrive menu with wired and wireless CarLife entries"></a>
   <br>
-  <sub>P18 · Installed apps and the connection guide in 0.4.23</sub>
+  <sub>Launching CarLife · Installed apps and an earlier ConnectedDrive menu</sub>
 </p>
 
-### ConnectedDrive edition
-
-Our separate ConnectedDrive integration puts wireless CarLife beside wired CarLife in the iDrive menu. The phone list shows a previously connected Samsung model. The **MGU Store edition** opens from **Installed apps** and leaves the ConnectedDrive menu unchanged.
+<p align="center">
+  <a href="docs/images/wireless-list.png"><img src="docs/images/wireless-list.png" width="372" alt="Single-column search with the automatic connection control"></a>
+  <a href="docs/images/wireless-split.png"><img src="docs/images/wireless-split.png" width="372" alt="Wide display with nearby devices on the left and a phone illustration on the right"></a>
+  <br>
+  <sub>Finding devices · Native list and wide split view</sub>
+</p>
 
 <p align="center">
-  <a href="docs/images/connected-drive-menu.png"><img src="docs/images/connected-drive-menu.png" width="372" alt="ConnectedDrive menu with separate wired and wireless Baidu CarLife entries"></a>
-  <a href="docs/images/connected-drive-device.png"><img src="docs/images/connected-drive-device.png" width="372" alt="The ConnectedDrive edition recognizes the Samsung model in the nearby phone list"></a>
+  <a href="docs/images/phone-discovery.png"><img src="docs/images/phone-discovery.png" width="372" alt="The first discovery shows CarLife 手机 in the phone list"></a>
+  <a href="docs/images/connected-drive-device.png"><img src="docs/images/connected-drive-device.png" width="372" alt="Nearby devices shows the saved Samsung model on a later visit"></a>
   <br>
-  <sub>P18 · ConnectedDrive menu and a remembered phone</sub>
+  <sub>Selecting a phone · First discovery and a remembered model</sub>
+</p>
+
+<p align="center">
+  <a href="docs/images/wireless-guide.png"><img src="docs/images/wireless-guide.png" width="372" alt="In-car instructions for connecting to the car hotspot or shared Wi-Fi"></a>
+  <a href="docs/images/wireless-controls.png"><img src="docs/images/wireless-controls.png" width="372" alt="In-car instructions for canceling, returning to projection and disconnecting"></a>
+  <br>
+  <sub>In-car guide · Joining Wi-Fi, returning to projection and disconnecting</sub>
 </p>
 
 ## Features and compatibility

@@ -22,9 +22,9 @@
   <sub>P18 · <a href="https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.23">0.4.23 split view</a> and wireless music on an earlier build</sub>
 </p>
 
-> **Free and open source** · The author offers no commercial sales, paid activation or paid installation.
+> **Free and open source** · [AGPLv3](LICENSE) · The author offers no commercial sales, paid activation or paid installation.
 
-**[0.4.23 stable](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.23)** · [USB bundle](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.23/mgu-carlife-plus-0.4.23-usb.zip) · [Owner reports](#features-and-compatibility)
+**[0.4.24 stable](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.24)** · [USB bundle](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.24/mgu-carlife-plus-0.4.24-usb.zip) · [Owner reports](#features-and-compatibility)
 
 ## Installation
 
@@ -42,14 +42,14 @@ Open **MGU Store → Sources → Add source** and enter the line below. For an e
 JackieZ123430/mgu-carlife-plus
 ```
 
-Select **Releases**, refresh the Store and install or update **百度 CarLife（无线）**. The Store installs the receiver and its dependencies. Check that the app and **CarLife 无线接收器** both show **0.4.23**.
+Select **Releases**, refresh the Store and install or update **百度 CarLife（无线）**. The Store installs the receiver and its dependencies. Check that the app and **CarLife 无线接收器** both show **0.4.24**.
 
-**Already running 0.4.23 RC1?** The app and receiver are identical, so no reinstall is needed. Switch the channel to **Releases**. For a pinned RC1 URL, use the [stable catalog](https://raw.githubusercontent.com/JackieZ123430/mgu-carlife-plus/main/catalog.json) for future updates.
+**Already on 0.4.23 or RC1?** You can keep it installed. 0.4.24 updates the license and package metadata. The in-car features are unchanged. Use **Releases** for future updates.
 
 <details>
 <summary>USB installation, HTTPS catalogs and removal</summary>
 
-- **USB** — Extract the [0.4.23 bundle](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.23/mgu-carlife-plus-0.4.23-usb.zip) at the root of a USB drive. Keep the `mgu-repo/mgu-carlife-plus/` directory intact. Install the standard Store dependencies before going offline.
+- **USB** — Extract the [0.4.24 bundle](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.24/mgu-carlife-plus-0.4.24-usb.zip) at the root of a USB drive. Keep the `mgu-repo/mgu-carlife-plus/` directory intact. Install the standard Store dependencies before going offline.
 - **HTTPS** — To use an HTTPS source, copy the [stable catalog link](https://raw.githubusercontent.com/JackieZ123430/mgu-carlife-plus/main/catalog.json) into the Store. One source is enough.
 - **Removal** — Uninstall the app in the Store, then remove the receiver. The receiver tries to restore the original service configuration and keeps your connection settings. [Removal and recovery](docs/receiver.md#卸载与恢复)
 
@@ -108,9 +108,9 @@ Open **CL** in **Installed apps**. Supported wide iDrive 7 displays show two col
 
 **Owner reports** — A [G20 owner](https://github.com/JackieZ123430/mgu-carlife-plus/issues/2#issuecomment-8134672475) running 03/22 software and version 0.4.18 confirmed automatic reconnection after leaving the car with the phone and returning. A [vivo owner](https://github.com/JackieZ123430/mgu-carlife-plus/issues/1#issuecomment-8221707503) confirmed repeated switches between USB and wireless and audible music after reconnection.
 
-**Test coverage** — The split view and menu controls ran on P18 hardware with firmware `P18_23w44.2-1-3`. An earlier build projected wirelessly from a Samsung S23 Ultra. On 0.4.23, phone names passed replay tests. Live projection and name recall with a real phone still need verification on this build. iDrive 8 checks cover layout configuration, simulated upgrades and rollback. The installer checks factory interfaces on each head unit.
+**Test coverage** — 0.4.24 keeps the interface, projection, audio and reconnection code from 0.4.23. The split view and menus ran on P18 hardware with 0.4.23. Saved phone names passed replay tests. An earlier build projected from a Samsung S23 Ultra. Live first connection, model recall after reconnecting and iDrive 8 hardware remain unverified for this release.
 
-[0.4.23 test notes](docs/validation.md) · [Firmware requirements](docs/receiver.md#安装范围) (Chinese)
+[Test notes](docs/validation.md) · [Firmware requirements](docs/receiver.md#安装范围) (Chinese)
 
 ## Troubleshooting
 
@@ -197,6 +197,10 @@ Thanks to [@KayipCheung](https://github.com/KayipCheung) for [PR #3](https://git
 
 ## License and acknowledgments
 
-Original code is licensed under [GPL-3.0-only](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for other components. The author’s support policy leaves the GPL’s commercial distribution rights intact. This independent project has no affiliation with or endorsement from BMW or Baidu.
+Starting with 0.4.24, the project uses [AGPL-3.0-only](LICENSE) by default. The three receiver files incorporating [PR #3](https://github.com/JackieZ123430/mgu-carlife-plus/pull/3) remain under [GPL-3.0-only](LICENSES/GPL-3.0-only.txt). See the [file list and MIT notice](THIRD_PARTY_NOTICES.md). Earlier releases retain their original licenses.
+
+[Download the 0.4.24 source](https://github.com/JackieZ123430/mgu-carlife-plus/archive/refs/tags/v0.4.24.zip) · [Build from source](#build-from-source)
+
+The author offers no paid services. This policy leaves the rights granted by the licenses intact. This independent project has no affiliation with or endorsement from BMW or Baidu.
 
 The build uses platform metadata from [idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps) and follows the [MGU Store publishing guide](https://github.com/robertnisipeanu/mgu-store/blob/main/docs/PUBLISHING.md). Compatible head units supply the original SDK and firmware libraries locally. Release packages exclude those files. The repository also excludes owner data, private signing keys and licensing services for other products.

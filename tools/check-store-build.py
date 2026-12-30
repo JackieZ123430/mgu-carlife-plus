@@ -70,6 +70,11 @@ def check(root, release_dir=None):
     manifest_path = next(folder / name for name in names if (folder / name).is_file())
     manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
     expected = manifest['version']
+    assert manifest['license'] == 'AGPL-3.0-only'
+    license_text = (root / 'LICENSE').read_bytes().replace(b'\r\n', b'\n')
+    notices = (root / 'THIRD_PARTY_NOTICES.md').read_bytes().replace(b'\r\n', b'\n')
+    assert license_text.lstrip().startswith(b'GNU AFFERO GENERAL PUBLIC LICENSE')
+    assert b'AGPL-3.0-only' in notices and b'LICENSES/GPL-3.0-only.txt' in notices and b'MIT License' in notices
     assert app['version'] == expected, (
         f"Store reads {manifest_path.name} version {expected}, "
         f"but mgu-repo.json advertises {app['version']}")
@@ -83,6 +88,17 @@ def check(root, release_dir=None):
             component = json.loads((component_root / 'component.json').read_text(encoding='utf-8'))
             assert component['mguHmi'] == hmis
             assert component['version'] == expected, entry['id'] + ' payload version differs'
+            gpl_path = 'LICENSES/GPL-3.0-only.txt'
+            gpl_text = (root / gpl_path).read_bytes().replace(b'\r\n', b'\n')
+            assert gpl_text.lstrip().startswith(b'GNU GENERAL PUBLIC LICENSE')
+            required = {'LICENSE': license_text, gpl_path: gpl_text, 'THIRD_PARTY_NOTICES.md': notices}
+            assert required.keys() <= {item['path'] for item in component['files']}
+            for name, body in required.items():
+                assert (component_root / name).read_bytes() == body, name + ' receiver notice differs'
+            if release_dir is not None:
+                with tarfile.open(release_dir / (entry['id'] + '@' + expected + '.tgz')) as archive:
+                    for name, body in required.items():
+                        assert archive.extractfile('files/' + name).read() == body, name + ' packaged notice differs'
             for item in component['files']:
                 actual = hashlib.sha256((component_root / item['path']).read_bytes()).hexdigest()
                 assert actual == item['sha256'], item['path'] + ' payload checksum differs'
@@ -124,6 +140,9 @@ def check(root, release_dir=None):
             package = json.loads(archive.extractfile('package.json').read())
             assert package['name'] == app['id'] and package['version'] == expected
             assert package['mguHmi'] == hmis
+            assert package['license'] == manifest['license']
+            assert archive.extractfile('LICENSE').read() == license_text
+            assert archive.extractfile('THIRD_PARTY_NOTICES.md').read() == notices
             appdata = json.loads(archive.extractfile('rhmiData/application.json').read())['application']
             assert len(appdata['entryPoints']) == 1
             assert appdata['entryPoints'][0]['insertionStateId'] == 20974
@@ -149,7 +168,7 @@ def check(root, release_dir=None):
                                 cwd=root, env={**env, 'MGU_OUT': str(rejected_out)}, capture_output=True)
         assert result.returncode != 0 and not list(rejected_out.iterdir())
     print('PASS: Store manifest version, dependency/catalog/payload versions, MGU_OUT filename, '
-          'embedded version, ID7/ID8 panel bindings, stale caller rejection' +
+          'embedded version and licenses, ID7/ID8 panel bindings, stale caller rejection' +
           (', release artifact parity' if release_dir else ''))
 
 

@@ -22,9 +22,9 @@
   <sub>P18 实机 · <a href="https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.23">0.4.23 双栏连接页</a>与早期版本音乐投屏</sub>
 </p>
 
-> **免费开源** · 作者不参与任何形式的商业售卖，也不提供付费激活或安装服务。
+> **免费开源** · [AGPLv3](LICENSE) · 作者不参与任何形式的商业售卖，也不提供付费激活或安装服务。
 
-**[0.4.23 正式版](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.23)** · [U 盘完整包](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.23/mgu-carlife-plus-0.4.23-usb.zip) · [车主实测](#功能与兼容性)
+**[0.4.24 正式版](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.24)** · [U 盘完整包](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.24/mgu-carlife-plus-0.4.24-usb.zip) · [车主实测](#功能与兼容性)
 
 ## 安装
 
@@ -42,14 +42,14 @@
 JackieZ123430/mgu-carlife-plus
 ```
 
-选择「发布版本」**Releases**，刷新商店，安装或更新 **百度 CarLife（无线）**。商店会自动安装接收器和依赖。装好后，应用和「CarLife 无线接收器」都应显示 **0.4.23**。
+选择「发布版本」**Releases**，刷新商店，安装或更新 **百度 CarLife（无线）**。商店会自动安装接收器和依赖。装好后，应用和「CarLife 无线接收器」都应显示 **0.4.24**。
 
-**已装 0.4.23 RC1 的车主**　正式版和 RC1 的应用、接收器完全相同，无需重装。使用分支的车主把渠道切回「发布版本」。使用固定 RC1 链接的车主改用[正式版目录](https://raw.githubusercontent.com/JackieZ123430/mgu-carlife-plus/main/catalog.json)。
+**已装 0.4.23 或 RC1 的车主**　0.4.24 只更新许可和打包信息，车机功能不变，无需重装。后续更新使用「发布版本」渠道即可。
 
 <details>
 <summary>U 盘安装、HTTPS 来源与卸载</summary>
 
-- **U 盘**　下载 [0.4.23 完整包](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.23/mgu-carlife-plus-0.4.23-usb.zip)，解压到 U 盘根目录，保留 `mgu-repo/mgu-carlife-plus/`。离线安装前请先装好商店标准依赖。
+- **U 盘**　下载 [0.4.24 完整包](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.24/mgu-carlife-plus-0.4.24-usb.zip)，解压到 U 盘根目录，保留 `mgu-repo/mgu-carlife-plus/`。离线安装前请先装好商店标准依赖。
 - **HTTPS 来源**　复制[正式版目录](https://raw.githubusercontent.com/JackieZ123430/mgu-carlife-plus/main/catalog.json)的链接到商店。与上面的 GitHub 来源任选一种即可。
 - **卸载**　在商店卸载应用，再卸载接收器。接收器会尝试恢复原车服务配置并保留连接设置。[卸载与恢复](docs/receiver.md#卸载与恢复)
 
@@ -87,7 +87,7 @@ JackieZ123430/mgu-carlife-plus
   <a href="docs/images/phone-discovery.png"><img src="docs/images/phone-discovery.png" width="372" alt="首次发现设备时列表显示 CarLife 手机"></a>
   <a href="docs/images/connected-drive-device.png"><img src="docs/images/connected-drive-device.png" width="372" alt="再次发现手机时，附近设备显示记住的三星型号"></a>
   <br>
-  <sub>选择手机 · 首次发现「CarLife 手机」与再次显示机型</sub>
+  <sub>选择手机 · 首次连接可见「CarLife 手机」，再次发现时显示机型</sub>
 </p>
 
 <p align="center">
@@ -108,9 +108,9 @@ JackieZ123430/mgu-carlife-plus
 
 **车主实测**　[G20 车主](https://github.com/JackieZ123430/mgu-carlife-plus/issues/2#issuecomment-8134672475)（03/22 系统，0.4.18）带着手机离车再返回，确认车机能自动回连。[vivo 用户](https://github.com/JackieZ123430/mgu-carlife-plus/issues/1#issuecomment-8221707503)反复切换有线和无线后仍能正常连接，回连后音乐也能出声。
 
-**验证范围**　0.4.23 在 P18 台架（`P18_23w44.2-1-3`）实测了双栏和菜单操作，名称记忆通过模拟回放。早期版本用三星 S23 Ultra 验证过无线投屏，本版连接真机出画、断开后再认出手机仍待实测。ID8 已完成界面配置、模拟升级和回滚测试。安装器会检查本车原厂接口。
+**验证范围**　0.4.24 与 0.4.23 的界面、投屏、音频及回连代码相同。0.4.23 已在 P18 台架实测双栏和菜单，手机名称记忆通过模拟回放。早期版本用三星 S23 Ultra 验证过投屏。当前版本的新手机首次连接、断开后识别机型和 iDrive 8 实屏仍待实测。
 
-[0.4.23 验证记录](docs/validation.md) · [固件兼容范围](docs/receiver.md#安装范围)
+[验证记录](docs/validation.md) · [固件兼容范围](docs/receiver.md#安装范围)
 
 ## 故障排查
 
@@ -197,6 +197,10 @@ python3 receiver/tests/verify-factory-audio.py --zig /path/to/zig
 
 ## 许可证与来源
 
-本项目原创代码采用 [GPL-3.0-only](LICENSE)，第三方内容见[许可声明](THIRD_PARTY_NOTICES.md)。作者的服务政策不限制 GPL 授予的商业分发权利。本项目独立开发，与 BMW、百度及其关联公司无隶属或认证关系。
+从 0.4.24 起，项目默认采用 [AGPL-3.0-only](LICENSE)。涉及 [PR #3](https://github.com/JackieZ123430/mgu-carlife-plus/pull/3) 的三个接收器文件沿用 [GPL-3.0-only](LICENSES/GPL-3.0-only.txt)。具体文件和 MIT 声明见[许可说明](THIRD_PARTY_NOTICES.md)。此前发布的版本保留原许可。
+
+[下载 0.4.24 对应源码](https://github.com/JackieZ123430/mgu-carlife-plus/archive/refs/tags/v0.4.24.zip) · [从源码构建](#从源码构建)
+
+作者不提供付费服务。各项许可授予的权利不受此服务政策影响。本项目独立开发，与 BMW、百度及其关联公司无隶属或认证关系。
 
 构建使用 [idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps) 的平台元数据，遵循 [MGU Store 发布规范](https://github.com/robertnisipeanu/mgu-store/blob/main/docs/PUBLISHING.md)。原厂 SDK 和固件库由适配的车机提供，发行包不包含这些文件。仓库不包含车主数据、签名私钥或其他产品的授权后台。

@@ -1,6 +1,6 @@
 'use strict';
 
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: AGPL-3.0-only
 // Root activation hook for mgu-deploy. No shell commands or OEM file replacement.
 const fs = require('fs');
 const path = require('path');

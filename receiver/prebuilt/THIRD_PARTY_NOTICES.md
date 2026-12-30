@@ -1,6 +1,27 @@
 # Third-party notices
 
-The project-authored CarLife implementation is licensed under GPL-3.0-only.
+## MGU CarLife+
+
+Starting with 0.4.24, the project's default license is AGPL-3.0-only.
+See [LICENSE](LICENSE) for its full text. Earlier releases keep their original terms.
+Source for each release is available from its tag in the
+[project repository](https://github.com/JackieZ123430/mgu-carlife-plus/tags).
+
+## Receiver code under GPL-3.0-only
+
+Thanks to [KayipCheung](https://github.com/KayipCheung) for the audio routing and
+Wi-Fi reconnection work in [PR #3](https://github.com/JackieZ123430/mgu-carlife-plus/pull/3).
+The following receiver files, including the adaptations of that contribution,
+remain under GPL-3.0-only.
+
+- `receiver/native/factory-bridge.c` (compiled as `factory-bridge.so`)
+- `receiver/src/carlife-auto-reconnect.js`
+- `receiver/src/native-menu-runtime.js`
+
+This also covers their copies in the prebuilt receiver and its install package.
+The repository and receiver include [the GPLv3 text](LICENSES/GPL-3.0-only.txt).
+The two licenses apply to their respective parts under section 13 of each license.
+The AGPLv3 source offer for remote interaction extends to the combined work.
 
 ## idrive7-apps platform metadata
 

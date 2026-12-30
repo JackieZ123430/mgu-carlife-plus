@@ -58,7 +58,8 @@ def main():
     files = {'payload/'+name:data for name,data in payload.items()}
     files.update({'install.js':text_bytes((ROOT/'receiver/install.js').read_bytes()),
                   'payload-manifest.json':encode({name:sha(data) for name,data in payload.items()}),
-                  'LICENSE':(ROOT/'LICENSE').read_bytes(),
+                  'LICENSE':text_bytes((ROOT/'LICENSE').read_bytes()),
+                  'LICENSES/GPL-3.0-only.txt':text_bytes((ROOT/'LICENSES/GPL-3.0-only.txt').read_bytes()),
                   'THIRD_PARTY_NOTICES.md':text_bytes((ROOT/'THIRD_PARTY_NOTICES.md').read_bytes())})
     component = {'id':RECEIVER,'kind':'tool','version':VERSION,'title':'CarLife 无线接收器',
                  'description':'MGU 原厂 CarLife 无线接收、音频与仪表接口',

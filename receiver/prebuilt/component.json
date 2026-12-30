@@ -1,7 +1,7 @@
 {
   "id": "jackiez-carlife-receiver",
   "kind": "tool",
-  "version": "0.4.23",
+  "version": "0.4.24",
   "title": "CarLife 无线接收器",
   "description": "MGU 原厂 CarLife 无线接收、音频与仪表接口",
   "mguHmi": [
@@ -12,17 +12,22 @@
     {
       "path": "LICENSE",
       "mode": "0644",
+      "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+    },
+    {
+      "path": "LICENSES/GPL-3.0-only.txt",
+      "mode": "0644",
       "sha256": "fb981668c18a279e285fc4d83fba1e836cc84dd4daa73c9697d3cfd2d8aca6e0"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
       "mode": "0644",
-      "sha256": "435973b21d1741a01c40d0bef8a36142da5f5fc99389605730b7531236131e9d"
+      "sha256": "2b9546344f037cd7a06ec863ec61e442d0bdd9833136e22a9c90b8979fbd149d"
     },
     {
       "path": "install.js",
       "mode": "0644",
-      "sha256": "e6722f089d63d22530936e0b6f01ea1ae6ae745bb655250bf1dfee6e58b18154"
+      "sha256": "9dc99740cdb6f7852b5aebc523360ee07b3354e522cbf9db57e8ca6bd2242cf5"
     },
     {
       "path": "payload-manifest.json",

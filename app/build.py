@@ -129,7 +129,7 @@ def package(kit):
     manifest = {
         "name": ID, "version": VERSION, "productName": TITLE, "private": True,
         "description": "BMW MGU 百度无线 CarLife",
-        "author": "JackieZ123430", "license": "GPL-3.0-only", "main": "javascript/app.js",
+        "author": "JackieZ123430", "license": PACKAGE["license"], "main": "javascript/app.js",
         "engines": {"node": ">=8.7.0"}, "mguLocalOnly": True, "mguHmi": PACKAGE["mguHmi"],
         "oapAppSettings": {
             "maxDiskUsage": 20971520, "cpuLimit": 20, "memoryThresholdKB": 65536,

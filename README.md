@@ -11,18 +11,20 @@
 <p align="center">
   <a href="#安装"><strong>快速安装</strong></a> ·
   <a href="#第一次连接">连接手机</a> ·
-  <a href="#功能与兼容性">实车反馈</a> ·
+  <a href="#实机界面">实机界面</a> ·
   <a href="README.en.md">English</a>
 </p>
 
 <p align="center">
-  <a href="docs/images/wireless-split.png"><img src="docs/images/wireless-split.png" width="372" alt="0.4.23 预发布版在 P18 上的双栏连接页，左侧显示附近设备与自动连接，右侧是手机插图"></a>
+  <a href="docs/images/wireless-connection.png"><img src="docs/images/wireless-connection.png" width="372" alt="0.4.23 在 P18 上的双栏连接页，左侧显示附近设备与自动连接，右侧是手机插图"></a>
   <a href="docs/images/carlife-projection.png"><img src="docs/images/carlife-projection.png" width="372" alt="三星 S23 Ultra 无线连接后，宝马中控显示 CarLife 音乐播放页"></a>
   <br>
-  <sub>P18 实机 · <a href="https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.23-rc.1">0.4.23 双栏预览</a>与早期版本音乐投屏</sub>
+  <sub>P18 实机 · <a href="https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.23">0.4.23 双栏连接页</a>与早期版本音乐投屏</sub>
 </p>
 
 > **免费开源** · 作者不参与任何形式的商业售卖，也不提供付费激活或安装服务。
+
+**[0.4.23 正式版](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.23)** · [U 盘完整包](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.23/mgu-carlife-plus-0.4.23-usb.zip) · [车主实测](#功能与兼容性)
 
 ## 安装
 
@@ -40,16 +42,15 @@
 JackieZ123430/mgu-carlife-plus
 ```
 
-- **日常使用**　选「发布版本」**Releases**，安装 [0.4.21 正式版](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.21)。已修复冷启动无声和部分车机热点重连失败的问题。
-- **体验双栏和手机名称记忆**　选「分支」**Branch** → `release/0.4.23`，安装 [0.4.23 预发布版](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.23-rc.1)。宽屏 ID7 显示双栏，窄屏和 ID8 使用原生列表。
+选择「发布版本」**Releases**，刷新商店，安装或更新 **百度 CarLife（无线）**。商店会自动安装接收器和依赖。装好后，应用和「CarLife 无线接收器」都应显示 **0.4.23**。
 
-刷新商店，安装 **百度 CarLife（无线）**。商店会一并安装无线接收器和依赖。装好后，核对应用和「CarLife 无线接收器」的版本号是否一致。
+**已装 0.4.23 RC1 的车主**　正式版和 RC1 的应用、接收器完全相同，无需重装。使用分支的车主把渠道切回「发布版本」。使用固定 RC1 链接的车主改用[正式版目录](https://raw.githubusercontent.com/JackieZ123430/mgu-carlife-plus/main/catalog.json)。
 
 <details>
 <summary>U 盘安装、HTTPS 来源与卸载</summary>
 
-- **U 盘**　下载[正式版完整包](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.21/mgu-carlife-plus-0.4.21-usb.zip)或[预发布版完整包](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.23-rc.1/mgu-carlife-plus-0.4.23-usb.zip)，解压到 U 盘根目录，保留 `mgu-repo/mgu-carlife-plus/`。离线安装前请先装好商店标准依赖。
-- **HTTPS 来源**　复制[正式版目录](https://raw.githubusercontent.com/JackieZ123430/mgu-carlife-plus/main/catalog.json)或[预发布版目录](https://raw.githubusercontent.com/JackieZ123430/mgu-carlife-plus/v0.4.23-rc.1/catalog.json)的链接到商店。与上面的 GitHub 来源任选一种即可。
+- **U 盘**　下载 [0.4.23 完整包](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.23/mgu-carlife-plus-0.4.23-usb.zip)，解压到 U 盘根目录，保留 `mgu-repo/mgu-carlife-plus/`。离线安装前请先装好商店标准依赖。
+- **HTTPS 来源**　复制[正式版目录](https://raw.githubusercontent.com/JackieZ123430/mgu-carlife-plus/main/catalog.json)的链接到商店。与上面的 GitHub 来源任选一种即可。
 - **卸载**　在商店卸载应用，再卸载接收器。接收器会尝试恢复原车服务配置并保留连接设置。[卸载与恢复](docs/receiver.md#卸载与恢复)
 
 </details>
@@ -62,7 +63,31 @@ JackieZ123430/mgu-carlife-plus
 
 **[上车自动连接](docs/connection.md#上车自动连接)**　看到「关闭上车自动连接」就表示已经开启，不用再按。手机重新连回同一网络、CarLife+ 无线连接功能运行后，车机会尝试回连。
 
-[正式版连接页](docs/images/wireless-connection.png) · [两种热点接法](docs/connection.md#使用热点) · [断开与有线切换](docs/connection.md#断开和切换)
+[手机名称](docs/connection.md#列表里的手机名称) · [两种热点接法](docs/connection.md#使用热点) · [断开与有线切换](docs/connection.md#断开和切换)
+
+## 实机界面
+
+### 商店版
+
+从「已安装的应用程序」点 **CL** 图标。打开「使用说明」就能在车上查看连接步骤。支持的 ID7 宽屏显示双栏，窄屏、尺寸未知的屏幕和 ID8 使用原生列表。
+
+<p align="center">
+  <a href="docs/images/installed-apps.png"><img src="docs/images/installed-apps.png" width="372" alt="已安装的应用程序中选中的 CL 图标，下方是百度 CarLife（无线）"></a>
+  <a href="docs/images/wireless-guide.png"><img src="docs/images/wireless-guide.png" width="372" alt="0.4.23 车机使用说明第一页，显示手机连接车机热点或共用 Wi-Fi 的方法"></a>
+  <br>
+  <sub>P18 · 0.4.23 应用入口与车内使用说明</sub>
+</p>
+
+### 互联驾驶版
+
+我们做的互联驾驶版把「百度 CarLife（无线）」放在原车有线入口旁边。下图还能看到再次发现三星手机时显示的机型。**商店版保留「已安装的应用程序」入口，不会改动互联驾驶菜单。**
+
+<p align="center">
+  <a href="docs/images/connected-drive-menu.png"><img src="docs/images/connected-drive-menu.png" width="372" alt="互联驾驶版的菜单，原车百度 CarLife 与百度 CarLife（无线）分别列出"></a>
+  <a href="docs/images/connected-drive-device.png"><img src="docs/images/connected-drive-device.png" width="372" alt="互联驾驶版再次发现手机，附近设备显示已记住的三星型号和原车蓝牙配对选项"></a>
+  <br>
+  <sub>P18 · 互联驾驶菜单与已记住的手机</sub>
+</p>
 
 ## 功能与兼容性
 
@@ -71,13 +96,13 @@ JackieZ123430/mgu-carlife-plus
 | 听音乐 | 在原车媒体界面查看歌名、歌手、专辑和封面。按原车静音键暂停手机播放，解除静音后续播 |
 | 开导航 | 仪表显示转向箭头和剩余距离，结束导航后自动清除。实体 HUD 尚未实测，暂不支持独立第二屏地图 |
 | 换回有线 | 在无线应用里点「断开连接」，接上数据线，使用原车百度 CarLife 入口 |
-| 识别手机 | 0.4.23 预发布版首次出画后记住手机上报的品牌和型号，同名手机加序号。更换随机 Wi-Fi 地址后可能需要重新选择 |
+| [识别手机](docs/connection.md#列表里的手机名称) | 首次出画后记住手机上报的品牌和型号，同名手机加序号。更换随机 Wi-Fi 地址后可能需要重新选择 |
 
 **车主实测**　[G20 车主](https://github.com/JackieZ123430/mgu-carlife-plus/issues/2#issuecomment-8134672475)（03/22 系统，0.4.18）带着手机离车再返回，确认车机能自动回连。[vivo 用户](https://github.com/JackieZ123430/mgu-carlife-plus/issues/1#issuecomment-8221707503)反复切换有线和无线后仍能正常连接，回连后音乐也能出声。
 
-**验证范围**　P18 台架固件为 `P18_23w44.2-1-3`。以往版本已用三星 S23 Ultra 验证无线投屏。0.4.23 已在 P18 实屏验证双栏与菜单操作，名称记忆通过模拟回放。新版真机投屏和断开后再认出手机仍待实测。ID8 已完成界面配置、模拟安装和回滚测试。不同固件以安装器的原车接口检查为准。
+**验证范围**　0.4.23 在 P18 台架（`P18_23w44.2-1-3`）实测了双栏和菜单操作，名称记忆通过模拟回放。早期版本用三星 S23 Ultra 验证过无线投屏，本版连接真机出画、断开后再认出手机仍待实测。ID8 已完成界面配置、模拟升级和回滚测试。安装器会检查本车原厂接口。
 
-[正式版验证记录](docs/validation.md) · [0.4.23 测试记录](https://github.com/JackieZ123430/mgu-carlife-plus/blob/v0.4.23-rc.1/docs/validation.md) · [固件兼容范围](docs/receiver.md#安装范围)
+[0.4.23 验证记录](docs/validation.md) · [固件兼容范围](docs/receiver.md#安装范围)
 
 ## 故障排查
 
@@ -140,6 +165,8 @@ zig cc -target x86_64-linux-gnu.2.24 -O2 -s -shared -fPIC \
 ```sh
 node receiver/tests/session.test.js
 node receiver/tests/auto-reconnect.test.js
+node receiver/tests/adaptive-panel.test.js
+node receiver/tests/phone-list.test.js
 python3 receiver/tests/store-install.py --stage receiver/prebuilt
 python3 receiver/tests/verify-factory-audio.py --zig /path/to/zig
 ```

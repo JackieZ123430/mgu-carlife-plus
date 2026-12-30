@@ -11,18 +11,20 @@
 <p align="center">
   <a href="#installation"><strong>Install</strong></a> ·
   <a href="#first-connection">Connect</a> ·
-  <a href="#features-and-compatibility">Compatibility</a> ·
+  <a href="#screenshots">Screenshots</a> ·
   <a href="README.md">简体中文</a>
 </p>
 
 <p align="center">
-  <a href="docs/images/wireless-split.png"><img src="docs/images/wireless-split.png" width="372" alt="The 0.4.23 preview on a P18 display with nearby phones and automatic connection controls on the left and a phone graphic on the right"></a>
+  <a href="docs/images/wireless-connection.png"><img src="docs/images/wireless-connection.png" width="372" alt="CarLife+ 0.4.23 on a P18 display with nearby phones and automatic connection controls on the left and a phone graphic on the right"></a>
   <a href="docs/images/carlife-projection.png"><img src="docs/images/carlife-projection.png" width="372" alt="The CarLife music player projected wirelessly from a Samsung S23 Ultra onto the center display"></a>
   <br>
-  <sub>P18 hardware · <a href="https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.23-rc.1">0.4.23 split view</a> and music on an earlier build</sub>
+  <sub>P18 · <a href="https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.23">0.4.23 split view</a> and wireless music on an earlier build</sub>
 </p>
 
 > **Free and open source** · The author offers no commercial sales, paid activation or paid installation.
+
+**[0.4.23 stable](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.23)** · [USB bundle](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.23/mgu-carlife-plus-0.4.23-usb.zip) · [Owner reports](#features-and-compatibility)
 
 ## Installation
 
@@ -40,16 +42,15 @@ Open **MGU Store → Sources → Add source** and enter the line below. For an e
 JackieZ123430/mgu-carlife-plus
 ```
 
-- **For daily use** choose **Releases** to install [stable 0.4.21](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.21). It fixes silent playback at startup and a reconnection issue with the car’s hotspot.
-- **To try split view and saved phone names** choose **Branch** → `release/0.4.23` for the [0.4.23 preview](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.23-rc.1). Wide iDrive 7 screens get two columns. Narrow screens and iDrive 8 use the native list.
+Select **Releases**, refresh the Store and install or update **百度 CarLife（无线）**. The Store installs the receiver and its dependencies. Check that the app and **CarLife 无线接收器** both show **0.4.23**.
 
-Refresh the Store and install **百度 CarLife（无线）**. The Store installs the wireless receiver and its dependencies. Check that the app and **CarLife 无线接收器** show the same version.
+**Already running 0.4.23 RC1?** The app and receiver are identical, so no reinstall is needed. Switch the channel to **Releases**. For a pinned RC1 URL, use the [stable catalog](https://raw.githubusercontent.com/JackieZ123430/mgu-carlife-plus/main/catalog.json) for future updates.
 
 <details>
 <summary>USB installation, HTTPS catalogs and removal</summary>
 
-- **USB** — Extract the [stable bundle](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.21/mgu-carlife-plus-0.4.21-usb.zip) or the [preview bundle](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.23-rc.1/mgu-carlife-plus-0.4.23-usb.zip) at the root of a USB drive. Keep the `mgu-repo/mgu-carlife-plus/` directory intact. Install the standard Store dependencies before going offline.
-- **HTTPS** — As an alternative to the GitHub source, copy the link to the [stable catalog](https://raw.githubusercontent.com/JackieZ123430/mgu-carlife-plus/main/catalog.json) or the [preview catalog](https://raw.githubusercontent.com/JackieZ123430/mgu-carlife-plus/v0.4.23-rc.1/catalog.json) into the Store.
+- **USB** — Extract the [0.4.23 bundle](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.23/mgu-carlife-plus-0.4.23-usb.zip) at the root of a USB drive. Keep the `mgu-repo/mgu-carlife-plus/` directory intact. Install the standard Store dependencies before going offline.
+- **HTTPS** — To use an HTTPS source, copy the [stable catalog link](https://raw.githubusercontent.com/JackieZ123430/mgu-carlife-plus/main/catalog.json) into the Store. One source is enough.
 - **Removal** — Uninstall the app in the Store, then remove the receiver. The receiver tries to restore the original service configuration and keeps your connection settings. [Removal and recovery](docs/receiver.md#卸载与恢复)
 
 </details>
@@ -62,7 +63,31 @@ Refresh the Store and install **百度 CarLife（无线）**. The Store installs
 
 **[Automatic reconnection](docs/connection.md#上车自动连接)** is already enabled when the button reads “关闭上车自动连接”. Leave it enabled. The car tries to reconnect when the phone rejoins the same network and CarLife+ is ready for a wireless session.
 
-[Stable connection screen](docs/images/wireless-connection.png) · [Using either hotspot](docs/connection.md#使用热点) · [Disconnecting and switching to USB](docs/connection.md#断开和切换)
+[Phone names](docs/connection.md#列表里的手机名称) · [Using either hotspot](docs/connection.md#使用热点) · [Disconnecting and switching to USB](docs/connection.md#断开和切换)
+
+## Screenshots
+
+### MGU Store edition
+
+Open the **CL** icon in **Installed apps**. The built-in guide shows how to join Wi-Fi and select the phone. Wide iDrive 7 displays show two columns. Narrow or unrecognized screens and iDrive 8 use a native list.
+
+<p align="center">
+  <a href="docs/images/installed-apps.png"><img src="docs/images/installed-apps.png" width="372" alt="CL highlighted in the iDrive 7 Installed apps grid"></a>
+  <a href="docs/images/wireless-guide.png"><img src="docs/images/wireless-guide.png" width="372" alt="First page of the in-car guide showing the hotspot and shared Wi-Fi options"></a>
+  <br>
+  <sub>P18 · Installed apps and the connection guide in 0.4.23</sub>
+</p>
+
+### ConnectedDrive edition
+
+Our separate ConnectedDrive integration puts wireless CarLife beside wired CarLife in the iDrive menu. The phone list shows a previously connected Samsung model. The **MGU Store edition** opens from **Installed apps** and leaves the ConnectedDrive menu unchanged.
+
+<p align="center">
+  <a href="docs/images/connected-drive-menu.png"><img src="docs/images/connected-drive-menu.png" width="372" alt="ConnectedDrive menu with separate wired and wireless Baidu CarLife entries"></a>
+  <a href="docs/images/connected-drive-device.png"><img src="docs/images/connected-drive-device.png" width="372" alt="The ConnectedDrive edition recognizes the Samsung model in the nearby phone list"></a>
+  <br>
+  <sub>P18 · ConnectedDrive menu and a remembered phone</sub>
+</p>
 
 ## Features and compatibility
 
@@ -71,13 +96,13 @@ Refresh the Store and install **百度 CarLife（无线）**. The Store installs
 | Music | See the title, artist, album and artwork in the factory media interface. Mute to pause the phone and unmute to resume. |
 | Navigation | The instrument cluster shows a turn arrow and remaining distance, then clears both when guidance ends. A physical HUD remains untested. A separate map display is unsupported. |
 | USB handoff | Choose 断开连接 in the wireless app, plug in the data cable and use the original Baidu CarLife entry. |
-| Saved names | The 0.4.23 preview remembers the make and model reported by the phone after the first video frame. Duplicate names get numbers. A new randomized Wi-Fi address may require selecting the phone again. |
+| [Saved names](docs/connection.md#列表里的手机名称) | CarLife+ remembers the make and model reported by the phone after the first video frame. Duplicate names get numbers. A new randomized Wi-Fi address may require selecting the phone again. |
 
 **Owner reports** — A [G20 owner](https://github.com/JackieZ123430/mgu-carlife-plus/issues/2#issuecomment-8134672475) running 03/22 software and version 0.4.18 confirmed automatic reconnection after leaving the car with the phone and returning. A [vivo owner](https://github.com/JackieZ123430/mgu-carlife-plus/issues/1#issuecomment-8221707503) confirmed repeated switches between USB and wireless and audible music after reconnection.
 
-**Test coverage** — A Samsung S23 Ultra projected wirelessly on a P18 bench running `P18_23w44.2-1-3` with an earlier build. For 0.4.23, the split view and menu controls ran on P18 hardware. Name recall passed a replay test. Live projection and name recall with a real phone still need verification on this build. iDrive 8 checks cover layout configuration, simulated installation and rollback. The installer checks the factory interfaces on each head unit.
+**Test coverage** — The split view and menu controls ran on P18 hardware with firmware `P18_23w44.2-1-3`. An earlier build projected wirelessly from a Samsung S23 Ultra. On 0.4.23, phone names passed replay tests. Live projection and name recall with a real phone still need verification on this build. iDrive 8 checks cover layout configuration, simulated upgrades and rollback. The installer checks factory interfaces on each head unit.
 
-[Stable test notes](docs/validation.md) · [0.4.23 test notes](https://github.com/JackieZ123430/mgu-carlife-plus/blob/v0.4.23-rc.1/docs/validation.md) · [Firmware requirements](docs/receiver.md#安装范围) (Chinese)
+[0.4.23 test notes](docs/validation.md) · [Firmware requirements](docs/receiver.md#安装范围) (Chinese)
 
 ## Troubleshooting
 
@@ -140,6 +165,8 @@ zig cc -target x86_64-linux-gnu.2.24 -O2 -s -shared -fPIC \
 ```sh
 node receiver/tests/session.test.js
 node receiver/tests/auto-reconnect.test.js
+node receiver/tests/adaptive-panel.test.js
+node receiver/tests/phone-list.test.js
 python3 receiver/tests/store-install.py --stage receiver/prebuilt
 python3 receiver/tests/verify-factory-audio.py --zig /path/to/zig
 ```

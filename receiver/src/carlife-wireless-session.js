@@ -166,7 +166,9 @@ function phoneInfo(payload, pairedBluetoothAddress) {
                         !['00:00:00:00:00:00', '02:00:00:00:00:00', 'FF:FF:FF:FF:FF:FF'].includes(address)) {
                         strings[23] = address;
                     }
-                } else if (/^[a-zA-Z0-9 ._()-]+$/.test(value)) strings[field] = value.trim();
+                } else if (!/[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufffd]/.test(value)) {
+                    strings[field] = value.trim();
+                }
             }
             cursor += length;
         }
@@ -174,7 +176,10 @@ function phoneInfo(payload, pairedBluetoothAddress) {
     if (pairedBluetoothAddress && strings[23] && strings[23] !== pairedBluetoothAddress.toUpperCase()) {
         throw Error('CARLIFE_BLUETOOTH_PEER_MISMATCH');
     }
-    return {name: strings[14] ? [strings[13], strings[14]].filter(Boolean).join(' ') : '',
+    const model = strings[14] || '';
+    const brand = strings[13] || '';
+    const prefixed = model.toLowerCase().indexOf(brand.toLowerCase() + ' ') === 0;
+    return {name: model && brand && !prefixed ? brand + ' ' + model : model,
         bluetoothAddress: strings[23]};
 }
 

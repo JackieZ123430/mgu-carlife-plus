@@ -72,6 +72,7 @@ function create(options = {}) {
     let listenError = false;
     let retryAt = 0;
     const sightings = new Map();
+    const names = options.phoneNames;
     let nextId = 0;
 
     function listen() {
@@ -141,6 +142,14 @@ function create(options = {}) {
         prune();
         return Array.from(sightings.values()).filter(item => {
             try { endpoint(item.address); return true; } catch (_) { return false; }
+        }).map(item => {
+            const identity = identityForPhone(item);
+            // Invalidate an already rendered button if DHCP reassigns the IP.
+            if (item.listedIdentity && !sameIdentity(item.listedIdentity, identity)) {
+                item.id = String(++nextId);
+            }
+            item.listedIdentity = identity;
+            return item;
         });
     }
 
@@ -168,18 +177,56 @@ function create(options = {}) {
         return matches.length === 1 ? matches[0].id : undefined;
     }
 
+    function remembered(identity) {
+        return names ? names.recall(identity) : '';
+    }
+
+    // The model string and first video frame may arrive in either order. A
+    // discovery packet, reused IP or previous label is never sufficient to save.
+    function saveConnectedName(session, peer) {
+        if (!names || session !== active || !session.received || !session.reportedName ||
+            !session.verifiedPhone || !sameIdentity(neighborIdentity(peer), session.verifiedPhone)) return;
+        const recent = sightings.get(peer.address);
+        if (recent && !sameIdentity(identityForPhone(recent), session.verifiedPhone)) return;
+        names.save(session.verifiedPhone, session.reportedName);
+    }
+
+    function firstVideo(session, peer, confirmed) {
+        session.received = true;
+        if (!names || !confirmed || (session.selectedPhone && !sameIdentity(session.selectedPhone, confirmed))) return;
+        session.verifiedPhone = confirmed;
+        saveConnectedName(session, peer);
+    }
+
+    function reportName(session, peer, value) {
+        if (session !== active) return;
+        const name = names ? names.cleanName(value) : value;
+        if (!name) return;
+        session.name = session.reportedName = name;
+        if (options.onName) options.onName(name);
+        saveConnectedName(session, peer);
+    }
+
     function bridgeAvailable() {
         try { return fs.lstatSync(bridgePath).isSocket(); } catch (_) { return false; }
     }
 
     async function status() {
-        if (active) return {state: active.received ? 'connected' : 'connecting', name: active.name, canDisconnect: true,
+        if (active) return {state: active.received ? 'connected' : 'connecting',
+            name: active.name || remembered(active.verifiedPhone || active.selectedPhone), canDisconnect: true,
             message: active.received ? '无线视频会话运行中' : active.message || '正在连接手机无线服务'};
         if (closed) return {state: 'unavailable'};
         listen();
         const nearby = candidates();
-        const phones = nearby.map((phone, index) => ({id: phone.id, canRemember: !!identityForPhone(phone),
-            name: phone.name || (nearby.length === 1 ? 'CarLife 手机' : 'CarLife 手机 ' + (index + 1))}));
+        const identities = nearby.map(item => item.listedIdentity);
+        const phones = nearby.map((phone, index) => {
+            const identity = identities[index];
+            // A roaming device may briefly have two addresses. Don't put a
+            // trusted label on either one until the ambiguity has cleared.
+            const unique = identity && !identities.some((x, i) => i !== index && sameIdentity(x, identity));
+            return {id: phone.id, canRemember: !!identity, name: (unique && remembered(identity)) ||
+                (nearby.length === 1 ? 'CarLife 手机' : 'CarLife 手机 ' + (index + 1))};
+        });
         const ready = bridgeAvailable();
         return {state: ready && phones.length ? 'available' : ready ? 'searching' : 'unavailable',
             name: phones.length === 1 ? phones[0].name : '',
@@ -228,6 +275,7 @@ function create(options = {}) {
         const peer = endpoint(chosen.address);
         const currentIdentity = identityForPhone(chosen);
         if ((request.identity && !sameIdentity(currentIdentity, request.identity)) ||
+            (chosen.listedIdentity && !sameIdentity(currentIdentity, chosen.listedIdentity)) ||
             (peer.interface === 'wlan_bridge' && chosen.identity &&
                 Date.now() - chosen.identity.seenAt <= presenceTime && !currentIdentity)) {
             const error = Error('PHONE_WIFI_IDENTITY_CHANGED');
@@ -235,13 +283,13 @@ function create(options = {}) {
             throw error;
         }
         if (peer.interface === 'wlan_bridge' && currentIdentity) peer.discoveryMac = currentIdentity.mac;
-        if (options.startTransport) return connectWorker(peer, chosen, request);
-        connectPeer(peer, chosen);
+        if (options.startTransport) return connectWorker(peer, chosen, request, currentIdentity);
+        connectPeer(peer, chosen, currentIdentity);
     }
 
-    function connectWorker(peer, chosen, request) {
+    function connectWorker(peer, chosen, request, selectedPhone) {
         errorMessage = '';
-        const session = {name: chosen.name || '', received: false, automatic: !!request.automatic, onEnd: request.onEnd};
+        const session = {name: chosen.name || '', selectedPhone, received: false, automatic: !!request.automatic, onEnd: request.onEnd};
         active = session;
         // Keep the Direct lease until this same deadline. The factory bridge
         // allows up to 26 s for TCP and a further 12 s for video negotiation.
@@ -275,7 +323,7 @@ function create(options = {}) {
                 },
                 video: () => {
                     if (active !== session || session.received) return;
-                    const confirmed = request.identity || request.rememberWifi ? neighborIdentity(peer) : null;
+                    const confirmed = names || request.identity || request.rememberWifi ? neighborIdentity(peer) : null;
                     const expected = request.identity || (request.rememberWifi && chosen.identity);
                     if (expected && !sameIdentity(confirmed, expected)) {
                         if (request.automatic) return finish(session, true, 'PHONE_WIFI_IDENTITY_CHANGED');
@@ -285,15 +333,10 @@ function create(options = {}) {
                             .catch(error => { if (options.onError) options.onError(error); });
                     }
                     session.since = Date.now();
-                    session.received = true;
+                    firstVideo(session, peer, expected && !sameIdentity(confirmed, expected) ? null : confirmed);
                     clearTimeout(session.launchTimer);
                 },
-                name: name => {
-                    if (active !== session) return;
-                    session.name = name;
-                    const latest = sightings.get(chosen.address);
-                    if (latest && latest.id === chosen.id) latest.name = name;
-                },
+                name: name => reportName(session, peer, name),
                 bluetoothAddress: address => {
                     if (active === session) session.bluetoothAddress = address;
                 },
@@ -316,10 +359,10 @@ function create(options = {}) {
         return connectWorker(peer, {address: peer.address, name: 'CarLife Wi-Fi Direct'}, request);
     }
 
-    function connectPeer(peer, chosen) {
+    function connectPeer(peer, chosen, selectedPhone) {
         errorMessage = '';
         const bridge = net.createConnection(bridgePath);
-        const session = {bridge, name: chosen.name || '', received: false, transport: null, pending: ''};
+        const session = {bridge, selectedPhone, name: chosen.name || '', received: false, transport: null, pending: ''};
         active = session;
         const pendingAudio = [];
         let previousMusicDiagnostic;
@@ -446,8 +489,10 @@ function create(options = {}) {
                         if (active === session && !bridge.destroyed && !videoSocket.destroyed) videoSocket.resume();
                     });
                 }
-                if (!session.received && options.onVideo) options.onVideo();
-                session.received = true;
+                if (!session.received && session === active) {
+                    if (options.onVideo) options.onVideo();
+                    firstVideo(session, peer, names && neighborIdentity(peer));
+                }
             }, size => new Promise((resolve, reject) => {
                 session.beginReject = reject;
                 const dimensions = Buffer.alloc(8);
@@ -475,11 +520,7 @@ function create(options = {}) {
                 }, 35);
             }, ({name, bluetoothAddress}) => {
                 if (bluetoothAddress && options.onBluetoothAddress) options.onBluetoothAddress(bluetoothAddress);
-                if (!name) return;
-                session.name = name;
-                if (options.onName) options.onName(name);
-                const current = sightings.get(chosen.address);
-                if (current && current.id === chosen.id) current.name = name;
+                reportName(session, peer, name);
             }, () => { if (session === active && options.onDesktop) options.onDesktop(); }, options.onCommand,
             sendKey => { session.sendKey = sendKey; }, hasAudioBridge ? sendAudio : undefined, {
                 factoryBridge: peer.transport === 'factory-p2p-bridge', onProgress: options.onProgress,

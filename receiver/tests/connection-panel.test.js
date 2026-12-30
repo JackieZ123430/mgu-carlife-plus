@@ -50,7 +50,7 @@ function fixture(state) {
         const guide=updates.filter(x=>x.dataModelUpdate&&x.dataModelUpdate.componentId===22).pop().dataModelUpdate.dataModel[1].get(0).stringUtf8Value;
         const first=updates.find(x=>x.dataModelUpdate&&x.dataModelUpdate.componentId===11);
         assert.strictEqual(first.dataModelUpdate.dataModel[1].get(3).stringUtf8Value,buttonCell);
-        assert.equal(guide,'请在手机上打开 CarLife+');
+        assert.equal(guide,phase==='connected' ? '无线投屏' : '请在手机上打开 CarLife+');
         assert(!guide.includes('ADB'));assert(!guide.includes('\\u'));
         const status=updates.filter(x=>x.propertyUpdate&&x.propertyUpdate.componentId===10).pop();
         assert.equal(status.propertyUpdate.propertyMap.get(2).get(0).unsignedInteger32Value.value,1);

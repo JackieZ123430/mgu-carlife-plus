@@ -1,5 +1,49 @@
 'use strict';
 
+// Six native action controls are shared by both generations of the HMI.
+const actionLimit = 6;
+
+// Keep model suffixes visible (e.g. two phones of the same brand). Split by
+// code point so shortening never leaves half a surrogate pair in an RHMI row.
+function charUnits(ch) {
+    return ch.charCodeAt(0) < 128 ? 1 : 2;
+}
+
+function textUnits(value) {
+    return Array.from(value).reduce((n, c) => n + charUnits(c), 0);
+}
+
+function fitLabel(value, units) {
+    const chars = Array.from(value || '');
+    if (textUnits(value) <= units) return value;
+    let tail = '', head = '', left = units - 2;
+    while (chars.length && left - charUnits(chars[chars.length - 1]) >= units * 0.6) {
+        const ch = chars.pop();
+        tail = ch + tail;
+        left -= charUnits(ch);
+    }
+    for (const ch of chars) {
+        if (charUnits(ch) > left) break;
+        head += ch;
+        left -= charUnits(ch);
+    }
+    return head.trim() + '…' + tail.trim();
+}
+
+function phoneLabels(phones, units) {
+    const names = phones.map(phone => phone.name || 'CarLife 手机');
+    const labels = names.map(name => fitLabel(name, units));
+    // Numbers refer to the complete list. Reserve room for both digits of
+    // 10..16. A real name can already end in a suffix we just generated.
+    const numbered = names.map((name, i) => {
+        const suffix = ' · ' + (i + 1);
+        return fitLabel(name, units - textUnits(suffix)) + suffix;
+    });
+    const result = labels.map((label, i) => labels.indexOf(label) !== labels.lastIndexOf(label) ?
+        numbered[i] : label);
+    return new Set(result).size === result.length ? result : numbered;
+}
+
 const stateText = {
 
     searching: '正在查找手机',
@@ -19,6 +63,7 @@ const stateText = {
 // and dispatches that render's actions. Its exit event must call leave().
 
 function createSelector(view, backend, refreshMs = 1500) {
+    const nameUnits = () => view.narrow ? (view.width >= 1800 ? 29 : 24) : 48;
 
     let current;
 
@@ -128,7 +173,11 @@ function createSelector(view, backend, refreshMs = 1500) {
 
         ++session.refresh;
 
-        const pages = [
+        const pages = view.narrow ? [
+            ['1/3', '手机连车机热点或共用 Wi-Fi', '手机打开 CarLife+，车机选择手机'],
+            ['2/3', '连接中点「取消连接」', '投屏后可返回画面或断开连接'],
+            ['3/3', '手机提示安装完整版时', '到手机应用商店更新 CarLife+']
+        ] : [
 
             ['连接方法（1/2）', '手机和车机连接同一个 Wi-Fi。',
 
@@ -184,6 +233,7 @@ function createSelector(view, backend, refreshMs = 1500) {
 
         } catch (error) {
 
+            if (connecting && session.operation === operationGeneration) session.openAfterConnect = false;
             message = (error && error.userMessage) || '连接操作未完成，请重试';
 
         } finally {
@@ -196,6 +246,33 @@ function createSelector(view, backend, refreshMs = 1500) {
 
     }
 
+    function phoneRows(rows, session, wireless, automatic) {
+        if (!wireless.canConnect) {
+            session.phonePage = 0;
+            return;
+        }
+        const phones = (wireless.phones || []).filter(phone =>
+            !automatic || !automatic.rememberNext || phone.canRemember);
+        // Keep Help and the disconnect control reachable on every page.
+        const slots = actionLimit - rows.length - 1 - (wireless.canDisconnect ? 1 : 0);
+        const perPage = phones.length > slots ? slots - 1 : slots;
+        const pages = Math.max(1, Math.ceil(phones.length / perPage));
+        const page = session.phonePage = Math.min(session.phonePage || 0, pages - 1);
+        const labels = phoneLabels(phones, nameUnits());
+        for (let i = page * perPage; i < Math.min((page + 1) * perPage, phones.length); ++i) {
+            const phone = phones[i];
+            rows.push({label: labels[i], kind: 'phone', run: () => {
+                session.openAfterConnect = true;
+                return runWireless(session, () => backend.connect('wireless', phone.id), true);
+            }});
+        }
+        if (pages > 1) rows.push({label: '更多手机（' + (page + 1) + '/' + pages + '）', run: () => {
+            clearTimeout(session.timer);
+            session.phonePage = (page + 1) % pages;
+            return refreshWireless(session);
+        }});
+    }
+
     async function refreshWireless(session, message) {
 
         const refresh = ++session.refresh;
@@ -206,6 +283,7 @@ function createSelector(view, backend, refreshMs = 1500) {
 
             if (current !== session || session.refresh !== refresh) return;
 
+            if (wireless.state !== 'connecting' && wireless.state !== 'connected') session.openAfterConnect = false;
             if (wireless.state === 'connected' && session.openAfterConnect) {
 
                 leave();
@@ -234,19 +312,7 @@ function createSelector(view, backend, refreshMs = 1500) {
 
             }
 
-            if (wireless.canConnect) {
-
-                for (const phone of wireless.phones || []) {
-
-                    if (automatic && automatic.rememberNext && !phone.canRemember) continue;
-
-                    rows.push({label: phone.name,
-
-                        run: () => { session.openAfterConnect = true; return runWireless(session, () => backend.connect('wireless', phone.id), true); }});
-
-                }
-
-            }
+            phoneRows(rows, session, wireless, automatic);
 
             if (wireless.canDisconnect) {
 
@@ -282,13 +348,13 @@ function createSelector(view, backend, refreshMs = 1500) {
 
                 '选择手机，出画后将记住这台手机并检查 BMW 蓝牙配对' : wireless.message);
 
-            const status = [stateText[wireless.state], wireless.name && !wireless.canConnect
-
-                ? wireless.name : '', detail].filter(Boolean);
-
-            render('wireless', Array.from(new Set(status)).join(' · '), rows, wireless.state,
-
-                Boolean(message || remembering || (wireless.canConnect && wireless.message !== stateText.available)));
+            const searching = wireless.state === 'searching';
+            const headline = searching ? '正在搜索设备…' : fitLabel(
+                [stateText[wireless.state], !wireless.canConnect && wireless.name].filter(Boolean).join(' · '), nameUnits());
+            const defaultSearch = searching && detail === '请在同一 Wi-Fi 下打开手机上的 CarLife+';
+            const specific = detail && !defaultSearch && detail !== stateText[wireless.state];
+            render('wireless', specific ? detail : headline, rows, wireless.state,
+                Boolean(message || remembering || specific), specific ? headline : '');
 
         } catch (_) {
 
@@ -338,5 +404,5 @@ function createSelector(view, backend, refreshMs = 1500) {
 
 }
 
-module.exports = {createSelector};
+module.exports = {createSelector, fitLabel, phoneLabels};
 

@@ -49,6 +49,7 @@ async function fixture(useDirect = true, options = {}) {
         }
     });
     const wireless = mod.exports.create({
+        phoneNames: options.phoneNames,
         onError: error => errors.push(error.message),
         startTransport(peer, hooks) { sessions.push({peer, hooks}); return {cancel() {}}; }
     });
@@ -129,7 +130,107 @@ async function testDiscoveryFallback() {
     console.log('PASS: SPP missing, saved LAN fallback, unknown/pinned/ambiguous phones, USB, cancel, disable, backoff');
 }
 
+async function testPhoneNames() {
+    const {create, cleanName} = require('../src/carlife-phone-names');
+    const db = path.join(dir, 'known-phone-names.json');
+    const device = {interface: 'wlan_bridge', mac: original};
+    const ip = '192.0.2.10';
+    const make = () => fixture(false, {phoneNames: create(db)});
+    // No existing name file and no automatic connection configured.
+    const first = await make();
+    try {
+        first.announce(ip, original);
+        const initial = (await first.wireless.status()).phones[0];
+        assert.strictEqual(initial.name, 'CarLife 手机');
+        await first.auto.connectManually(initial.id);
+        first.sessions[0].hooks.name('samsung SM-S9480');
+        assert(!fs.existsSync(db), 'a name alone must not create the cache');
+        first.sessions[0].hooks.video();
+        first.wireless.disconnect();
+        assert.strictEqual((await first.wireless.status()).phones[0].name, 'samsung SM-S9480');
+        assert(!fs.existsSync(file));
+    } finally { first.close(); }
+    const relaunched = await make();
+    try {
+        relaunched.announce('192.0.2.58', original);
+        assert.strictEqual((await relaunched.wireless.status()).phones[0].name, 'samsung SM-S9480');
+        assert(!fs.existsSync(file));
+    } finally { relaunched.close(); }
+    fs.unlinkSync(db);
+    console.log('PASS: unnamed phone, first video, disconnect, rediscovery after restart and DHCP change, auto-connect still off');
+    // The legacy full edition writes exactly this v1 record.
+    fs.writeFileSync(db, JSON.stringify({version: 1, phones: [
+        Object.assign({}, device, {interface: 'wlan0', name: 'Original'}),
+        Object.assign({}, device, {name: '旧名称'})
+    ]}), {mode: 0o600});
+    const fresh = () => create(db).recall(device);
+    let t = await make();
+    try {
+        t.announce(ip, original);
+        assert.strictEqual((await t.wireless.status()).phones[0].name, '旧名称');
+        await t.auto.connectManually('1');
+        assert.strictEqual((await t.wireless.status()).name, '旧名称');
+        t.sessions[0].hooks.name('未出画');
+        assert.strictEqual(fresh(), '旧名称');
+        t.wireless.disconnect();
+        t.sessions[0].hooks.video();
+        assert.strictEqual(fresh(), '旧名称');
+        await t.auto.connectManually('1');
+        t.sessions[1].hooks.name('   张三\n 的\u202e手机  ');
+        t.sessions[1].hooks.video();
+        assert.strictEqual(fresh(), '张三 的 手机');
+        assert(!fs.existsSync(file), 'a display label cannot enroll a phone');
+        t.wireless.disconnect();
+        t.sessions[1].hooks.name('stale callback');
+        assert.strictEqual(fresh(), '张三 的 手机');
+    } finally { t.close(); }
+    t = await make();
+    try {
+        // Restart and DHCP renewal: same interface+MAC, different IP.
+        t.announce('192.0.2.25', original);
+        assert.strictEqual((await t.wireless.status()).phones[0].name, '张三 的 手机');
+        await t.auto.connectManually('1');
+        t.sessions[0].hooks.video();
+        assert.strictEqual(fresh(), '张三 的 手机');
+        t.sessions[0].hooks.name('samsung SM-S9480');
+        assert.strictEqual(fresh(), 'samsung SM-S9480');
+        t.wireless.disconnect();
+        t.arp.set('192.0.2.25', other);
+        const replacement = (await t.wireless.status()).phones[0];
+        assert.strictEqual(replacement.name, 'CarLife 手机');
+        assert.notStrictEqual(replacement.id, '1');
+        await t.auto.connectManually(replacement.id);
+        t.sessions[1].hooks.name('wrong phone');
+        t.arp.set('192.0.2.25', original);
+        t.sessions[1].hooks.video();
+        assert.strictEqual(fresh(), 'samsung SM-S9480');
+        assert.strictEqual(create(db).recall({interface: 'wlan_bridge', mac: other}), '');
+        t.wireless.disconnect();
+        t.announce(ip, original);
+        assert((await t.wireless.status()).phones.every(p => !p.name.includes('samsung')));
+    } finally { t.close(); }
+    assert.strictEqual(create(db).recall({interface: 'wlan0', mac: original}), 'Original');
+    const store = create(db);
+    for (let i = 0; i < 20; ++i)
+        store.save({interface: 'wlan0', mac: '02:11:22:33:44:' + (i + 10)}, '手机 ' + i);
+    assert.strictEqual(JSON.parse(fs.readFileSync(db)).phones.length, 16);
+    if (process.getuid) assert.strictEqual(fs.statSync(db).mode & 0o777, 0o600);
+    assert.strictEqual(Array.from(cleanName('📱'.repeat(60))).length, 48);
+    fs.writeFileSync(db, 'broken');
+    create(db).save(device, 'replacement');
+    assert.strictEqual(fs.readFileSync(db, 'utf8'), 'broken', 'leave unrecognized caches intact');
+    if (process.getuid) {
+        fs.unlinkSync(db);
+        fs.symlinkSync(path.join(dir, 'unrelated'), db);
+        create(db).save(device, 'invalid');
+        assert(fs.lstatSync(db).isSymbolicLink());
+    }
+    fs.unlinkSync(db);
+    console.log('PASS: P18 name migration, first frame and model order, restart, IP changes, collisions, stale callbacks, 16 records and private cache');
+}
+
 (async () => {
+    await testPhoneNames();
     let wired = 'none';
     let t = await fixture(true,{usbState:async()=>wired});
     t.direct.wait = new Promise(resolve => {t.direct.release=resolve;});
@@ -296,7 +397,11 @@ async function testDiscoveryFallback() {
     t.sessions[0].hooks.video(); await flush();
     assert(!fs.existsSync(file), 'identity changed before video');
     t.wireless.disconnect();
-    await t.auto.connectManually('1');
+    assert.throws(() => t.auto.connectManually('1'), /PHONE_NO_LONGER_AVAILABLE/,
+        'an old device button cannot select the replacement MAC');
+    const replacement = (await t.wireless.status()).phones[0];
+    assert.notStrictEqual(replacement.id, '1');
+    await t.auto.connectManually(replacement.id);
     t.sessions[1].hooks.video(); t.auto.pause(); await flush();
     assert(!fs.existsSync(file), 'cancelled first frame');
     t.close();

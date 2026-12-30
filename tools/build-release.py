@@ -32,7 +32,12 @@ def main():
     ap.add_argument('--kit', type=Path, required=True)
     ap.add_argument('--zig', required=True)
     ap.add_argument('--out', type=Path, default=ROOT/'dist')
-    args = ap.parse_args(); args.out.mkdir(parents=True, exist_ok=True)
+    ap.add_argument('--rc', type=int, help='Publish under v<version>-rc.N, outside the Store stable Tags channel')
+    args = ap.parse_args()
+    if args.rc is not None and args.rc < 1:
+        ap.error('--rc must be a positive integer')
+    tag = 'v' + VERSION + (f'-rc.{args.rc}' if args.rc else '')
+    args.out.mkdir(parents=True, exist_ok=True)
     source = json.loads((ROOT/'mgu-repo.json').read_text(encoding='utf-8'))
     builder_hmis = json.loads((ROOT/'app/package.json').read_text(encoding='utf8'))['mguHmi']
     for entry in source['components']:
@@ -86,7 +91,7 @@ def main():
                         'icon':'carlife.png','iconSha256':sha(icon),
                         'requires':{RECEIVER:VERSION} if kind=='app' else {'mgu-python':'1.0.2','mgu-deploy':'0.8.2'},
                         'artifact':{'name':file.name,'size':file.stat().st_size,'sha256':sha(file.read_bytes()),
-                                    'url':'https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v'+VERSION+'/'+file.name}})
+                                    'url':'https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/'+tag+'/'+file.name}})
     (args.out/'catalog.json').write_bytes(encode({'schema':2,'components':entries}))
     (ROOT/'catalog.json').write_bytes(encode({'schema':2,'components':entries}))
     offline=json.loads(json.dumps({'schema':2,'components':entries}))

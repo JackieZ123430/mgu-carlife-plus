@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tarfile
@@ -91,6 +92,19 @@ def check(root, release_dir=None):
     assert all(entry['mguHmi'] == hmis for entry in catalog['components'])
     assert all(entry['version'] == expected for entry in catalog['components'])
     assert next(entry for entry in catalog['components'] if entry['id'] == app['id'])['requires'][receiver] == expected
+    assert sorted(item['id'] for item in catalog['components']) == sorted([app['id'], receiver])
+    tags = set()
+    for entry in catalog['components']:
+        artifact = entry['artifact']
+        filename = entry['id'] + '@' + expected + '.tgz'
+        assert artifact['name'] == filename
+        tag, basename = artifact['url'].split('/')[-2:]
+        assert basename == filename and re.fullmatch('v' + re.escape(expected) + r'(?:-rc\.[1-9]\d*)?', tag)
+        tags.add(tag)
+        if release_dir is not None:
+            payload = (release_dir / filename).read_bytes()
+            assert len(payload) == artifact['size'] and hashlib.sha256(payload).hexdigest() == artifact['sha256']
+    assert len(tags) == 1, 'App and receiver must refer to the same release'
 
     replacements = {'id': app['id'], 'version': expected, 'dir': app['path']}
     arguments = []

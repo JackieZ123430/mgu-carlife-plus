@@ -2,7 +2,9 @@
 
 [English](README.en.md)
 
-> **0.4.23 · 双栏连接页和手机名称记忆** · [P18 验证记录](docs/validation.md) · [0.4.21 音频和热点修复](docs/releases/0.4.21.md)。请停车后更新。
+> **0.4.23 预发布版 · 双栏连接页和手机名称记忆**
+>
+> [下载测试版](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.23-rc.1) · [P18 验证记录](docs/validation.md) · [0.4.21 正式版](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.21)
 
 ## 连接方法
 
@@ -67,11 +69,13 @@
 
 ### 在 MGU Store 添加源
 
-1. 打开 MGU Store 的「设置 → 添加来源」，输入 `JackieZ123430/mgu-carlife-plus`。
-2. 频道选 **Releases** 或 **main**，刷新商店，安装「百度 CarLife（无线）」。仓库根目录的 `mgu-repo.json` 支持分支安装，`catalog.json` 提供完整依赖目录。
+**停车后再更新。** 更新期间投屏会中断，部分车机可能重启。
+
+1. 在 MGU Store 的「来源」中选择 `JackieZ123430/mgu-carlife-plus`。第一次使用时先添加此来源。
+2. 测试 0.4.23 时选 **分支（Branch）→ `release/0.4.23`**。刷新商店，确认「百度 CarLife（无线）」和「CarLife 无线接收器」都显示 **0.4.23**，再安装或更新。
 3. 回到 iDrive 的「应用程序 → 已安装的应用程序」，打开「百度 CarLife（无线）」。在手机打开 CarLife+ 后，选择识别到的设备。
 
-商店目录和应用包见 [Releases](https://github.com/JackieZ123430/mgu-carlife-plus/releases)。也可添加 HTTPS 来源：`https://raw.githubusercontent.com/JackieZ123430/mgu-carlife-plus/main/catalog.json`。
+使用正式版时保留 **Releases** 频道。测试版也提供独立的 [HTTPS 目录](https://raw.githubusercontent.com/JackieZ123430/mgu-carlife-plus/v0.4.23-rc.1/catalog.json) 和 [U 盘安装包](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.23-rc.1/mgu-carlife-plus-0.4.23-usb.zip)。
 
 来源配置见 [MGU Store 官方文档](https://github.com/robertnisipeanu/mgu-store#sources)。
 
@@ -95,7 +99,7 @@ python3 app/build.py --kit ../idrive7-apps/kit \
 完整商店发行包由以下命令构建，包含应用、接收器和自动依赖目录。接收器安装前自动校验原厂库和主程序接口；不会携带或替换原厂 SDK、固件或界面数据库。
 
 ```sh
-python3 tools/build-release.py --kit ../idrive7-apps/kit --zig /path/to/zig
+python3 tools/build-release.py --kit ../idrive7-apps/kit --zig /path/to/zig --rc 1
 ```
 
 构建生成 `dist/catalog.json`，应用和接收器分别为独立 tgz。原生桥也可单独构建：

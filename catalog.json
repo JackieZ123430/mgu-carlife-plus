@@ -22,7 +22,7 @@
         "name": "jackiez_carlife_review@0.4.23.tgz",
         "size": 28433,
         "sha256": "52310b86d7b69c83b9170694a5f1e367ebe51dd33668a3eed4295d6c23feed0c",
-        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.23/jackiez_carlife_review@0.4.23.tgz"
+        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.23-rc.1/jackiez_carlife_review@0.4.23.tgz"
       }
     },
     {
@@ -47,7 +47,7 @@
         "name": "jackiez-carlife-receiver@0.4.23.tgz",
         "size": 99665,
         "sha256": "2c30f9926b82f852d4bcf637498f2ec3231dd4b7f7cd1cda085006d353255e3a",
-        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.23/jackiez-carlife-receiver@0.4.23.tgz"
+        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.23-rc.1/jackiez-carlife-receiver@0.4.23.tgz"
       }
     }
   ]

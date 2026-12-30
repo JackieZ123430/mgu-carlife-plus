@@ -2,7 +2,9 @@
 
 [简体中文](README.md)
 
-> **0.4.23 · Split view and remembered phone names** · [P18 test results](docs/validation.md) · [0.4.21 audio and hotspot fixes](docs/releases/0.4.21.md). Park before updating.
+> **0.4.23 prerelease · Split view and remembered phone names**
+>
+> [Download the prerelease](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.23-rc.1) · [P18 test results](docs/validation.md) · [Stable 0.4.21](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.21)
 
 ## Connect your phone
 
@@ -66,11 +68,13 @@ With the phone on the car's hotspot, CarLife can carry both video and music with
 
 ### Install using MGU Store
 
-1. In MGU Store, open **Settings → Add source** and enter `JackieZ123430/mgu-carlife-plus`.
-2. Select **Releases** or **main**, refresh the catalog, and install **百度 CarLife（无线）**.
+**Park before updating.** Projection will stop and some head units may restart.
+
+1. In MGU Store, open **Sources** and select `JackieZ123430/mgu-carlife-plus`. Add this source if it is missing.
+2. To test 0.4.23, choose **Branch → `release/0.4.23`**. Refresh the catalog and check that both **百度 CarLife（无线）** and **CarLife 无线接收器** show **0.4.23** before installing or updating.
 3. In iDrive, open **Apps → Installed apps → 百度 CarLife（无线）**. Open CarLife+ on the phone and select it from the device list.
 
-The catalog and application are on the [Releases page](https://github.com/JackieZ123430/mgu-carlife-plus/releases). See [MGU Store source setup](https://github.com/robertnisipeanu/mgu-store#sources).
+Keep **Releases** selected for stable updates. The prerelease is also available through its own [HTTPS catalog](https://raw.githubusercontent.com/JackieZ123430/mgu-carlife-plus/v0.4.23-rc.1/catalog.json) and [USB archive](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.23-rc.1/mgu-carlife-plus-0.4.23-usb.zip).
 
 ### Install or remove using USB
 
@@ -90,7 +94,7 @@ python3 app/build.py --kit ../idrive7-apps/kit \
 Build the complete Store release, including the receiver and USB catalog, with the following command.
 
 ```sh
-python3 tools/build-release.py --kit ../idrive7-apps/kit --zig /path/to/zig
+python3 tools/build-release.py --kit ../idrive7-apps/kit --zig /path/to/zig --rc 1
 ```
 
 Build the Linux x86-64 audio and cluster bridge with Zig. Full receiver deployment also needs the matching firmware inputs described in the [receiver guide (Chinese)](docs/receiver.md).

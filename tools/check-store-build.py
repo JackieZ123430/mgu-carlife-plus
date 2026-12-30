@@ -13,7 +13,11 @@ import xml.etree.ElementTree as ET
 
 def check_panel(layout, info, hmi):
     """Check the installed RHMI description against the controls the app calls."""
-    state = ET.fromstring(layout).find("./container[@id='8']")
+    tree = ET.fromstring(layout)
+    ids = [item.get('id') for item in tree.iter() if item.tag in ('component', 'container', 'layoutGroup')]
+    assert len(ids) == len(set(ids)), f'{hmi}: duplicate element ID'
+    assert set(info['containers']) == ({'8', '108'} if hmi == 'ID7' else {'8'})
+    state = tree.find("./container[@id='8']")
     assert state is not None, f'{hmi}: missing wireless page'
     metadata = info['containers']['8']
     assert metadata['name'] == 'CarLifeWireless', hmi
@@ -39,6 +43,21 @@ def check_panel(layout, info, hmi):
             assert control.get('widget') == widget, f"{hmi}: {item['name']} widget"
             assert control.find("property[@id='3']").get('value') == str(focus), hmi
             assert item['properties']['Focusable']['value'] == focus, hmi
+    if hmi == 'ID7':
+        split = tree.find("./container[@id='108']")
+        assert split.get('widget') == 'LT_State_Regular_ContentHidden'
+        assert split.find("./layoutGroup[@name='ContentPreview']/component[@id='118']").get('widget') == 'LT_Label_1Graphic_Scalable'
+        split_metadata = info['containers']['108']
+        assert split_metadata['name'] == 'CarLifeWirelessSplit'
+        names = {str(int(k) + 100): 'Split' + v for k, v in required.items()}
+        names.update({'118': 'SplitPhonePreview', '121': 'SplitHintHeader', '123': 'SplitDevicesHeader'})
+        assert set(names) == set(split_metadata['components']) == {i.get('id') for i in split.iter('component')}
+        for number, name in names.items():
+            desc = split_metadata['components'][number]
+            assert desc['name'] == name and ('Graphic' if number == '118' else 'Text') in desc['rows'][0]
+        buttons = split.findall("./layoutGroup[@name='List']/component[@type='button']")
+        assert [b.get('id') for b in buttons] == [str(i) for i in range(111, 117)]
+        assert all(b.find("property[@id='4']").get('value') == '118' for b in [split] + buttons)
 
 
 def check(root, release_dir=None):
@@ -92,6 +111,9 @@ def check(root, release_dir=None):
             assert package['name'] == app['id'] and package['version'] == expected
             assert package['mguHmi'] == hmis
             appdata = json.loads(archive.extractfile('rhmiData/application.json').read())['application']
+            assert len(appdata['entryPoints']) == 1
+            assert appdata['entryPoints'][0]['insertionStateId'] == 20974
+            assert appdata['entryPoints'][0]['insertionFocusId'] == 2
             assert appdata['variantGroups'][0]['hmi'] == hmis
             assert [d['hmi'] for d in appdata['uiDescriptions']] == [[h] for h in hmis]
             for desc in appdata['uiDescriptions']:
@@ -102,7 +124,8 @@ def check(root, release_dir=None):
                 info = json.loads(archive.extractfile(root_path + 'uiDescription.json').read())
                 check_panel(layout, info, desc['hmi'][0])
                 if desc['hmi'] == ['ID7']:
-                    assert layout == (folder / 'src/wireless.xml').read_bytes()
+                    base = ET.parse(folder / 'src/wireless.xml').getroot().find("container")
+                    assert ET.tostring(ET.fromstring(layout).find("container")) == ET.tostring(base)
         if release_dir is not None:
             assert (out / filename).read_bytes() == (release_dir / filename).read_bytes(), 'Branch/release artifact differs'
         # A stale caller must fail before writing an incorrectly named artifact.

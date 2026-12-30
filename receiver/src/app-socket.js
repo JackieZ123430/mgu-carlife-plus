@@ -33,8 +33,10 @@ async function startAppSocket(backend, wakeWifi, log) {
         fs.unlinkSync(endpoint);
     } catch (error) { if (error.code !== 'ENOENT') throw error; }
 
+    const display = require('./carlife-display').displayReader();
     async function execute(request) {
         switch (request.op) {
+            case 'display': return display();
             case 'status':
                 return {wireless: (await backend.status()).wireless, automatic: backend.automatic.status()};
             case 'open':

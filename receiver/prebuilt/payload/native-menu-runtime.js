@@ -330,6 +330,7 @@ async function run() {
                 .getValue('deviceList', 1400)
         });
         const wireless = makeWireless({
+            phoneNames: require('./carlife-phone-names').create(path.join(packageFiles, 'known-phone-names.json'), log),
             onMediaState: media.observe,
             startTransport: (peer, hooks) => startTransport(peer, hooks, log),
             onError: log,

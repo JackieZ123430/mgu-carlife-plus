@@ -13,7 +13,8 @@ function request(op, id) {
             else resolve(value);
         }
         client.setEncoding('utf8');
-        client.setTimeout(op === 'status' ? 4500 : 40000, () => finish(Error('CarLife request timed out')));
+        client.setTimeout(op === 'display' ? 750 : op === 'status' ? 4500 : 40000,
+            () => finish(Error('CarLife request timed out')));
         client.on('error', error => finish(error));
         client.on('end', () => finish(Error('CarLife service ended before responding')));
         client.once('connect', () => client.write(JSON.stringify({op, id}) + '\n'));
@@ -41,6 +42,7 @@ function createAppBackend() {
             return result;
         },
         automatic: {status: () => automatic, toggle: () => request('automatic')},
+        display: () => request('display'),
         wake: () => request('open'),
         connect: (_, id) => request('connect', id),
         disconnect: () => request('disconnect'),

@@ -51,7 +51,10 @@ jobs:
         run: node receiver/tests/first-frame-timeout.test.js
 
       - name: Check connection page and cancellation
-        run: node receiver/tests/connection-panel.test.js
+        run: |
+          node receiver/tests/connection-panel.test.js
+          node receiver/tests/phone-list.test.js
+          node receiver/tests/adaptive-panel.test.js
 
       - name: Check dynamic hotspot connection lifecycle
         run: |

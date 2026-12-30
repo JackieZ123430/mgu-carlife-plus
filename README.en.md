@@ -2,7 +2,7 @@
 
 [简体中文](README.md)
 
-> **0.4.21 · Cold-start audio and hotspot reconnection** · [Release notes](docs/releases/0.4.21.md). Fixes silent playback when CarLife music is already selected and a connection failure after the head unit restarts. Park before updating.
+> **0.4.23 · Split view and remembered phone names** · [P18 test results](docs/validation.md) · [0.4.21 audio and hotspot fixes](docs/releases/0.4.21.md). Park before updating.
 
 ## Connect your phone
 
@@ -20,7 +20,9 @@ Run wireless Baidu CarLife+ on a BMW iDrive 7 MGU P18. On the head unit, open **
 
 ## P18 screenshots
 
-**Wireless CarLife connection screen.** The original public layout restored on the P18 bench.
+**P18 connection screen (0.4.23)**
+
+The wide display shows nearby devices and controls on the left and a factory phone graphic on the right. Smaller screens, displays with unknown dimensions and iDrive 8 use the native list. After the first video frame, the receiver remembers the model reported by the phone.
 
 ![Wireless CarLife connection screen with search status, automatic connection and usage guide](docs/images/wireless-connection.png)
 
@@ -72,7 +74,7 @@ The catalog and application are on the [Releases page](https://github.com/Jackie
 
 ### Install or remove using USB
 
-Extract `mgu-carlife-plus-0.4.21-usb.zip` at the USB root, preserving `mgu-repo/mgu-carlife-plus/`. The catalog includes both receiver and app packages. Standard Store dependencies must already be installed for offline use. Remove the app through the Store. Removing the receiver tool restores the prior service configuration.
+Extract `mgu-carlife-plus-<version>-usb.zip` at the USB root, preserving `mgu-repo/mgu-carlife-plus/`. The catalog includes both receiver and app packages. Standard Store dependencies must already be installed for offline use. Remove the app through the Store. Removing the receiver tool restores the prior service configuration.
 
 ## Build from source
 

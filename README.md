@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-> **0.4.21 · 冷启动无声与车机热点重连** · [更新说明](docs/releases/0.4.21.md)。修复音乐进度在走却没声音、重启后搜得到手机却连不上的两种情况。请停车后更新。
+> **0.4.23 · 双栏连接页和手机名称记忆** · [P18 验证记录](docs/validation.md) · [0.4.21 音频和热点修复](docs/releases/0.4.21.md)。请停车后更新。
 
 ## 连接方法
 
@@ -21,7 +21,9 @@
 
 ## 实机截图
 
-**打开无线 CarLife**。恢复首个公开版布局后的实机连接页。
+**P18 实机连接页（0.4.23）**
+
+宽屏左侧显示设备和操作，右侧显示原厂手机图。窄屏、无法识别屏幕尺寸的车机和 iDrive 8 使用原生列表。首次出画后，车机会[记住手机上报的名称](docs/connection.md#列表里的手机名称)。
 
 ![P18 无线 CarLife 连接页，显示搜索状态、上车自动连接和使用说明](docs/images/wireless-connection.png)
 
@@ -75,7 +77,7 @@
 
 ### USB 安装与卸载
 
-将 `mgu-carlife-plus-0.4.21-usb.zip` 解压到 U 盘根目录，保留 `mgu-repo/mgu-carlife-plus/`。包内包含应用和接收器。离线安装前，车机需已装好 MGU Store 的标准依赖。
+将下载的 `mgu-carlife-plus-<版本号>-usb.zip` 解压到 U 盘根目录，保留 `mgu-repo/mgu-carlife-plus/`。包内包含应用和接收器。离线安装前，车机需已装好 MGU Store 的标准依赖。
 
 在商店卸载应用；不再使用时再卸载「CarLife 无线接收器」，自动恢复安装前的服务配置，见 [卸载与恢复](docs/receiver.md#卸载与恢复)。
 

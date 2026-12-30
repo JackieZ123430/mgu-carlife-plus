@@ -43,9 +43,12 @@ def platform_manifest(kit):
     return declarations
 
 
-def ui_metadata(layout):
-    state = ET.fromstring(layout).find("container")
+def state_metadata(state):
+    # The second ID7 state owns distinct component IDs, including its actions.
+    preview = state.get('id') == '108'
+    offset = 100 if preview else 0
     names = {9: "Title", 10: "Status", 22: "Hint", 24: "Author", 25: "Repository"}
+    names.update({18: "PhonePreview", 21: "HintHeader", 23: "DevicesHeader"})
     names.update({number: f"Action{number - 10}" for number in range(11, 17)})
     components = {}
     for component in state.iter("component"):
@@ -55,17 +58,25 @@ def ui_metadata(layout):
         if focus is not None:
             properties["Focusable"] = {"value": int(focus.attrib["value"]), "type": "UInt"}
         initial_text = {9: "百度 CarLife（无线）", 22: "请在手机上打开 CarLife+"}
-        rows = [{"Text": {"value": initial_text.get(number, ""), "type": "Text"}}]
+        rows = [{"Text": {"value": initial_text.get(number - offset, ""), "type": "Text"}}]
+        if component.get("widget") == "LT_Label_1Graphic_Scalable":
+            rows = [{"Graphic": {"value": "", "type": "Text"}}]
         if component.get('widget') == 'LT_Button_MediaEntry_1Row':
             row = rows[0]
             row['PrimaryText'] = row.pop('Text')
             row['FrequencyText'] = {'value': '', 'type': 'Text'}
             for flag in ('FrequencyVisible', 'IconVisible', 'ProgressVisible', 'IsPlaying'):
                 row[flag] = {'value': False, 'type': 'Bool'}
-        components[str(number)] = {"type": component.attrib["type"], "name": names[number],
+        name = ("Split" if preview else "") + names[number - offset]
+        components[str(number)] = {"type": component.attrib["type"], "name": name,
                                    "properties": properties, "rows": rows}
-    return {"schemaVersion": "1.3.0", "containers": {state.attrib["id"]: {
-        "type": "state", "name": "CarLifeWireless", "components": components}}}
+    return {"type": "state", "name": "CarLifeWirelessSplit" if preview else "CarLifeWireless",
+            "components": components}
+
+
+def ui_metadata(layout):
+    states = ET.fromstring(layout).findall("container")
+    return {"schemaVersion": "1.3.0", "containers": {s.get("id"): state_metadata(s) for s in states}}
 
 
 def id8_layout(source):
@@ -84,8 +95,37 @@ def id8_layout(source):
     return ET.tostring(tree, encoding='utf-8', xml_declaration=True)
 
 
+def id7_layout(source):
+    """One installed-app entry, with a wide list and a native split view."""
+    tree = ET.fromstring(source)
+    state = ET.fromstring(source).find('container')
+    tree.append(state)
+    state.set('widget', 'LT_State_Regular_ContentHidden')
+    group = state.find("./layoutGroup[@name='List']")
+
+    def label(identifier, widget):
+        item = ET.Element("component", id=str(identifier), type="label", widget=widget)
+        ET.SubElement(item, "property", id="2", value="1")
+        ET.SubElement(item, "property", id="3", value="0")
+        return item
+
+    for before, header in (('22', 21), ('10', 23)):
+        field = group.find("./component[@id='" + before + "']")
+        group.insert(list(group).index(field), label(header, 'LT_Label_Header_1Row'))
+    for button in group.findall("./component[@type='button']"):
+        ET.SubElement(button, "property", id="4", value="118")
+    preview = ET.SubElement(state, 'layoutGroup', id='20', name='ContentPreview')
+    preview.append(label(18, 'LT_Label_1Graphic_Scalable'))
+    ET.SubElement(state, 'property', id='4', value='118')
+    for element in state.iter():
+        if element.tag in ('container', 'layoutGroup', 'component'):
+            element.set('id', str(int(element.get('id')) + 100))
+    return ET.tostring(tree, encoding='utf-8', xml_declaration=True)
+
+
 def package(kit):
-    layout = (SRC / "wireless.xml").read_bytes()
+    original = (SRC / "wireless.xml").read_bytes()
+    layout = id7_layout(original)
     manifest = {
         "name": ID, "version": VERSION, "productName": TITLE, "private": True,
         "description": "BMW MGU 百度无线 CarLife",
@@ -128,7 +168,7 @@ def package(kit):
         "rhmiData/uiDescriptions/ID7/uiDescription.json": encode(ui_metadata(layout)),
         "rhmiData/variantGroups/Common/images/carlife_review.png": (SRC / "carlife_review.png").read_bytes(),
     }
-    id8 = id8_layout(layout)
+    id8 = id8_layout(original)
     files["rhmiData/uiDescriptions/ID8/application.xml"] = id8
     files["rhmiData/uiDescriptions/ID8/uiDescription.json"] = encode(ui_metadata(id8))
     for lang in ("en_GB", "zh_CN", "zh_TW"):

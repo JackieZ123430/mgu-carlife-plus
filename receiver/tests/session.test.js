@@ -1,8 +1,14 @@
 const assert = require('assert');
 const net = require('net');
-const {projectionInfo, start} = require('../src/carlife-wireless-session');
+const {projectionInfo, start, phoneInfo} = require('../src/carlife-wireless-session');
 const {mainMute, createTransition} = require('../src/carlife-mute-monitor');
 const strings = (field, value) => Buffer.concat([Buffer.from([field * 8 + 2, Buffer.byteLength(value)]), Buffer.from(value)]);
+const phone = (brand, model) => phoneInfo(Buffer.concat([strings(13, brand), strings(14, model)])).name;
+assert.strictEqual(phone('samsung', 'SM-S9480'), 'samsung SM-S9480');
+assert.strictEqual(phone('vivo', 'vivo X Fold6'), 'vivo X Fold6');
+assert.strictEqual(phone('小米', '小米 15 Pro'), '小米 15 Pro');
+assert.strictEqual(phone('HONOR', '非法\u202e文字'), '');
+assert.strictEqual(phone('Samsung', ''), '');
 const word = n => { const b=Buffer.alloc(4); b.writeUInt32BE(n); return b; };
 const png=Buffer.from('89504e470d0a1a0a','hex');
 const field = b => Buffer.concat([word(b.length),b,Buffer.alloc(1)]);
@@ -40,7 +46,8 @@ assert.deepStrictEqual(transitions,[false,true,false]);
         await Promise.all(open);
         const decoded=[];
         const audio=[];
-        session=start('127.0.0.1','127.0.0.1',()=>{},async()=>{},null,null,null,null,null,(kind, data)=>audio.push([kind, data]),
+        const identities=[];
+        session=start('127.0.0.1','127.0.0.1',()=>{},async()=>{},null,info=>identities.push(info),null,null,null,(kind, data)=>audio.push([kind, data]),
             {onProjectionInfo:(kind, data)=>decoded.push([kind,data])});
         for(let i=0;i<50&&peers.filter(Boolean).length<7;i++) await delay(20);
         assert.strictEqual(peers.filter(Boolean).length,7);
@@ -53,7 +60,7 @@ assert.deepStrictEqual(transitions,[false,true,false]);
         }
         assert.strictEqual(session.setMusicMuted(true),false);
         send(0,0x10002,Buffer.from([8,1]));
-        send(0,0x10004,Buffer.alloc(0));
+        send(0,0x10004,Buffer.concat([strings(13,'samsung'),strings(14,'SM-S9480')]));
         await delay(60);
         const handshake = Buffer.concat(control);
         const packets = [];
@@ -65,6 +72,8 @@ assert.deepStrictEqual(transitions,[false,true,false]);
         }
         const huInfo=packets.find(packet=>packet.service===0x18003);
         assert(huInfo,'device-information handshake must be sent');
+        assert.deepStrictEqual(identities.map(device=>device.name),['samsung SM-S9480']);
+        console.log('PASS: CarLife phone model reached the session callback over the TCP command channel');
         // Protobuf field 24, wire type 2, is tag 194: c2 01, not c2.
         // This exact wire fixture is parsed by the phone before its casting setup.
         assert.deepStrictEqual(huInfo.body,Buffer.from('0a054c696e75782203424d572a067838365f363452034d47556a064861726d616e7203503138c2010a56332e33342e305f4d4c','hex'));

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="244" viewBox="0 0 1200 244" role="img" aria-labelledby="title desc">
+  <title id="title">MGU CarLife+</title>
+  <desc id="desc">Wireless CarLife for BMW iDrive 7. A winding road leads to a wireless signal above the hills.</desc>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".6">
+      <stop stop-color="#0a101a"/><stop offset=".5" stop-color="#151e2e"/><stop offset="1" stop-color="#354461"/>
+    </linearGradient>
+    <radialGradient id="sun">
+      <stop stop-color="#ffbf69"/><stop offset=".18" stop-color="#f77837" stop-opacity=".9"/>
+      <stop offset=".54" stop-color="#e75128" stop-opacity=".38"/><stop offset="1" stop-color="#ed5927" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fade">
+      <stop stop-color="#0a101a"/><stop offset=".45" stop-color="#0a101a" stop-opacity=".87"/><stop offset=".69" stop-color="#0a101a" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="lights" x2="0" y2="1">
+      <stop stop-color="#fff1bc"/><stop offset=".38" stop-color="#ff983c"/><stop offset="1" stop-color="#ff492c"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="1200" height="244" rx="21"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="244" fill="url(#sky)"/>
+    <ellipse cx="944" cy="147" rx="294" ry="169" fill="url(#sun)"/>
+    <path d="M425 152 613 85 695 99 755 82 828 114 868 107 941 136 1029 95 1057 101 1150 50 1200 58V244H425Z" fill="#35435a"/>
+    <path d="m507 130 161-20 79 14 48-8 89 19 78 2 115-24 52-27 71-7v165H507Z" fill="#202f46"/>
+    <path d="M409 129 605 87 688 119 728 114 843 144 949 143 1023 126 1062 126 1200 86V244H409Z" fill="#111d2d"/>
+    <path d="m550 144 210 3 53 7 106-9 102 8 81-1 98-28v120H550Z" fill="#0b121e"/>
+    <path d="M944 136C841 153 987 148 1029 170S953 216 834 244H512C642 187 1092 179 964 159S870 144 944 136Z" fill="#273449"/>
+    <path d="M944 136C870 144 836 139 964 159S642 187 512 244" fill="none" stroke="url(#lights)" stroke-width="3.8"/>
+    <path d="M944 136C841 153 987 148 1029 170S953 216 834 244" fill="none" stroke="url(#lights)" stroke-width="4.5"/>
+    <path d="M944 136C881 150 961 147 1014 165S912 206 778 244H730C907 201 1055 183 1009 165S871 149 944 136Z" fill="url(#lights)" opacity=".86"/>
+    <path d="M605 244 641 229 673 229 649 244ZM726 213 748 207 766 207 747 213ZM816 197 840 192 852 192 829 197ZM904 182 920 179 927 179 912 182ZM965 171 973 169 978 169 970 171Z" fill="#f0f5fd"/>
+    <rect width="1200" height="244" fill="url(#fade)"/>
+    <g stroke="#fff5e5" stroke-linecap="round" stroke-width="7" fill="none">
+      <path d="M897 64a71 71 0 0 1 94 0"/>
+      <path d="M911 80a50 50 0 0 1 66 0"/>
+      <path d="M925 96a29 29 0 0 1 38 0"/>
+    </g>
+    <circle cx="944" cy="111" r="6.5" fill="#fff5e5"/>
+    <g font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+      <rect x="60" y="54" width="38" height="5" rx="2.5" fill="#ff803b"/>
+      <text x="116" y="65" font-size="23" font-weight="600" fill="#c4d3e7" letter-spacing="4.5">BMW iDRIVE 7</text>
+      <text x="54" y="178" font-size="104" font-weight="700" letter-spacing="-4.8" fill="#f6f9ff">MGU CarLife<tspan fill="#ff863d">+</tspan></text>
+    </g>
+  </g>
+</svg>

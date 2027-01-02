@@ -40,6 +40,9 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     source = json.loads((ROOT/'mgu-repo.json').read_text(encoding='utf-8'))
     builder_hmis = json.loads((ROOT/'app/package.json').read_text(encoding='utf8'))['mguHmi']
+    listings = {entry['id']: entry for entry in source['components']}
+    assert set(listings) == {APP, RECEIVER}
+    assert listings[APP]['kind'] == 'app' and listings[RECEIVER]['kind'] == 'tool'
     for entry in source['components']:
         assert entry['mguHmi'] == builder_hmis
         if entry['version'] != VERSION:
@@ -61,13 +64,13 @@ def main():
                   'LICENSE':text_bytes((ROOT/'LICENSE').read_bytes()),
                   'LICENSES/GPL-3.0-only.txt':text_bytes((ROOT/'LICENSES/GPL-3.0-only.txt').read_bytes()),
                   'THIRD_PARTY_NOTICES.md':text_bytes((ROOT/'THIRD_PARTY_NOTICES.md').read_bytes())})
-    component = {'id':RECEIVER,'kind':'tool','version':VERSION,'title':'CarLife 无线接收器',
-                 'description':'MGU 原厂 CarLife 无线接收、音频与仪表接口',
+    component = {'id':RECEIVER,'kind':'tool','version':VERSION,'title':listings[RECEIVER]['title'],
+                 'description':listings[RECEIVER]['description'],
                  'mguHmi':builder_hmis,'files':[{'path':name,'mode':'0644','sha256':sha(data)} for name,data in sorted(files.items())],
                  'units':[], 'restart':[], 'activate':['node','install.js','activate'],
                  'deactivate':['node','install.js','deactivate'],
                  'check':['install.js','check']}
-    component['requires'] = {'mgu-python':'1.0.2','mgu-deploy':'0.8.2'}
+    component['requires'] = listings[RECEIVER]['requires']
     files['component.json'] = encode(component)
     artifact = args.out/(RECEIVER+'@'+VERSION+'.tgz')
     artifact.write_bytes(pack({'component.json':files['component.json'],
@@ -82,23 +85,35 @@ def main():
     builder=importlib.util.module_from_spec(spec); spec.loader.exec_module(builder)
     assert builder.VERSION == VERSION
     app_file=args.out/(APP+'@'+VERSION+'.tgz'); app_file.write_bytes(pack(builder.package(args.kit)))
-    entries=[]
-    icon=(ROOT/'app/src/carlife_review.png').read_bytes()
-    (args.out/'carlife.png').write_bytes(icon)
-    for ident,kind,file in [(APP,'app',app_file),(RECEIVER,'tool',artifact)]:
-        entries.append({'id':ident,'kind':kind,'version':VERSION,'title':'百度 CarLife（无线）' if kind=='app' else 'CarLife 无线接收器',
-                        'description':'添加来源后自动安装接收器与依赖；ID7 / ID8，安装前检测原厂 CarLife 接口。',
-                        'author':'JackieZ123430','mguHmi':builder_hmis,'uninstallable':True,
-                        'icon':'carlife.png','iconSha256':sha(icon),
-                        'requires':{RECEIVER:VERSION} if kind=='app' else {'mgu-python':'1.0.2','mgu-deploy':'0.8.2'},
-                        'artifact':{'name':file.name,'size':file.stat().st_size,'sha256':sha(file.read_bytes()),
-                                    'url':'https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/'+tag+'/'+file.name}})
+    # The app owns the CL launcher. The tool's icon belongs to the Store only.
+    assert builder.TITLE == listings[APP]['title']
+    icons = {'carlife.png': (ROOT / listings[APP]['path'] / listings[APP]['icon']).read_bytes(),
+             'carlife-receiver.png': (ROOT / 'carlife-receiver.png').read_bytes()}
+    if len(set(icons.values())) != 2:
+        raise ValueError('The launcher and receiver must use different Store icons')
+    for name, data in icons.items():
+        if not data.startswith(b'\x89PNG\r\n\x1a\n') or len(data) > 128 * 1024:
+            raise ValueError('Invalid MGU Store icon: ' + name)
+        (args.out / name).write_bytes(data)
+    (ROOT / 'carlife.png').write_bytes(icons['carlife.png'])
+    # A branch source resolves icon paths relative to the component directory.
+    assert listings[RECEIVER]['icon'] == 'carlife-receiver.png'
+    (prebuilt / 'carlife-receiver.png').write_bytes(icons['carlife-receiver.png'])
+    entries = []
+    for ident, file, icon in [(APP, app_file, 'carlife.png'), (RECEIVER, artifact, 'carlife-receiver.png')]:
+        item = listings[ident]
+        entries.append({'id': ident, 'kind': item['kind'], 'version': VERSION, 'title': item['title'],
+                        'description': item['description'], 'author': 'JackieZ123430',
+                        'mguHmi': builder_hmis, 'uninstallable': True,
+                        'icon': icon, 'iconSha256': sha(icons[icon]), 'requires': item['requires'],
+                        'artifact': {'name': file.name, 'size': file.stat().st_size, 'sha256': sha(file.read_bytes()),
+                                     'url': 'https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/' + tag + '/' + file.name}})
     (args.out/'catalog.json').write_bytes(encode({'schema':2,'components':entries}))
     (ROOT/'catalog.json').write_bytes(encode({'schema':2,'components':entries}))
     offline=json.loads(json.dumps({'schema':2,'components':entries}))
     for entry in offline['components']: entry['artifact']['url']=entry['artifact']['name']
     with ZipFile(args.out/('mgu-carlife-plus-'+VERSION+'-usb.zip'),'w') as archive:
-        for name,data in [('catalog.json',encode(offline)),('carlife.png',icon),
+        for name,data in [('catalog.json',encode(offline)), *icons.items(),
                           (app_file.name,app_file.read_bytes()),(artifact.name,artifact.read_bytes())]:
             archive.writestr(ZipInfo('mgu-repo/mgu-carlife-plus/'+name,date_time=(2026,12,11,0,0,0)),data)
     print(json.dumps({'version':VERSION,'artifacts':[app_file.name,artifact.name],'catalog':'catalog.json'}))

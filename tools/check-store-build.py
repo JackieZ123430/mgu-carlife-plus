@@ -10,6 +10,7 @@ import sys
 import tarfile
 import tempfile
 import xml.etree.ElementTree as ET
+from zipfile import ZipFile
 
 
 def check_panel(layout, info, hmi):
@@ -61,6 +62,54 @@ def check_panel(layout, info, hmi):
         assert all(b.find("property[@id='4']").get('value') == '118' for b in [split] + buttons)
 
 
+def check_store_listing(root, source, catalog, version, release_dir):
+    """Verify the two choices users see on GitHub Releases, HTTPS and USB."""
+    by_id = {item['id']: item for item in source['components']}
+    items = {item['kind']: item for item in catalog['components']}
+    assert len(catalog['components']) == len(items) == 2
+    app, tool = items['app'], items['tool']
+    assert app['title'] == json.loads((root / 'app/package.json').read_bytes())['productName']
+    assert '后台组件' in tool['title'] and app['title'] in tool['description']
+    assert '已安装的应用程序' in app['description'] and app['description'] != tool['description']
+    assert app['requires'] == {tool['id']: version} and app['id'] not in tool['requires']
+    assert app['icon'] == 'carlife.png' and tool['icon'] == 'carlife-receiver.png'
+    assert app['iconSha256'] != tool['iconSha256']
+    tool_manifest = json.loads((root / by_id[tool['id']]['path'] / 'component.json').read_bytes())
+    for key in ('id', 'kind', 'version', 'title', 'description', 'requires'):
+        assert tool_manifest[key] == tool[key], 'receiver listing mismatch: ' + key
+    for item in items.values():
+        src = by_id[item['id']]
+        for key in ('kind', 'title', 'description', 'requires'):
+            assert item[key] == src[key], 'branch listing mismatch: ' + key
+        data = (root / item['icon']).read_bytes()
+        assert data == (root / src['path'] / src['icon']).read_bytes()
+        assert data.startswith(b'\x89PNG\r\n\x1a\n') and len(data) <= 128 * 1024
+        assert hashlib.sha256(data).hexdigest() == item['iconSha256']
+    for rel in ('mgu-store.json', 'store/mgu-store.json'):
+        legacy = json.loads((root / rel).read_bytes())['apps']
+        assert set(legacy) == {app['id']}
+        for key in ('title', 'description', 'icon', 'iconSha256'):
+            assert legacy[app['id']][key] == app[key], rel + ' mismatch: ' + key
+    if release_dir is None:
+        return
+    assert json.loads((release_dir / 'catalog.json').read_bytes()) == catalog
+    prefix = 'mgu-repo/mgu-carlife-plus/'
+    with ZipFile(release_dir / ('mgu-carlife-plus-' + version + '-usb.zip')) as usb:
+        assert usb.testzip() is None
+        offline = json.loads(usb.read(prefix + 'catalog.json'))
+        names = ['catalog.json']
+        for item in items.values():
+            icon, artifact = item['icon'], item['artifact']['name']
+            assert usb.read(prefix + icon) == (release_dir / icon).read_bytes() == (root / icon).read_bytes()
+            assert usb.read(prefix + artifact) == (release_dir / artifact).read_bytes()
+            names.extend([icon, artifact])
+        assert sorted(usb.namelist()) == sorted(prefix + name for name in names)
+        for item in offline['components']:
+            assert item['artifact']['url'] == item['artifact']['name']
+            item['artifact']['url'] = items[item['kind']]['artifact']['url']
+        assert offline == catalog, 'USB and online Store listings differ'
+
+
 def check(root, release_dir=None):
     source = json.loads((root / 'mgu-repo.json').read_text(encoding='utf-8'))
     app = next(entry for entry in source['components'] if entry['kind'] == 'app')
@@ -109,6 +158,7 @@ def check(root, release_dir=None):
     assert all(entry['version'] == expected for entry in catalog['components'])
     assert next(entry for entry in catalog['components'] if entry['id'] == app['id'])['requires'][receiver] == expected
     assert sorted(item['id'] for item in catalog['components']) == sorted([app['id'], receiver])
+    check_store_listing(root, source, catalog, expected, release_dir)
     tags = set()
     for entry in catalog['components']:
         artifact = entry['artifact']
@@ -147,6 +197,10 @@ def check(root, release_dir=None):
             assert len(appdata['entryPoints']) == 1
             assert appdata['entryPoints'][0]['insertionStateId'] == 20974
             assert appdata['entryPoints'][0]['insertionFocusId'] == 2
+            launcher = appdata['entryPoints'][0]
+            assert launcher['private'] is False
+            image = 'rhmiData/variantGroups/Common/images/' + launcher['icon']
+            assert archive.extractfile(image).read() == (root / 'carlife.png').read_bytes()
             assert appdata['variantGroups'][0]['hmi'] == hmis
             assert [d['hmi'] for d in appdata['uiDescriptions']] == [[h] for h in hmis]
             for desc in appdata['uiDescriptions']:
@@ -167,7 +221,7 @@ def check(root, release_dir=None):
         result = subprocess.run([sys.executable, str(root / app['build']['python']), app['id'], '0.0.0'],
                                 cwd=root, env={**env, 'MGU_OUT': str(rejected_out)}, capture_output=True)
         assert result.returncode != 0 and not list(rejected_out.iterdir())
-    print('PASS: Store manifest version, dependency/catalog/payload versions, MGU_OUT filename, '
+    print('PASS: Store icons, launcher and background tool descriptions, manifest version, dependency/catalog/payload versions, MGU_OUT filename, '
           'embedded version and licenses, ID7/ID8 panel bindings, stale caller rejection' +
           (', release artifact parity' if release_dir else ''))
 

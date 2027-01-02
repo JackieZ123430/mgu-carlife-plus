@@ -24,41 +24,49 @@
 
 > **免费开源** · [AGPLv3](LICENSE) · 作者不参与任何形式的商业售卖，也不提供付费激活或安装服务。
 
-**[0.4.24 正式版](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.24)** · [U 盘完整包](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.24/mgu-carlife-plus-0.4.24-usb.zip) · [车主实测](#功能与兼容性)
+**[0.4.25 正式版](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.25)** · [U 盘完整包](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.25/mgu-carlife-plus-0.4.25-usb.zip) · [车主实测](#功能与兼容性)
 
 ## 安装
 
-**安装条件**
+**在 MGU Store 的「应用」里安装灰色 CL。** 商店会自动装好接收器，单装接收器不会出现车机入口。
 
-- 宝马 MGU 已启用原厂百度 CarLife。iDrive 7 已有实车反馈，iDrive 8 仍待实车验证。
-- 车机已安装 [MGU Store](https://github.com/robertnisipeanu/mgu-store#sources)，能正常安装应用。
-- 安卓手机能打开百度 CarLife+ 的「连接车机」页面。
+| 图标 | 商店项目 | 操作 |
+| :---: | --- | --- |
+| <img src="carlife.png" width="52" alt="灰色 CL"> | **百度 CarLife（无线）** | **安装** |
+| <img src="carlife-receiver.png" width="52" alt="蓝绿色无线信号"> | CarLife 无线接收器（后台组件） | 自动安装 |
 
-请停车后安装或更新。操作会中断投屏，部分车机可能重启。
+请停车后操作。车机需已启用原厂百度 CarLife，并装好 [MGU Store](https://github.com/robertnisipeanu/mgu-store#sources)。安装或更新会中断投屏，部分车机会重启。
 
-打开 **MGU Store → 来源 → 添加来源**，输入下面这行。已有此来源时，直接打开「更新渠道」。
+1. 打开 **MGU Store → 来源 → 添加来源**，输入下面这一行。已经添加过的直接打开该来源。
 
-```text
-JackieZ123430/mgu-carlife-plus
-```
+   ```text
+   JackieZ123430/mgu-carlife-plus
+   ```
 
-选择「发布版本」**Releases**，刷新商店，安装或更新 **百度 CarLife（无线）**。商店会自动安装接收器和依赖。装好后，应用和「CarLife 无线接收器」都应显示 **0.4.24**。
+2. 选择 **发布版本（Releases）**，刷新商店。在 **应用** 里找到 **百度 CarLife（无线）**，点「安装」或「更新」。
+3. 在商店的「已安装」中确认应用和接收器都显示 **0.4.25**。若显示「等待重启」，按提示重启车机。
 
-**已装 0.4.23 或 RC1 的车主**　0.4.24 只更新许可和打包信息，车机功能不变，无需重装。后续更新使用「发布版本」渠道即可。
+### 在车机上打开
+
+退出商店，进入 **应用程序 → 已安装的应用程序 → 百度 CarLife（无线）**。点灰色 **CL**，看到「附近设备」就已打开。手机还没连接时也能看到入口。
+
+<a href="docs/images/installed-apps.png"><img src="docs/images/installed-apps.png" width="760" alt="P18 已安装的应用程序列表中，灰色 CL 图标被橙色边框选中"></a>
+
+**找不到 CL？** 若商店里只有「CarLife 无线接收器」，保留它，按第 2 步补装应用即可。当前版本只在「已安装的应用程序」里添加入口。[两项都装好仍没图标](#故障排查)
 
 <details>
 <summary>U 盘安装、HTTPS 来源与卸载</summary>
 
-- **U 盘**　下载 [0.4.24 完整包](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.24/mgu-carlife-plus-0.4.24-usb.zip)，解压到 U 盘根目录，保留 `mgu-repo/mgu-carlife-plus/`。离线安装前请先装好商店标准依赖。
+- **U 盘**　下载 [0.4.25 完整包](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.25/mgu-carlife-plus-0.4.25-usb.zip)，解压到 U 盘根目录，保留 `mgu-repo/mgu-carlife-plus/`。离线安装前请先装好商店标准依赖。
 - **HTTPS 来源**　复制[正式版目录](https://raw.githubusercontent.com/JackieZ123430/mgu-carlife-plus/main/catalog.json)的链接到商店。与上面的 GitHub 来源任选一种即可。
-- **卸载**　在商店卸载应用，再卸载接收器。接收器会尝试恢复原车服务配置并保留连接设置。[卸载与恢复](docs/receiver.md#卸载与恢复)
+- **卸载**　先在商店卸载应用，再卸载「CarLife 无线接收器（后台组件）」。接收器会尝试恢复原车服务配置并保留连接设置。[卸载与恢复](docs/receiver.md#卸载与恢复)
 
 </details>
 
 ## 第一次连接
 
 1. **连 Wi-Fi**　手机连接车机热点，提示无法上网时保持连接。也可以让手机和车机连上同一个 Wi-Fi。
-2. **打开手机端**　启动百度 CarLife+，完成首次授权，进入「连接车机」页面并保持前台。若提示下载完整版，请到手机应用商店安装或更新。
+2. **打开手机端**　在安卓手机上启动百度 CarLife+，完成首次授权，进入「连接车机」页面并保持前台。若提示下载完整版，请到手机应用商店安装或更新。
 3. **在车机选手机**　打开「应用程序 → 已安装的应用程序 → 百度 CarLife（无线）」。点选手机，等中控显示 CarLife 画面。第一次可能显示为「CarLife 手机」。
 
 **[上车自动连接](docs/connection.md#上车自动连接)**　看到「关闭上车自动连接」就表示已经开启，不用再按。手机重新连回同一网络、CarLife+ 无线连接功能运行后，车机会尝试回连。
@@ -67,14 +75,7 @@ JackieZ123430/mgu-carlife-plus
 
 ## 实机界面
 
-安装后，在「已安装的应用程序」里点 **CL**。支持的 iDrive 7 宽屏会显示双栏，窄屏、尺寸未知的屏幕和 iDrive 8 使用原生列表。下图记录了 P18 上不同时期的界面，点图可放大。
-
-<p align="center">
-  <a href="docs/images/installed-apps.png"><img src="docs/images/installed-apps.png" width="372" alt="已安装的应用程序中选中的 CL 图标"></a>
-  <a href="docs/images/connected-drive-menu.png"><img src="docs/images/connected-drive-menu.png" width="372" alt="早期互联驾驶菜单中的有线和无线 CarLife 入口"></a>
-  <br>
-  <sub>应用入口 · 已安装的应用程序与早期互联驾驶菜单</sub>
-</p>
+[当前入口](#在车机上打开)在「已安装的应用程序」。支持的 iDrive 7 宽屏显示双栏，窄屏、尺寸未知的屏幕和 iDrive 8 使用原生列表。以下为 P18 实机截图，点图可放大。
 
 <p align="center">
   <a href="docs/images/wireless-list.png"><img src="docs/images/wireless-list.png" width="372" alt="单栏设备列表显示正在搜索设备和上车自动连接开关"></a>
@@ -97,6 +98,15 @@ JackieZ123430/mgu-carlife-plus
   <sub>车内使用说明 · 连接 Wi-Fi、返回投屏和断开连接</sub>
 </p>
 
+<details>
+<summary>历史界面 · 早期互联驾驶菜单</summary>
+
+这张图记录了早期菜单。当前版本的灰色 CL 入口只在[已安装的应用程序](#在车机上打开)里显示。
+
+<a href="docs/images/connected-drive-menu.png"><img src="docs/images/connected-drive-menu.png" width="760" alt="早期互联驾驶菜单中的有线和无线 CarLife 入口"></a>
+
+</details>
+
 ## 功能与兼容性
 
 | 在车上 | 实际效果 |
@@ -108,11 +118,20 @@ JackieZ123430/mgu-carlife-plus
 
 **车主实测**　[G20 车主](https://github.com/JackieZ123430/mgu-carlife-plus/issues/2#issuecomment-8134672475)（03/22 系统，0.4.18）带着手机离车再返回，确认车机能自动回连。[vivo 用户](https://github.com/JackieZ123430/mgu-carlife-plus/issues/1#issuecomment-8221707503)反复切换有线和无线后仍能正常连接，回连后音乐也能出声。
 
-**验证范围**　0.4.24 与 0.4.23 的界面、投屏、音频及回连代码相同。0.4.23 已在 P18 台架实测双栏和菜单，手机名称记忆通过模拟回放。早期版本用三星 S23 Ultra 验证过投屏。当前版本的新手机首次连接、断开后识别机型和 iDrive 8 实屏仍待实测。
+**验证范围**　P18 台架在 0.4.24 上验证过入口消失、补装应用和打开双栏页面。0.4.25 沿用相同的车机界面、投屏、音频和回连代码。早期版本用三星 S23 Ultra 验证过投屏。手机名称记忆通过模拟回放，当前版本的新手机首次连接、断开后识别机型及 iDrive 8 实屏仍待实测。
 
 [验证记录](docs/validation.md) · [固件兼容范围](docs/receiver.md#安装范围)
 
 ## 故障排查
+
+<details>
+<summary>应用和接收器都已安装，车机里仍然没有 CL 图标</summary>
+
+在 MGU Store 的「已安装」里分别看「应用」和「主机工具」。确认两项都已完成安装、版本一致，并检查有没有「等待重启」或安装错误。旧版接收器名称中没有「后台组件」字样。
+
+仍无入口时，请在[故障反馈](https://github.com/JackieZ123430/mgu-carlife-plus/issues/new?template=bug.yml)附上车机软件版本、商店「已安装」和车机「已安装的应用程序」两处的照片。有报错时请附最后一行。请遮住车架号、位置和设备地址。
+
+</details>
 
 <details>
 <summary>搜不到手机，或者选中后一直在等画面</summary>
@@ -199,7 +218,7 @@ python3 receiver/tests/verify-factory-audio.py --zig /path/to/zig
 
 从 0.4.24 起，项目默认采用 [AGPL-3.0-only](LICENSE)。涉及 [PR #3](https://github.com/JackieZ123430/mgu-carlife-plus/pull/3) 的三个接收器文件沿用 [GPL-3.0-only](LICENSES/GPL-3.0-only.txt)。具体文件和 MIT 声明见[许可说明](THIRD_PARTY_NOTICES.md)。此前发布的版本保留原许可。
 
-[下载 0.4.24 对应源码](https://github.com/JackieZ123430/mgu-carlife-plus/archive/refs/tags/v0.4.24.zip) · [从源码构建](#从源码构建)
+[下载 0.4.25 对应源码](https://github.com/JackieZ123430/mgu-carlife-plus/archive/refs/tags/v0.4.25.zip) · [从源码构建](#从源码构建)
 
 作者不提供付费服务。各项许可授予的权利不受此服务政策影响。本项目独立开发，与 BMW、百度及其关联公司无隶属或认证关系。
 

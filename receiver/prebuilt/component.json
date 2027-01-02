@@ -1,9 +1,9 @@
 {
   "id": "jackiez-carlife-receiver",
   "kind": "tool",
-  "version": "0.4.24",
-  "title": "CarLife 无线接收器",
-  "description": "MGU 原厂 CarLife 无线接收、音频与仪表接口",
+  "version": "0.4.25",
+  "title": "CarLife 无线接收器（后台组件）",
+  "description": "单独安装没有 CL 图标。请在「应用」里安装「百度 CarLife（无线）」，商店会自动安装此组件。",
   "mguHmi": [
     "ID7",
     "ID8"

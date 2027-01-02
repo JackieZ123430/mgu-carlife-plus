@@ -24,38 +24,48 @@
 
 > **Free and open source** · [AGPLv3](LICENSE) · The author offers no commercial sales, paid activation or paid installation.
 
-**[0.4.24 stable](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.24)** · [USB bundle](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.24/mgu-carlife-plus-0.4.24-usb.zip) · [Owner reports](#features-and-compatibility)
+**[0.4.25 stable](https://github.com/JackieZ123430/mgu-carlife-plus/releases/tag/v0.4.25)** · [USB bundle](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.25/mgu-carlife-plus-0.4.25-usb.zip) · [Owner reports](#features-and-compatibility)
 
 ## Installation
 
-**What you need**
+**In MGU Store, choose the gray CL icon under Apps.** The Store installs the receiver automatically. Installing only the receiver leaves you without a launcher.
 
-- A BMW MGU head unit with factory Baidu CarLife enabled. Owners have tested iDrive 7 in their cars. In-car testing on iDrive 8 is still pending.
-- A working [MGU Store](https://github.com/robertnisipeanu/mgu-store#sources) installation on the head unit.
-- An Android phone that can open the car connection screen (连接车机) in Baidu CarLife+.
+| Icon | Store listing | Action |
+| :---: | --- | --- |
+| <img src="carlife.png" width="52" alt="Gray CL"> | **百度 CarLife（无线）** | **Install** |
+| <img src="carlife-receiver.png" width="52" alt="Teal wireless signal"> | CarLife 无线接收器（后台组件） | Automatic |
 
-Park before installing or updating. The process interrupts projection and may restart the head unit.
+Park before installing. Your BMW MGU needs factory Baidu CarLife enabled and a working [MGU Store](https://github.com/robertnisipeanu/mgu-store#sources). Installation and updates interrupt projection and may restart the head unit.
 
-Open **MGU Store → Sources → Add source** and enter the line below. For an existing source, open **Channel**.
+1. Open **MGU Store → Sources → Add source** and enter the line below. If you already have this source, open it.
 
-```text
-JackieZ123430/mgu-carlife-plus
-```
+   ```text
+   JackieZ123430/mgu-carlife-plus
+   ```
 
-Select **Releases**, refresh the Store and install or update **百度 CarLife（无线）**. The Store installs the receiver and its dependencies. Check that the app and **CarLife 无线接收器** both show **0.4.24**.
+2. Select **Releases**, refresh the Store and choose **Apps → 百度 CarLife（无线）→ Install**. Choose **Update** for an existing installation.
+3. Under **Installed**, check that both the app and the receiver show **0.4.25**. If the Store shows **Restart pending**, follow its prompt to restart the head unit.
 
-**Already on 0.4.23 or RC1?** You can keep it installed. 0.4.24 updates the license and package metadata. The in-car features are unchanged. Use **Releases** for future updates.
+### Open the app in iDrive
+
+Leave the Store and go to **Apps → Installed apps → 百度 CarLife（无线）**. Select the gray **CL** icon to open the nearby devices screen (附近设备). The icon appears even without a connected phone.
+
+<a href="docs/images/installed-apps.png"><img src="docs/images/installed-apps.png" width="760" alt="The gray CL icon selected in the P18 Installed apps grid"></a>
+
+**Missing CL?** If the Store lists only the receiver (CarLife 无线接收器) under Installed, leave it in place and install the app in step 2. This release adds a launcher only under Installed apps. [Both installed but still missing CL](#troubleshooting)
 
 <details>
 <summary>USB installation, HTTPS catalogs and removal</summary>
 
-- **USB** — Extract the [0.4.24 bundle](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.24/mgu-carlife-plus-0.4.24-usb.zip) at the root of a USB drive. Keep the `mgu-repo/mgu-carlife-plus/` directory intact. Install the standard Store dependencies before going offline.
+- **USB** — Extract the [0.4.25 bundle](https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.25/mgu-carlife-plus-0.4.25-usb.zip) at the root of a USB drive. Keep the `mgu-repo/mgu-carlife-plus/` directory intact. Install the standard Store dependencies before going offline.
 - **HTTPS** — To use an HTTPS source, copy the [stable catalog link](https://raw.githubusercontent.com/JackieZ123430/mgu-carlife-plus/main/catalog.json) into the Store. One source is enough.
 - **Removal** — Uninstall the app in the Store, then remove the receiver. The receiver tries to restore the original service configuration and keeps your connection settings. [Removal and recovery](docs/receiver.md#卸载与恢复)
 
 </details>
 
 ## First connection
+
+On your Android phone, use the Baidu CarLife+ app with the car connection screen (连接车机).
 
 1. **Join Wi-Fi.** Connect the phone to the car’s hotspot. Stay connected if Android reports no internet access. Both devices can also join the same Wi-Fi network.
 2. **On your phone**, open Baidu CarLife+, finish first-time setup and keep the car connection screen (连接车机) open. If prompted for the full app, install or update it from your phone’s app store.
@@ -67,14 +77,7 @@ Select **Releases**, refresh the Store and install or update **百度 CarLife（
 
 ## Screenshots
 
-Open **CL** in **Installed apps**. Supported wide iDrive 7 displays show two columns. Narrow or unrecognized screens and iDrive 8 use a native list. These P18 captures show how the interface has evolved. Select an image to enlarge it.
-
-<p align="center">
-  <a href="docs/images/installed-apps.png"><img src="docs/images/installed-apps.png" width="372" alt="CL highlighted in the iDrive Installed apps grid"></a>
-  <a href="docs/images/connected-drive-menu.png"><img src="docs/images/connected-drive-menu.png" width="372" alt="Earlier ConnectedDrive menu with wired and wireless CarLife entries"></a>
-  <br>
-  <sub>Launching CarLife · Installed apps and an earlier ConnectedDrive menu</sub>
-</p>
+[The launcher](#open-the-app-in-idrive) is under Installed apps. Supported wide iDrive 7 displays show two columns. Narrow or unrecognized screens and iDrive 8 use a native list. Select a P18 screenshot to enlarge it.
 
 <p align="center">
   <a href="docs/images/wireless-list.png"><img src="docs/images/wireless-list.png" width="372" alt="Single-column search with the automatic connection control"></a>
@@ -97,6 +100,15 @@ Open **CL** in **Installed apps**. Supported wide iDrive 7 displays show two col
   <sub>In-car guide · Joining Wi-Fi, returning to projection and disconnecting</sub>
 </p>
 
+<details>
+<summary>Earlier interface · ConnectedDrive menu</summary>
+
+This archived screenshot shows an earlier build. The current release adds its gray CL icon under [Installed apps](#open-the-app-in-idrive) only.
+
+<a href="docs/images/connected-drive-menu.png"><img src="docs/images/connected-drive-menu.png" width="760" alt="Archived ConnectedDrive menu with wired and wireless CarLife entries"></a>
+
+</details>
+
 ## Features and compatibility
 
 | Feature | What to expect |
@@ -108,11 +120,20 @@ Open **CL** in **Installed apps**. Supported wide iDrive 7 displays show two col
 
 **Owner reports** — A [G20 owner](https://github.com/JackieZ123430/mgu-carlife-plus/issues/2#issuecomment-8134672475) running 03/22 software and version 0.4.18 confirmed automatic reconnection after leaving the car with the phone and returning. A [vivo owner](https://github.com/JackieZ123430/mgu-carlife-plus/issues/1#issuecomment-8221707503) confirmed repeated switches between USB and wireless and audible music after reconnection.
 
-**Test coverage** — 0.4.24 keeps the interface, projection, audio and reconnection code from 0.4.23. The split view and menus ran on P18 hardware with 0.4.23. Saved phone names passed replay tests. An earlier build projected from a Samsung S23 Ultra. Live first connection, model recall after reconnecting and iDrive 8 hardware remain unverified for this release.
+**Test coverage** — On P18 hardware with 0.4.24, we verified that removing the app hides the icon and reinstalling it restores the launcher and split view. Version 0.4.25 keeps the same in-car UI, projection, audio and reconnection code. An earlier release projected from a Samsung S23 Ultra. Saved phone names passed replay tests. First connection, model recall after reconnecting and iDrive 8 hardware remain unverified for this release.
 
 [Test notes](docs/validation.md) · [Firmware requirements](docs/receiver.md#安装范围) (Chinese)
 
 ## Troubleshooting
+
+<details>
+<summary>Both components are installed but there is no CL icon in iDrive</summary>
+
+In MGU Store → Installed, check both Apps and Head-unit tools. Confirm the app and receiver have finished installing, show matching versions and have no outstanding restart or error. Older receivers lack the 后台组件 suffix.
+
+If CL is still missing, [report the issue](https://github.com/JackieZ123430/mgu-carlife-plus/issues/new?template=bug.yml) with the head unit software version and photos of the Store’s Installed tab and iDrive’s Installed apps grid. Include the final line of any error. Hide the VIN, location and device addresses.
+
+</details>
 
 <details>
 <summary>The phone is missing or the car keeps waiting for video</summary>
@@ -199,7 +220,7 @@ Thanks to [@KayipCheung](https://github.com/KayipCheung) for [PR #3](https://git
 
 Starting with 0.4.24, the project uses [AGPL-3.0-only](LICENSE) by default. The three receiver files incorporating [PR #3](https://github.com/JackieZ123430/mgu-carlife-plus/pull/3) remain under [GPL-3.0-only](LICENSES/GPL-3.0-only.txt). See the [file list and MIT notice](THIRD_PARTY_NOTICES.md). Earlier releases retain their original licenses.
 
-[Download the 0.4.24 source](https://github.com/JackieZ123430/mgu-carlife-plus/archive/refs/tags/v0.4.24.zip) · [Build from source](#build-from-source)
+[Download the 0.4.25 source](https://github.com/JackieZ123430/mgu-carlife-plus/archive/refs/tags/v0.4.25.zip) · [Build from source](#build-from-source)
 
 The author offers no paid services. This policy leaves the rights granted by the licenses intact. This independent project has no affiliation with or endorsement from BMW or Baidu.
 

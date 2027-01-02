@@ -4,9 +4,9 @@
     {
       "id": "jackiez_carlife_review",
       "kind": "app",
-      "version": "0.4.24",
+      "version": "0.4.25",
       "title": "百度 CarLife（无线）",
-      "description": "添加来源后自动安装接收器与依赖；ID7 / ID8，安装前检测原厂 CarLife 接口。",
+      "description": "安装此应用，商店会自动安装接收器。入口在「应用程序 → 已安装的应用程序」的灰色 CL 图标。",
       "author": "JackieZ123430",
       "mguHmi": [
         "ID7",
@@ -16,38 +16,38 @@
       "icon": "carlife.png",
       "iconSha256": "ce7047e7202f48e5358cfce5da4ead886e2f0a3c67fceb97abf38afd0c67fe2e",
       "requires": {
-        "jackiez-carlife-receiver": "0.4.24"
+        "jackiez-carlife-receiver": "0.4.25"
       },
       "artifact": {
-        "name": "jackiez_carlife_review@0.4.24.tgz",
+        "name": "jackiez_carlife_review@0.4.25.tgz",
         "size": 28968,
-        "sha256": "7258ef2e5dff3d0d743b1695ebd717e1c0fb66aa78b4bb78ee28d921420043e6",
-        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.24/jackiez_carlife_review@0.4.24.tgz"
+        "sha256": "ad2681b7eccffca0dd4ecc70d1235bedceea23a58fecfef5d5338f3c7f077731",
+        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.25/jackiez_carlife_review@0.4.25.tgz"
       }
     },
     {
       "id": "jackiez-carlife-receiver",
       "kind": "tool",
-      "version": "0.4.24",
-      "title": "CarLife 无线接收器",
-      "description": "添加来源后自动安装接收器与依赖；ID7 / ID8，安装前检测原厂 CarLife 接口。",
+      "version": "0.4.25",
+      "title": "CarLife 无线接收器（后台组件）",
+      "description": "单独安装没有 CL 图标。请在「应用」里安装「百度 CarLife（无线）」，商店会自动安装此组件。",
       "author": "JackieZ123430",
       "mguHmi": [
         "ID7",
         "ID8"
       ],
       "uninstallable": true,
-      "icon": "carlife.png",
-      "iconSha256": "ce7047e7202f48e5358cfce5da4ead886e2f0a3c67fceb97abf38afd0c67fe2e",
+      "icon": "carlife-receiver.png",
+      "iconSha256": "3a65064eda28b58e271ea4a044c8e55d4f7d0f8aba99d42926301a14cc0155a3",
       "requires": {
         "mgu-python": "1.0.2",
         "mgu-deploy": "0.8.2"
       },
       "artifact": {
-        "name": "jackiez-carlife-receiver@0.4.24.tgz",
-        "size": 111566,
-        "sha256": "d5dc96478cc7c9df859bc5a0d72f8c500581efa56d1145c418890176c0dd8d14",
-        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.24/jackiez-carlife-receiver@0.4.24.tgz"
+        "name": "jackiez-carlife-receiver@0.4.25.tgz",
+        "size": 111696,
+        "sha256": "f909eb7e3434137e47c6a5c1d7a4bd44ff0cf174939606ba663b5dca171ef4f6",
+        "url": "https://github.com/JackieZ123430/mgu-carlife-plus/releases/download/v0.4.25/jackiez-carlife-receiver@0.4.25.tgz"
       }
     }
   ]

@@ -5,16 +5,16 @@
       "id": "jackiez_carlife_review",
       "kind": "app",
       "path": "app",
-      "version": "0.4.24",
+      "version": "0.4.25",
       "title": "百度 CarLife（无线）",
-      "description": "原生无线 CarLife；自动安装接收器与依赖。",
+      "description": "安装此应用，商店会自动安装接收器。入口在「应用程序 → 已安装的应用程序」的灰色 CL 图标。",
       "mguHmi": [
         "ID7",
         "ID8"
       ],
       "icon": "src/carlife_review.png",
       "requires": {
-        "jackiez-carlife-receiver": "0.4.24"
+        "jackiez-carlife-receiver": "0.4.25"
       },
       "build": {
         "python": "app/build-unit.py",
@@ -33,8 +33,10 @@
       "id": "jackiez-carlife-receiver",
       "kind": "tool",
       "path": "receiver/prebuilt",
-      "version": "0.4.24",
-      "title": "CarLife 无线接收器",
+      "version": "0.4.25",
+      "title": "CarLife 无线接收器（后台组件）",
+      "description": "单独安装没有 CL 图标。请在「应用」里安装「百度 CarLife（无线）」，商店会自动安装此组件。",
+      "icon": "carlife-receiver.png",
       "mguHmi": [
         "ID7",
         "ID8"
